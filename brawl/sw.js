@@ -1,8 +1,8 @@
 /* 잠룡전설 서비스 워커: 화면 파일은 네트워크 먼저(안 되면 캐시), 글꼴·아이콘은 캐시 먼저. 인터넷이 없어도 열려요. */
-const CACHE = "brawl-v8";
+const CACHE = "brawl-v9";
 const SHELL = ["./", "./index.html", "./styles.css?v=8", "./manifest.json",
   "./js/audio.js?v=8", "./js/gfx.js?v=8", "./js/moves.js?v=8", "./js/heroes.js?v=8", "./js/fxart.js?v=8", "./js/sprites.js?v=8", "./js/story.js?v=8", "./art/yard-sky.png?v=8", "./art/yard-far.png?v=8", "./art/yard-mid.png?v=8", "./art/yard-mid.json?v=8", "./art/yard-ground.png?v=8", "./assets/hero.png?v=8", "./assets/thug.png?v=8", "./assets/brute.png?v=8", "./assets/boss.png?v=8", "./assets/fx-punch.png?v=8", "./assets/fx-kick.png?v=8", "./assets/fx-heavy.png?v=8", "./assets/fx-finisher.png?v=8", "./assets/fx-ko.png?v=8", "./assets/fx-dust.png?v=8", "./art/sky.png?v=8", "./art/skyline.png?v=8", "./art/facade.png?v=8", "./art/facade.json?v=8", "./art/ground.png?v=8", "./js/input.js?v=8", "./js/game.js?v=8", "./js/ui.js?v=8", "./js/main.js?v=8",
-  "./icons/icon-192.png?v=8", "./icons/icon-512.png?v=8", "./icons/icon-maskable-512.png?v=8", "./icons/apple-touch-icon.png?v=8", "./fonts/Jua.woff"];
+  "./icons/icon-192.png?v=9", "./icons/icon-512.png?v=9", "./icons/icon-maskable-512.png?v=9", "./icons/apple-touch-icon.png?v=9", "./fonts/Jua.woff"];
 self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE);
