@@ -95,7 +95,7 @@
   }
   function startBuff() {
     var p = G.player; G.buff = G.buffMax = 1200; G.gauge = 100;
-    popText(p.x, p.y - 74, "공격 UP!", 2); sfx.play("pickup");
+    popText(p.x, p.y - 74, "공격 UP!", 2); sfx.play("powerup");
     G.fx.push({ k: "ring", x: p.x, y: p.y - 4, r: 3, life: 14, max: 14, dr: 4 });
   }
   function popText(wx, wy, txt, lvl) {

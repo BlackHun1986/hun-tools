@@ -157,6 +157,16 @@
       ctx.globalAlpha = Math.min(1, k * 2); gfx.rect(f.x - 1, f.y - 3, 3, 7, "#5aff7a"); gfx.rect(f.x - 3, f.y - 1, 7, 3, "#5aff7a"); ctx.globalAlpha = 1;
     }
   }
+  /* 장면에 맞는 배경음악: 타이틀·이야기·결과 화면 = title, 전투 = stage, 보스가 살아 있으면 boss, 승리·쓰러짐 = 잠시 끔 */
+  function musicSync() {
+    var md = G.mode, s = "title";
+    if (md === "play" || md === "pause") {
+      var p = G.player, i;
+      if (G.wst === "victory" || (p && p.hp <= 0)) s = null;
+      else { s = "stage"; for (i = 0; i < G.ents.length; i++) if (G.ents[i].def && G.ents[i].def.boss && G.ents[i].hp > 0) { s = "boss"; break; } }
+    }
+    sfx.music(s); sfx.duck(md === "pause");
+  }
   function render() {
     if (G.mode === "sheet") return;
     if (!ctx) return;
@@ -223,7 +233,7 @@
         acc += dt * (G.slowT > 0 ? 0.4 : 1);
         while (acc >= STEP) { acc -= STEP; input.pollPad(); core.step(); }
       }
-      render();
+      render(); musicSync();
     } catch (err) { if (window.console) console.error(err); }
     requestAnimationFrame(frame);
   }
