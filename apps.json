@@ -5,7 +5,8 @@
     "description": "빔 프로젝터 영상을 벽·상자·액자의 원하는 영역(네 꼭짓점)에만 맞춰서 틀어요. PC·노트북용",
     "url": "./projmap/",
     "icon": "./projmap/icons/icon-192.png",
-    "tag": "프로젝터"
+    "tag": "프로젝터",
+    "group": "tool"
   },
   {
     "id": "holdem",
@@ -14,6 +15,7 @@
     "url": "https://blackhun1986.github.io/holdem/",
     "icon": "./icons/holdem-192.png",
     "tag": "게임",
-    "external": true
+    "external": true,
+    "group": "game"
   }
 ]
