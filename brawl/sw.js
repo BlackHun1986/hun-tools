@@ -1,8 +1,8 @@
 /* 잠룡전설 서비스 워커: 화면 파일은 네트워크 먼저(안 되면 캐시), 글꼴·아이콘은 캐시 먼저. 인터넷이 없어도 열려요. */
-const CACHE = "brawl-v13";
-const SHELL = ["./", "./index.html", "./styles.css?v=12", "./manifest.json",
-  "./js/audio.js?v=12", "./js/gfx.js?v=12", "./js/moves.js?v=12", "./js/heroes.js?v=12", "./js/fxart.js?v=12", "./js/sprites.js?v=12", "./js/story.js?v=12", "./art/yard-sky.png?v=12", "./art/yard-far.png?v=12", "./art/yard-mid.png?v=12", "./art/yard-mid.json?v=12", "./art/yard-ground.png?v=12", "./assets/hero.png?v=12", "./assets/thug.png?v=12", "./assets/brute.png?v=12", "./assets/boss.png?v=12", "./assets/fx-punch.png?v=12", "./assets/fx-kick.png?v=12", "./assets/fx-heavy.png?v=12", "./assets/fx-finisher.png?v=12", "./assets/fx-ko.png?v=12", "./assets/fx-dust.png?v=12", "./assets/item-heal.png?v=12", "./art/sky.png?v=12", "./art/skyline.png?v=12", "./art/facade.png?v=12", "./art/facade.json?v=12", "./art/ground.png?v=12", "./js/input.js?v=12", "./js/game.js?v=12", "./js/ui.js?v=12", "./js/main.js?v=12",
-  "./icons/icon-192.png?v=12", "./icons/icon-512.png?v=12", "./icons/icon-maskable-512.png?v=12", "./icons/apple-touch-icon.png?v=12", "./fonts/Jua.woff"];
+const CACHE = "brawl-v14";
+const SHELL = ["./", "./index.html", "./styles.css?v=13", "./manifest.json",
+  "./js/audio.js?v=13", "./js/gfx.js?v=13", "./js/moves.js?v=13", "./js/heroes.js?v=13", "./js/fxart.js?v=13", "./js/sprites.js?v=13", "./js/story.js?v=13", "./art/yard-sky.png?v=13", "./art/yard-far.png?v=13", "./art/yard-mid.png?v=13", "./art/yard-mid.json?v=13", "./art/yard-ground.png?v=13", "./assets/hero.png?v=13", "./assets/thug.png?v=13", "./assets/brute.png?v=13", "./assets/boss.png?v=13", "./assets/fx-punch.png?v=13", "./assets/fx-kick.png?v=13", "./assets/fx-heavy.png?v=13", "./assets/fx-finisher.png?v=13", "./assets/fx-ko.png?v=13", "./assets/fx-dust.png?v=13", "./assets/item-heal.png?v=13", "./art/sky.png?v=13", "./art/skyline.png?v=13", "./art/facade.png?v=13", "./art/facade.json?v=13", "./art/ground.png?v=13", "./js/input.js?v=13", "./js/game.js?v=13", "./js/ui.js?v=13", "./js/main.js?v=13",
+  "./icons/icon-192.png?v=13", "./icons/icon-512.png?v=13", "./icons/icon-maskable-512.png?v=13", "./icons/apple-touch-icon.png?v=13", "./fonts/Jua.woff"];
 self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE);
