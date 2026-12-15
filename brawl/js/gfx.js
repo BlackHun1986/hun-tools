@@ -262,13 +262,15 @@
     }
   }
   /* ---------- 아이템 ---------- */
+  var HEAL = new Image(); HEAL.src = "assets/item-heal.png?v=12";  // PixelLab 회복 아이템(닭다리)
   function drawChicken(x, y, t) {
     var bob = Math.round(Math.sin(t * 0.1) * 1.5);
     shadow(x, y, 0, 0.8);
-    var cy = y - 12 + bob;
-    rect(x - 7, cy - 1, 15, 9, OUT); rect(x - 6, cy, 13, 7, "#d9822b"); rect(x - 5, cy + 1, 8, 3, "#f0a24a"); rect(x - 6, cy + 5, 13, 2, "#a85d1a");
-    rect(x + 6, cy + 1, 7, 4, OUT); rect(x + 7, cy + 2, 5, 2, "#f4f1ea"); rect(x + 11, cy, 3, 2, "#f4f1ea"); rect(x + 11, cy + 4, 3, 2, "#f4f1ea");
-    ctx.globalAlpha = 0.5 + 0.4 * Math.sin(t * 0.2); rect(x - 9, cy - 4, 1, 3, "#fff"); rect(x - 10, cy - 3, 3, 1, "#fff"); ctx.globalAlpha = 1;
+    if (HEAL.complete && HEAL.naturalWidth) {
+      var w = 26, h = Math.round(HEAL.naturalHeight * w / HEAL.naturalWidth), was = ctx.imageSmoothingEnabled;
+      ctx.imageSmoothingEnabled = false; ctx.drawImage(HEAL, Math.round(x - w / 2), Math.round(y - h - 2 + bob), w, h); ctx.imageSmoothingEnabled = was;
+    }
+    ctx.globalAlpha = 0.5 + 0.4 * Math.sin(t * 0.2); rect(x - 15, y - 22 + bob, 1, 3, "#fff"); rect(x - 16, y - 21 + bob, 3, 1, "#fff"); ctx.globalAlpha = 1;
   }
   function drawNeon(cam, t) {
     for (var i = 0; i < signs.length; i++) {
