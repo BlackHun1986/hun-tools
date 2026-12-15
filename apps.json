@@ -1,7 +1,7 @@
 [
   {
     "id": "measure",
-    "name": "사진으로 길이 재기",
+    "name": "포토메저",
     "description": "사진 속 물체 길이를 자·카드·A4 기준으로 재요. 앱 안 카메라에 수평계가 있어요",
     "url": "./measure/",
     "icon": "./measure/icons/icon-192.png",

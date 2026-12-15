@@ -1,4 +1,4 @@
-/* 사진으로 길이 재기 — 모든 처리는 이 기기 브라우저 안에서만 해요 (사진 업로드 없음) */
+/* 포토메저 — 모든 처리는 이 기기 브라우저 안에서만 해요 (사진 업로드 없음) */
 import { homography, applyH, invert3, isConvexQuad, polyArea, polyLen, dist, snapTick, fmtLen, fmtArea } from './geom.js';
 import { createCamera } from './camera.js';
 

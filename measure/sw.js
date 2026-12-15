@@ -1,8 +1,8 @@
-/* 사진으로 길이 재기 서비스 워커
+/* 포토메저 서비스 워커
  * - 화면 파일: 네트워크 먼저, 안 되면 캐시 (인터넷이 없어도 열려요)
  * - 아이콘: 캐시 먼저. 사진은 여기에 저장하지 않아요 (IndexedDB에만 있어요).
  */
-const CACHE = "measure-v1";
+const CACHE = "measure-v2";
 const SHELL = [
   "./", "./index.html", "./styles.css?v=1", "./manifest.json",
   "./js/app.js?v=1", "./js/geom.js", "./js/camera.js",
