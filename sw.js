@@ -1,8 +1,8 @@
 /* Hun's Games & Tools 런처 서비스 워커: 화면 파일은 네트워크 먼저, 아이콘은 캐시 먼저.
  * 런처 파일만 다뤄요. projmap 같은 앱은 자기 서비스 워커가 맡아요. */
-const CACHE = "hun-tools-v4";
-const SHELL = ["./", "./index.html", "./styles.css?v=1", "./apps.json", "./manifest.json",
-  "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png", "./icons/holdem-192.png"];
+const CACHE = "hun-tools-v5";
+const SHELL = ["./", "./index.html", "./styles.css?v=2", "./apps.json", "./manifest.json",
+  "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png", "./icons/holdem-192.png", "./fonts/bricolage-700.woff2"];
 const BASE = new URL("./", self.location.href).pathname;
 self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
@@ -31,11 +31,11 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
   if (!url.pathname.startsWith(BASE)) return;
   const rel = url.pathname.slice(BASE.length);
-  if (rel.includes("/")) return;
+  if (rel.includes("/") && !/^(icons|fonts)\//.test(rel)) return;
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
     const key = url.origin + url.pathname + url.search;
-    if (rel.startsWith("icons/")) {
+    if (rel.startsWith("icons/") || rel.startsWith("fonts/")) {
       const hit = await cache.match(key);
       if (hit) return hit;
     }
