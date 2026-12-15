@@ -56,72 +56,6 @@
   var M = {};
   function H(o) { var h = { f0: 0, f1: 0, x0: 0, x1: 28, dy: 10, dmg: 5, hs: 5, kind: "light", kb: 2, kz: 0, stun: 14, sp: 1, sh: 2, limb: "fh" }; for (var k in o) h[k] = o[k]; return h; }
 
-  /* ----- 영웅 ----- */
-  M.P = { len: 20, cancel: 10, name: "잽",
-    keys: [K(0, {}), K(3, { tor: -2, ox: -2, fh: [3, 23] }), K(5, { tor: 14, ox: 4, fh: [23, 25], ff: [10, 0] }, "out"), K(10, { tor: 12, ox: 4, fh: [22, 25], ff: [10, 0] }), K(20, {})],
-    hits: [H({ f0: 5, f1: 8, x1: 27, dmg: 5, hs: 5, kb: 1.6, stun: 14, sp: 1, limb: "fh" })],
-    vel: [{ f0: 3, f1: 6, vx: 1.4 }], smear: { f0: 5, f1: 9, limb: "fh" }, sfx: [[3, "whoosh"]] };
-  M.PP = { len: 24, cancel: 12, name: "스트레이트",
-    keys: [K(0, { tor: 12, ox: 4, fh: [22, 25], ff: [10, 0] }), K(4, { tor: -6, ox: -3, bh: [-3, 23], fh: [4, 22], ff: [9, 0], bf: [-8, 0] }),
-      K(7, { tor: 22, ox: 5, bh: [24, 25], fh: [3, 22], ff: [13, 0], bf: [-9, 0] }, "out"), K(13, { tor: 20, ox: 5, bh: [23, 25], fh: [3, 22], ff: [13, 0], bf: [-9, 0] }), K(24, {})],
-    hits: [H({ f0: 7, f1: 10, x1: 29, dmg: 6, hs: 6, kb: 2.2, stun: 16, sp: 1, limb: "bh" })],
-    vel: [{ f0: 4, f1: 8, vx: 1.8 }], smear: { f0: 7, f1: 11, limb: "bh" }, sfx: [[4, "whoosh"]] };
-  M.PPP = { len: 40, cancel: -1, name: "훅 마무리",
-    keys: [K(0, { tor: 20, ox: 5, bh: [23, 25], fh: [3, 22], ff: [13, 0] }), K(8, { tor: -14, ox: -4, hy: 13, fh: [-4, 28], bh: [8, 22], ff: [10, 0], bf: [-9, 0] }), K(11, { tor: -16, ox: -5, hy: 12, fh: [-6, 26], bh: [9, 22], ff: [10, 0], bf: [-10, 0] }),
-      K(14, { tor: 32, ox: 7, hy: 13, fh: [25, 22], bh: [-2, 24], ff: [14, 0], bf: [-9, 0] }, "out"), K(20, { tor: 30, ox: 7, hy: 13, fh: [24, 22], bh: [-2, 24], ff: [14, 0], bf: [-9, 0] }), K(40, {})],
-    hits: [H({ f0: 13, f1: 17, x1: 33, dmg: 11, hs: 11, kind: "knock", kb: 4.8, kz: 2.6, sp: 3, sh: 7, limb: "fh" })],
-    vel: [{ f0: 10, f1: 15, vx: 2.8 }], smear: { f0: 12, f1: 18, limb: "fh" }, sfx: [[10, "whooshHeavy"]] };
-  M.K = { len: 24, cancel: 12, name: "앞차기",
-    keys: [K(0, {}), K(3, { tor: -2, ff: [8, 13], fh: [8, 22] }), K(6, { tor: -10, ox: -2, ff: [26, 17], bf: [-6, 0], fh: [4, 24], bh: [0, 22] }, "out"), K(12, { tor: -9, ox: -2, ff: [26, 17], bf: [-6, 0], fh: [4, 24], bh: [0, 22] }), K(24, {})],
-    hits: [H({ f0: 6, f1: 9, x1: 34, dmg: 6, hs: 5, kb: 2.4, stun: 15, sp: 1, limb: "ff" })],
-    vel: [{ f0: 3, f1: 6, vx: 1 }], smear: { f0: 6, f1: 10, limb: "ff" }, sfx: [[3, "whoosh"]] };
-  M.KK = { len: 28, cancel: 14, name: "돌려차기",
-    keys: [K(0, { tor: -9, ox: -2, ff: [26, 17], bf: [-6, 0] }), K(4, { tor: 2, hy: 13, ff: [-8, 14], fh: [8, 22] }), K(8, { tor: -20, ox: -3, hy: 13, ff: [28, 24], bf: [-6, 0], fh: [-2, 26], bh: [8, 18] }, "out"), K(15, { tor: -19, ox: -3, hy: 13, ff: [28, 24], bf: [-6, 0], fh: [-2, 26], bh: [8, 18] }), K(28, {})],
-    hits: [H({ f0: 8, f1: 12, x1: 36, dmg: 7, hs: 6, kb: 3, stun: 17, sp: 2, limb: "ff" })],
-    smear: { f0: 8, f1: 13, limb: "ff" }, sfx: [[5, "whoosh"]] };
-  M.KKK = { len: 44, cancel: -1, name: "회전차기 마무리",
-    keys: [K(0, { tor: -19, ox: -3, hy: 13, ff: [28, 24] }), K(7, { hy: 11, tor: 20, ox: 2, fh: [14, 18], bh: [10, 16], ff: [8, 0], bf: [-10, 2] }),
-      K(11, { hy: 15, tor: 34, ox: 2, fh: [10, 26], bh: [-6, 28], ff: [8, 6], bf: [-27, 22] }, "out"), K(15, { hy: 14, tor: -26, ox: -3, fh: [-4, 26], bh: [8, 20], ff: [31, 22], bf: [-6, 0] }, "out"), K(23, { hy: 14, tor: -24, ox: -3, fh: [-4, 26], bh: [8, 20], ff: [30, 22], bf: [-6, 0] }), K(44, {})],
-    hits: [H({ f0: 13, f1: 18, x0: -4, x1: 38, dmg: 11, hs: 11, kind: "knock", kb: 5, kz: 2.6, sp: 3, sh: 7, limb: "ff" })],
-    vel: [{ f0: 8, f1: 14, vx: 1.2 }], smear: { f0: 11, f1: 19, limb: "ff" }, sfx: [[9, "whooshHeavy"]] };
-  M.PK = { len: 28, cancel: 15, name: "니킥",
-    keys: [K(0, { tor: 12, ox: 4, fh: [22, 25], ff: [10, 0] }), K(3, { tor: 10, ox: -1, fh: [14, 27], bh: [12, 25] }), K(7, { tor: 8, ox: 3, hy: 15, ff: [16, 22], fh: [17, 28], bh: [14, 27] }, "out"), K(14, { tor: 8, ox: 3, hy: 15, ff: [16, 22], fh: [17, 28], bh: [14, 27] }), K(28, {})],
-    hits: [H({ f0: 6, f1: 10, x1: 27, dmg: 7, hs: 6, kb: 2.6, stun: 16, sp: 2, limb: "ff" })],
-    vel: [{ f0: 3, f1: 7, vx: 1.5 }], sfx: [[3, "whoosh"]] };
-  M.KP = { len: 26, cancel: 13, name: "팔꿈치",
-    keys: [K(0, { tor: -9, ox: -2, ff: [26, 17] }), K(4, { tor: -6, ox: -3, bh: [-3, 26], fh: [6, 22] }), K(7, { tor: 20, ox: 5, fh: [4, 22], bh: [18, 27], ff: [11, 0] }, "out"), K(14, { tor: 19, ox: 5, fh: [4, 22], bh: [18, 27], ff: [11, 0] }), K(26, {})],
-    hits: [H({ f0: 7, f1: 10, x1: 27, dmg: 7, hs: 6, kb: 2.6, stun: 16, sp: 2, limb: "bh" })],
-    vel: [{ f0: 4, f1: 8, vx: 1.6 }], sfx: [[4, "whoosh"]] };
-  M.PPK = { len: 46, cancel: -1, name: "어퍼컷",
-    keys: [K(0, { tor: 20, ox: 5, bh: [23, 25], fh: [3, 22], ff: [13, 0] }), K(5, { hy: 11, tor: 22, ox: -2, bh: [-3, 8], fh: [8, 18], ff: [8, 0], bf: [-8, 0] }), K(10, { hy: 10.5, tor: 26, ox: -2, bh: [2, 5], fh: [8, 18], ff: [8, 0], bf: [-8, 0] }),
-      K(14, { hy: 17, tor: 6, ox: 4, bh: [14, 41], fh: [3, 22], ff: [8, 3], bf: [-8, 0], dy: 5 }, "out"), K(21, { hy: 17, tor: 6, ox: 4, bh: [14, 41], fh: [3, 22], ff: [8, 3], bf: [-8, 2], dy: 6 }), K(30, { hy: 15, tor: 12, ox: 2, dy: 1 }), K(46, {})],
-    hits: [H({ f0: 13, f1: 18, x1: 28, dy: 12, dmg: 10, hs: 10, kind: "launch", kb: 1.5, kz: 5.4, sp: 3, sh: 6, limb: "bh", z1: 55 })],
-    vel: [{ f0: 10, f1: 16, vx: 1.2 }], smear: { f0: 13, f1: 19, limb: "bh" }, sfx: [[10, "whooshHeavy"]] };
-  M.KKP = { len: 52, cancel: -1, name: "내려찍기",
-    keys: [K(0, { tor: -19, ox: -3, hy: 13, ff: [28, 24] }), K(6, { tor: -12, ox: -3, ff: [2, 30], fh: [2, 28], bh: [6, 24] }), K(13, { tor: -18, ox: -4, hy: 15, ff: [5, 41], fh: [-4, 30], bh: [8, 26] }),
-      K(16, { tor: 24, ox: 4, hy: 10, ff: [17, 0], bf: [-8, 0], fh: [18, 14], bh: [2, 22] }, "out"), K(26, { tor: 24, ox: 4, hy: 10, ff: [17, 0], bf: [-8, 0], fh: [18, 14], bh: [2, 22] }), K(52, {})],
-    hits: [H({ f0: 15, f1: 19, x0: 2, x1: 30, dmg: 13, hs: 12, kind: "slam", kb: 2, kz: 1.8, sp: 3, sh: 9, limb: "ff" })],
-    smear: { f0: 13, f1: 19, limb: "ff" }, sfx: [[9, "whooshHeavy"], [16, "thud"]] };
-  M.PKP = { len: 52, cancel: -1, name: "회전 연타",
-    keys: [K(0, { tor: 12, ox: 4, fh: [22, 25], ff: [10, 0] }), K(4, { tor: 4, fh: [3, 24] }), K(6, { tor: 16, ox: 3, fh: [23, 25], ff: [10, 0] }, "out"), K(10, { tor: 12, ox: 3, fh: [22, 25] }), K(14, { tor: -8, ox: -2, ff: [-2, 0] }),
-      K(18, { tor: 34, hy: 15, ox: -1, ff: [8, 0], bf: [-27, 18], fh: [10, 28], bh: [4, 18] }, "out"), K(23, { tor: 32, hy: 15, ox: -1, ff: [8, 0], bf: [-27, 18], fh: [10, 28], bh: [4, 18] }), K(28, { tor: -6, ox: -4, fh: [-6, 26], bh: [6, 22] }),
-      K(32, { tor: 30, ox: 7, fh: [27, 24], bh: [0, 22], ff: [14, 0] }, "out"), K(40, { tor: 28, ox: 7, fh: [26, 24], bh: [0, 22], ff: [14, 0] }), K(52, {})],
-    hits: [H({ f0: 6, f1: 8, x1: 28, dmg: 4, hs: 4, kb: 1, stun: 12, sp: 1, limb: "fh" }),
-      H({ f0: 18, f1: 20, x0: -6, x1: 34, back: true, dmg: 4, hs: 5, kb: 1.5, stun: 14, sp: 2, limb: "bf" }),
-      H({ f0: 32, f1: 36, x1: 33, dmg: 9, hs: 11, kind: "knock", kb: 4.6, kz: 2.4, sp: 3, sh: 7, limb: "fh" })],
-    vel: [{ f0: 3, f1: 7, vx: 1.2 }, { f0: 29, f1: 34, vx: 2.4 }], smear: { f0: 32, f1: 37, limb: "fh" }, sfx: [[3, "whoosh"], [15, "whoosh"], [28, "whooshHeavy"]] };
-  M.DP = { len: 38, cancel: -1, name: "돌진 펀치",
-    keys: [K(0, poses.dash), K(3, { tor: 28, hy: 12, ox: 2, fh: [4, 22], ff: [12, 0], bf: [-12, 2] }), K(6, { tor: 36, hy: 12, ox: 6, fh: [28, 24], bh: [-6, 20], ff: [14, 2], bf: [-14, 6] }, "out"), K(18, { tor: 34, hy: 12, ox: 6, fh: [27, 24], bh: [-6, 20], ff: [12, 0], bf: [-12, 2] }), K(38, {})],
-    hits: [H({ f0: 6, f1: 16, x1: 34, dmg: 9, hs: 9, kind: "knock", kb: 5, kz: 2.2, sp: 3, sh: 5, limb: "fh" })],
-    vel: [{ f0: 2, f1: 14, vx: 4.6 }], smear: { f0: 6, f1: 17, limb: "fh" }, sfx: [[2, "dash"]] };
-  M.JK = { len: 66, cancel: -1, name: "점프킥", air: true,
-    jump: { f: 6, vz: 4.4, vx: 2.3 }, land: 44,
-    keys: [K(0, {}), K(5, { hy: 9, tor: 18, ff: [6, 0], bf: [-8, 0], fh: [8, 16], bh: [2, 14] }), K(8, { hy: 14, tor: -6, ff: [10, 18], bf: [-4, 10] }),
-      K(12, { tor: -24, hy: 15, ox: -2, ff: [27, 14], bf: [-8, 22], fh: [2, 30], bh: [10, 26] }, "out"), K(43, { tor: -24, hy: 15, ox: -2, ff: [27, 14], bf: [-8, 22], fh: [2, 30], bh: [10, 26] }),
-      K(45, { hy: 9, tor: 22, ff: [10, 0], bf: [-8, 0], fh: [8, 14], bh: [2, 14] }), K(54, { hy: 12, tor: 12 }), K(66, {})],
-    hits: [H({ f0: 11, f1: 43, x0: 4, x1: 34, dy: 12, z0: -14, z1: 34, rehit: 10, dmg: 8, hs: 8, kind: "knock", kb: 3.6, kz: 2.8, sp: 2, sh: 4, limb: "ff" })],
-    smear: { f0: 10, f1: 43, limb: "ff" }, sfx: [[5, "whoosh"], [11, "whooshHeavy"]] };
-
   /* ----- 적 ----- */
   function punchMove(wind, dmg, kind, name, kb, kz) {
     var a = wind, b = wind + 3, len = wind + 24;
@@ -163,17 +97,5 @@
     hits: [H({ f0: 34, f1: 64, x0: 0, x1: 34, dy: 14, dmg: 14, hs: 12, kind: "knock", kb: 6, kz: 2.8, sp: 3, sh: 8, limb: "fh" })],
     vel: [{ f0: 34, f1: 62, vx: 6 }], sfx: [[30, "roar"]] };
 
-  /* 입력 기술표 (타이틀/일시정지 화면에 표시) */
-  var RECIPES = [
-    { keys: ["손", "손", "손"], name: "3연타", desc: "마지막 훅이 강해요. 상대가 날아가요" },
-    { keys: ["발", "발", "발"], name: "3연 킥", desc: "마지막 회전차기가 앞뒤를 쓸어요" },
-    { keys: ["손", "손", "발"], name: "어퍼컷", desc: "상대를 공중으로 띄워요" },
-    { keys: ["발", "발", "손"], name: "내려찍기", desc: "땅에 꽂는 가장 묵직한 한 방" },
-    { keys: ["손", "발", "손"], name: "회전 연타", desc: "앞뒤로 때리고 마무리 강타" },
-    { keys: ["→", "→"], name: "대시", desc: "휙 앞으로 달려요. 달리는 동안은 안 맞아요 (↑ ↓ ←도 가능)" },
-    { keys: ["→", "→", "손"], name: "돌진 펀치", desc: "대시하면서 강하게 박아요" },
-    { keys: ["↓", "↑", "발"], name: "점프킥", desc: "뛰어올라 날아차기. 공중 공격을 피해요" },
-    { keys: ["회피"], name: "뒤로 구르기", desc: "바라보는 반대쪽으로 굴러요. 구르는 동안 안 맞아요 (다시 쓰려면 3초)" }
-  ];
-  B.M = { STAND: STAND, P: P, K: K, mix: mix, ease: ease, sample: sample, poses: poses, getup: getup, moves: M, RECIPES: RECIPES };
+  B.M = { H: H, STAND: STAND, P: P, K: K, mix: mix, ease: ease, sample: sample, poses: poses, getup: getup, moves: M };
 })(window.B = window.B || {});

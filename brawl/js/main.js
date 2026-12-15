@@ -36,17 +36,11 @@
     if (blink) ctx.globalAlpha = 0.45;
     gfx.drawChar(e.look, e.J, { face: e.face, flash: e.flash > 0, t: e.t, tail: e === G.player, hurt: e.state === "hurt" || e.state === "down" });
     ctx.globalAlpha = 1;
-    // 궤적(스미어): 길고 굵게 + 번짐
-    var tr = e.trail;
-    if (tr.length > 1) {
-      var heavy = e.move && e.move.hits.some(function (h) { return h.sp >= 3; });
-      var gl = heavy ? "#ffb347" : "#7fc8ff", core = heavy ? "#fff1b8" : "#e8f6ff";
-      for (var i = 1; i < tr.length; i++) {
-        var k = i / tr.length, w = 2 + Math.round(k * (heavy ? 9 : 6));
-        ctx.globalAlpha = 0.2 + 0.28 * k; gfx.line(tr[i - 1], tr[i], w + 4, gl);
-        ctx.globalAlpha = 0.35 + 0.6 * k; gfx.line(tr[i - 1], tr[i], w, k > 0.55 ? "#ffffff" : core);
-      }
-      ctx.globalAlpha = 1;
+    // 궤적(스미어): 팔다리 길을 따라 뾰족한 호 (손=주황, 발=파랑)
+    if (e.trail.length > 2) {
+      var mvh = e.move && e.move.smear && e.move.hits[0], limb = e.move && e.move.smear ? e.move.smear.limb : "fh";
+      var el = e === G.player ? (limb.charAt(1) === "f" ? "K" : "P") : "E";
+      drawSlash(e.trail, el, e.move && e.move.hits.some(function (h) { return h.sp >= 3; }), 1);
     }
     // 공격 예고 느낌표
     var mv = e.move;
@@ -57,12 +51,39 @@
     }
     if (jit) ctx.translate(-jit, 0);
   }
-  var BACKFX = { spark: 1, ring: 1, shock: 1, lines: 1, dust: 1 };
+  var ECOL = { P: ["#ff6a1a", "#ffc24a", "#fff6d8"], K: ["#2f7bff", "#6fe0ff", "#effcff"], E: ["#e02a52", "#ff8a9a", "#fff0f2"] };
+  /* 뾰족한 초승달 호: 끝은 날카롭게, 가운데는 굵게. 바깥=테두리색 → 안쪽=밝은색 → 한가운데=흰색 */
+  function drawSlash(pts, elem, heavy, alpha) {
+    var n = pts.length; if (n < 3) return;
+    var c = ECOL[elem] || ECOL.P, W0 = heavy ? 8 : 5.5, layers = [[1, c[0], 0.85], [0.64, c[1], 1], [0.3, c[2], 1]], li, i;
+    for (li = 0; li < layers.length; li++) {
+      var L = layers[li], L1 = [], R1 = [];
+      for (i = 0; i < n; i++) {
+        var a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], ln = Math.sqrt(dx * dx + dy * dy) || 1, nx = -dy / ln, ny = dx / ln;
+        var t = i / (n - 1), w = Math.sin(Math.pow(t, 0.75) * Math.PI) * W0 * L[0] * (0.35 + 0.65 * t);
+        L1.push([pts[i][0] + nx * w, pts[i][1] + ny * w]); R1.push([pts[i][0] - nx * w, pts[i][1] - ny * w]);
+      }
+      ctx.globalAlpha = L[2] * alpha; ctx.fillStyle = L[1]; ctx.beginPath(); ctx.moveTo(L1[0][0], L1[0][1]);
+      for (i = 1; i < n; i++) ctx.lineTo(L1[i][0], L1[i][1]);
+      for (i = n - 1; i >= 0; i--) ctx.lineTo(R1[i][0], R1[i][1]);
+      ctx.closePath(); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+  var BACKFX = { spark: 1, ring: 1, shock: 1, lines: 1, dust: 1, wisp: 1 };
   function drawFx(f, front) {
     var k = f.life / (f.max || 1), i;
-    if (front && f.k === "spark") { gfx.disc(Math.round(f.x), Math.round(f.y), Math.max(1, Math.round(f.size * 2.2 * k + 1)), "#ffffff"); return; }
+    
     if (!front !== !!BACKFX[f.k]) return;
-    if (f.k === "spark") {
+    if (f.k === "burst") {
+      var fr = Math.min(B.fxart.NF - 1, Math.floor((f.max - f.life) / f.per)), spr = B.fxart.burst(f.style, f.size, f.v, fr), sc = f.big || 1;
+      var bw = Math.round(spr.width * sc), bh = Math.round(spr.height * sc);
+      ctx.save(); ctx.translate(Math.round(f.x), Math.round(f.y)); if (f.dir < 0) ctx.scale(-1, 1); ctx.drawImage(spr, -(bw >> 1), -(bh >> 1), bw, bh); ctx.restore();
+    } else if (f.k === "slash") { drawSlash(f.pts, f.elem, f.heavy, Math.min(1, k * 1.4)); }
+    else if (f.k === "wisp") {
+      var wl = Math.max(2, Math.round(f.len * (0.5 + k * 0.5))); ctx.globalAlpha = Math.min(1, k * 1.6);
+      gfx.rect(f.x, f.y, wl, 1, f.col); gfx.rect(f.x + (f.vx > 0 ? 0 : wl >> 1), f.y, wl >> 1, 1, "#ffffff"); ctx.globalAlpha = 1;
+    } else if (f.k === "spark") {
       var r = f.size * 13 * (1.35 - k * 0.55);
       var col = k > 0.66 ? "#ffffff" : k > 0.33 ? "#ffe45a" : "#ff8a2b";
       var cx0 = Math.round(f.x), cy0 = Math.round(f.y);
@@ -81,14 +102,14 @@
       ctx.globalAlpha = 1;
     } else if (f.k === "shock") {
       ctx.globalAlpha = Math.min(1, k * 1.5);
-      for (i = 0; i < 64; i++) { var ab = i / 64 * Math.PI * 2; gfx.rect(f.x + Math.cos(ab) * f.r, f.y + Math.sin(ab) * f.r * 0.24, 3, 2, k > 0.5 ? "#ffffff" : "#ffd35a"); }
+      for (i = 0; i < 64; i++) { var ab = i / 64 * Math.PI * 2; gfx.rect(f.x + Math.cos(ab) * f.r, f.y + Math.sin(ab) * f.r * 0.24, 3, 2, k > 0.5 ? "#ffffff" : (f.col ? f.col[1] : "#ffd35a")); }
       ctx.globalAlpha = 1;
     } else if (f.k === "streak") {
       var L = f.len * (1.2 - k * 0.5), d = f.dir;
       ctx.globalAlpha = Math.min(1, k * 1.6);
       gfx.line([Math.round(f.x - d * L * 0.15), Math.round(f.y)], [Math.round(f.x + d * L), Math.round(f.y)], 3, "#ffffff");
-      gfx.line([Math.round(f.x), Math.round(f.y - 5)], [Math.round(f.x + d * L * 0.7), Math.round(f.y - 5)], 1, "#ffe45a");
-      gfx.line([Math.round(f.x), Math.round(f.y + 5)], [Math.round(f.x + d * L * 0.7), Math.round(f.y + 5)], 1, "#ffe45a");
+      var sc2 = f.col ? f.col[1] : "#ffe45a"; gfx.line([Math.round(f.x), Math.round(f.y - 5)], [Math.round(f.x + d * L * 0.7), Math.round(f.y - 5)], 1, sc2);
+      gfx.line([Math.round(f.x), Math.round(f.y + 5)], [Math.round(f.x + d * L * 0.7), Math.round(f.y + 5)], 1, sc2);
       ctx.globalAlpha = 1;
     } else if (f.k === "lines") {
       ctx.globalAlpha = 0.55 * k;
@@ -113,10 +134,10 @@
     if (G.shake > 0.3) { sx = Math.round((Math.random() * 2 - 1) * G.shake + G.shakeDir * G.shake * 0.4); sy = Math.round((Math.random() * 2 - 1) * G.shake * 0.5); }
     ctx.save(); ctx.translate(sx, sy);
     if (G.zoom > 0.003) { ctx.translate(W / 2, H * 0.62); ctx.scale(1 + G.zoom, 1 + G.zoom); ctx.translate(-W / 2, -H * 0.62); }
-    var cam = Math.round(G.mode === "title" ? 0 : G.cam);
-    gfx.drawBackground(layers, cam);
-    gfx.drawNeon(cam, G.tick);
-    gfx.drawFog(cam, G.tick);
+    var bgCam = Math.round(G.mode === "title" ? 260 + 120 * (1 + Math.sin(G.tick * 0.0045)) : G.cam), cam = G.mode === "title" ? 0 : bgCam;
+    gfx.drawBackground(layers, bgCam);
+    gfx.drawNeon(bgCam, G.tick);
+    gfx.drawFog(bgCam, G.tick);
     ctx.translate(-cam, 0);
     if (G.mode === "title") {
       var th = core.getTitle();
@@ -136,6 +157,11 @@
     ctx.translate(cam, 0);
     gfx.drawRain(G.tick);
     ctx.restore();
+    if (G.inv > 0 && G.invAt) {   // 5연타 마무리 순간: 색 반전 + 집중선
+      ctx.globalCompositeOperation = "difference"; ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, W, H); ctx.globalCompositeOperation = "source-over";
+      var ix = G.invAt[0], iy = G.invAt[1], q2, ang;
+      for (q2 = 0; q2 < 34; q2++) { ang = q2 / 34 * 6.2832 + 0.11; var r0 = 26 + (q2 % 4) * 9; gfx.line([Math.round(ix + Math.cos(ang) * r0), Math.round(iy + Math.sin(ang) * r0)], [Math.round(ix + Math.cos(ang) * 340), Math.round(iy + Math.sin(ang) * 340)], q2 % 3 === 0 ? 2 : 1, "#ffffff"); }
+    }
     ctx.drawImage(vign, 0, 0);
     if (G.flashS > 0) { ctx.globalAlpha = Math.min(0.42, G.flashS * 0.075); ctx.fillStyle = G.flashS > 4 ? "#fff" : "#fff6dc"; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
   }
@@ -160,11 +186,12 @@
     requestAnimationFrame(frame);
   }
 
-  function init() {
+  function init() { gfx.loadArt(init0); }
+  function init0() {
     canvas = document.getElementById("cv"); ctx = canvas.getContext("2d", { alpha: false });
     stage = document.getElementById("stage");
     gfx.setCtx(ctx);
-    layers = gfx.makeBackground(B.STAGE.W); gfx.setCtx(ctx);
+    layers = gfx.makeBackground(B.STAGE.W); gfx.setCtx(ctx); B.fxart.init();
     vign = makeVignette();
     ui.init(); gfx.setCtx(ctx);
     core.setup({ canvas: canvas, ctx: ctx, layers: layers, stage: stage });
@@ -203,7 +230,7 @@
       if (kind === "touch" && !document.documentElement.classList.contains("touch-ui")) document.documentElement.classList.add("touch-ui");
     });
     function on(id, fn) { var e = document.getElementById(id); if (e) e.addEventListener("click", function (ev) { ev.preventDefault(); sfx.unlock(); fn(); }); }
-    on("btnStart", start); on("btnResume", function () { sfx.play("ui"); resume(); });
+    on("btnStart", start); on("btnMoves", function () { sfx.play("ui"); var c = document.getElementById("moveCard"); c.classList.toggle("open"); }); on("btnMovesX", function () { document.getElementById("moveCard").classList.remove("open"); }); on("btnResume", function () { sfx.play("ui"); resume(); });
     on("btnRestart", function () { start(); }); on("btnTitle", function () { sfx.play("ui"); toTitle(); });
     on("btnRetry", start); on("btnTitle2", function () { toTitle(); }); on("btnRetry2", start); on("btnTitle3", function () { toTitle(); });
     on("pauseBtn", function () { if (G.mode === "play") pause(); else if (G.mode === "pause") resume(); });

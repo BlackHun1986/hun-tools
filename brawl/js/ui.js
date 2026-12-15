@@ -11,8 +11,8 @@
   }
   ui.recipes = function (container) {
     var h = "";
-    B.M.RECIPES.forEach(function (r) {
-      h += '<div class="rc"><span class="rk">' + r.keys.map(function (k, i) { return (i ? '<b class="then">›</b>' : "") + keyChip(k); }).join("") + '</span><span class="rt"><strong>' + r.name + "</strong><small>" + r.desc + "</small></span></div>";
+    B.hero.recipes.forEach(function (r) {
+      h += '<div class="rc"><span class="rk">' + r.keys.map(function (k, i) { var m = /^(.)×(\d)$/.exec(k); return (i ? '<b class="then">›</b>' : "") + (m ? keyChip(m[1]) + '<b class="rep">×' + m[2] + "</b>" : keyChip(k)); }).join("") + '</span><span class="rt"><strong>' + r.name + "</strong><small>" + r.desc + "</small></span></div>";
     });
     container.innerHTML = h;
   };
