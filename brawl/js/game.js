@@ -24,7 +24,7 @@
     mode: "title", tick: 0, hitstop: 0, shake: 0, shakeDir: 0, flashS: 0, inv: 0, cam: 0, camMin: 0, camMax: 0,
     ents: [], fx: [], ghosts: [], items: [], player: null, wave: 0, wst: "intro", wt: 0, queue: [], spawnT: 0,
     combo: 0, comboT: 0, maxCombo: 0, time: 0, mseq: 0, uid: 0, engaged: [], target: null, targetT: 0, slowT: 0,
-    zoom: 0, god: false, manual: false, overT: 0, bossSpawned2: false, endT: 0, textN: 0
+    zoom: 0, zoomAt: null, fxGy: undefined, god: false, manual: false, overT: 0, bossSpawned2: false, endT: 0, textN: 0
   };
   var canvas, ctx, layers, stageEl, u = 2, R = Math.random;
   function rnd(a, b) { return a + R() * (b - a); }
@@ -34,11 +34,19 @@
   function mkEnt(type, x, y) {
     var hd = B.hero, d = type === "hero" ? { look: hd.look, name: hd.name, hp: hd.stats.hp, w: hd.stats.w, size: hd.stats.size } : DEFS[type];
     var e = { id: ++G.uid, type: type, def: d, look: gfx.looks[d.look], x: x, y: y, z: 0, vx: 0, vy: 0, vz: 0, face: 1, hp: d.hp, maxhp: d.hp,
-      state: "idle", sf: 0, t: 0, move: null, mf: 0, mid: "", hits: {}, flash: 0, invuln: 0, shk: 0, trail: [], moving: false, walkPh: 0,
+      state: "idle", sf: 0, t: 0, move: null, mf: 0, mid: "", hits: {}, flash: 0, flashUntil: 0, sq: null, invuln: 0, shk: 0, trail: [], moving: false, walkPh: 0,
       evCd: 0, evReq: null, rd: -1, cool: 40, oy: rnd(-8, 8), side: 1, entered: type === "hero", chain: "", lastEnd: -99, q: null, dashReq: null, dashCd: 0,
       poise: 70, ph: "", af: 0, lieT: 0, jumped: false, juggle: 0, bounced: false, pose: null, bf: null, bl: 0, bt: 0, J: null, dying: false, stun: 0 };
     e.pose = M.poses.idle(0); e.moves = type === "hero" ? hd.moves : MV;
     return e;
+  }
+
+  function setSq(e, sx, sy, len) { e.sq = { sx: sx, sy: sy, f: 0, len: len || 8 }; }
+  /* 떠오르는 피해 숫자 (도트 숫자, 튀어나왔다가 위로 떠올라 사라져요) */
+  var NUMCOL = { P: ["#ffd36a", "#e0541a"], K: ["#eefcff", "#2f7bff"], E: ["#ff9aa8", "#c01c3c"], F: ["#ffffff", "#ff2e54"] };
+  function addNum(x, y, val, elem, sc, fin) {
+    var col = fin ? NUMCOL.F : NUMCOL[elem] || NUMCOL.P;
+    G.fx.push({ k: "num", x: x + ((G.combo & 1) ? 9 : -9) + rnd(-3, 3), y: y, vx: ((G.combo & 1) ? 0.3 : -0.3), vy: -2.3, txt: String(val) + (fin ? "!" : ""), col: col, sc: sc, life: fin ? 44 : 28, max: fin ? 44 : 28 });
   }
   function startBlend(e, len) { e.bf = e.pose; e.bl = len; e.bt = 0; }
   function dust(x, y, n, s) {
@@ -49,8 +57,8 @@
   function spark(x, y, size, heavy, dir, elem, fin) {
     elem = elem || "P"; var col = ELEM_COL[elem], per = size >= 3 ? 3 : 2, i;
     var sz = size >= 3 ? "X" : size === 2 ? "L" : "S", n = B.fxart.NF * per;
-    G.fx.push({ k: "burst", x: x, y: y, style: elem, size: sz, v: (R() * 2) | 0, dir: dir || 1, per: per, life: n, max: n, big: fin ? 1.3 : 1 });
-    var nd = size >= 3 ? 9 : size === 2 ? 5 : 2;
+    G.fx.push({ k: "burst", x: x, y: y, style: elem, size: sz, v: (R() * 2) | 0, dir: dir || 1, per: per, gy: G.fxGy, life: n, max: n, big: fin ? 0.8 : 1 });
+    var nd = size >= 3 ? 6 : size === 2 ? 3 : 1;
     for (i = 0; i < nd; i++) G.fx.push({ k: "deb", x: x, y: y, vx: rnd(-3.4, 3.4) * (1 + size * 0.15) + (dir || 0) * size * 0.9, vy: rnd(-4.4, 0.4), life: 16 + (R() * 12 | 0), col: i % 3 === 0 ? col[2] : i % 3 === 1 ? col[1] : col[0], sz: size >= 3 && i < 3 ? 3 : 2 });
     if (size >= 2) G.fx.push({ k: "streak", x: x, y: y, dir: dir || 1, life: 8, max: 8, len: size * 16, col: col });
     if (fin) G.fx.push({ k: "lines", x: x, y: y, life: 10, max: 10, col: col });
@@ -107,6 +115,12 @@
       if (!on) e.vx *= 0.7;
     } else e.vx *= 0.7;
     if (mv.sfx) for (i = 0; i < mv.sfx.length; i++) if (mv.sfx[i][0] === e.mf) sfx.play(mv.sfx[i][1]);
+    var h0 = mv.hits && mv.hits[0];
+    if (h0 && h0.sp >= 2) {
+      if (e.mf === h0.f0) setSq(e, h0.sp >= 3 ? 1.14 : 1.08, h0.sp >= 3 ? 0.9 : 0.95, 6);                       // 타격 순간 늘어남
+      if (e === G.player && h0.sp >= 3 && e.mf >= h0.f0 - 3 && e.mf < h0.f0) { e.x -= e.face * 0.7; if (e.mf === h0.f0 - 2) setSq(e, 1.05, 0.93, 4); }   // 큰 기술 직전 웅크림(예비동작)
+      if (e.mf >= h0.f0 - 1 && e.mf <= h0.f1 + 2 && (e.mf & 1) === 0 && e.J) G.ghosts.push({ J: e.J, look: e.look, face: e.face, life: 7, max: 7, tint: e === G.player ? (h0.fin ? "R" : (h0.limb && h0.limb.charAt(1) === "f" ? "K" : "P")) : "E" });
+    }
     // 적 연속 공격
     if (e !== G.player && mv.next && e.mf === mv.len - 10) {
       var p = G.player;
@@ -138,7 +152,7 @@
     e.J = gfx.solve(e.look, e.pose, e.x, e.y, e.z, e.face);
     var mv = e.move, sm = mv && e.state === "attack" && mv.smear;
     if (sm && e.mf >= sm.f0 && e.mf <= sm.f1) { var tip = e.J[LIMB[sm.limb]]; e.trail.push([tip[0], tip[1]]); if (e.trail.length > 12) e.trail.shift(); }
-    else if (e.trail.length && (e.t & 1)) e.trail.shift();
+    else if (e.trail.length) e.trail.shift();
   }
 
   /* ---------- 타격 ---------- */
@@ -181,24 +195,35 @@
     t.hp = Math.max(0, t.hp - dmg);
     var killed = t.hp <= 0 && !(isP && G.god);
     if (isP && G.god && t.hp <= 0) t.hp = 1;
-    t.flash = 5; t.shk = h.hs;
-    G.hitstop = Math.max(G.hitstop, h.hs + (killed ? 5 : 0));
-    G.shake = Math.min(18, Math.max(G.shake, (h.sh + (killed ? 4 : 0)) * 1.7 + h.sp * 1.3)); G.shakeDir = dir;
+    var size = Math.max(h.sp, killed ? 3 : 0), fin = !!h.fin, boss = !!t.def.boss, ls = Math.min(3, size);
+    var elem = isP ? "E" : (h.limb && h.limb.charAt(1) === "f" ? "K" : "P");
+    /* 타격감: 무게별 히트스톱·번쩍임·떨림·찌그러짐 */
+    var HS = [0, 3, 5, 7][ls]; if (fin) HS = 8; if (killed) HS += boss ? 12 : 3; if (isP) HS = Math.max(HS, 4);
+    G.hitstop = Math.max(G.hitstop, HS); t.shk = HS;
+    t.flashUntil = G.tick + (fin ? 10 : ls >= 3 ? 6 : ls === 2 ? 4 : 3) + (killed && boss ? 6 : 0);
+    var sk = [0, 1.6, 3.2, 5.2][ls] + (killed ? 1.5 : 0); if (fin) sk = 8; if (killed && boss) sk = 10;
+    G.shake = Math.max(G.shake, sk); G.shakeDir = dir;
+    var sqv = fin ? [0.72, 1.26, 13] : ls >= 3 ? [0.78, 1.2, 10] : ls === 2 ? [0.84, 1.14, 9] : [0.89, 1.1, 8];
+    setSq(t, sqv[0], sqv[1], sqv[2]);
+    setSq(a, ls >= 3 ? 1.14 : 1.07, ls >= 3 ? 0.9 : 0.95, 7);
+    G.fxGy = t.y;
     // 불꽃 위치
     var chest = [t.x - dir * 3, t.y - t.z - 20 * t.look.S];
     var tip = h.limb && a.J ? a.J[LIMB[h.limb]] : null, sx = chest[0], sy = chest[1];
     if (tip && !h.aoe && Math.abs(tip[0] - t.x) < 26) { sx = (tip[0] * 2 + chest[0]) / 3; sy = (tip[1] * 2 + chest[1]) / 3 + 2; }
-    var size = Math.max(h.sp, killed ? 3 : 0), fin = !!h.fin;
-    var elem = isP ? "E" : (h.limb && h.limb.charAt(1) === "f" ? "K" : "P");
     spark(sx, sy, fin ? 3 : size, size >= 3 || killed, dir, elem, fin);
-    if (a.trail.length >= 3 && !isP) G.fx.push({ k: "slash", pts: a.trail.slice(), elem: elem, heavy: size >= 3, life: fin ? 14 : 9, max: fin ? 14 : 9 });
+    if (a.trail.length >= 3 && !isP) { var sl = fin ? 8 : 5; G.fx.push({ k: "slash", pts: a.trail.slice(), elem: elem, heavy: size >= 3, fin: fin, life: sl, max: sl }); }
     if (size >= 2) G.fx.push({ k: "shock", x: t.x, y: t.y, r: 4, dr: size >= 3 ? 5.4 : 3.6, life: size >= 3 ? 20 : 12, max: size >= 3 ? 20 : 12, col: ELEM_COL[elem] });
     if (size >= 2 || elem === "K") groundFx(t.x, t.y, dir, elem, size >= 3 ? 8 : size === 2 ? 5 : 3, size >= 3);
-    if (size >= 3) { G.zoom = fin ? 0.12 : killed ? 0.08 : 0.045; dust(t.x, t.y, 8, 2); }
-    if (fin) { G.inv = 4; G.invAt = [sx - G.cam, sy]; G.hitstop = Math.max(G.hitstop, 13); G.shake = Math.max(G.shake, 20); }
-    sfx.play(size >= 3 ? "hitH" : size === 2 ? "hitM" : "hitL");
-    if (size >= 3) { G.flashS = fin ? 6 : killed ? 8 : 4; }
-    popText(sx, sy - 26, fin ? ["피니시!!", "쾅!!!"][(R() * 2) | 0] : size >= 3 ? ["쾅!!", "콰직!!", "퍼억!!", "빠각!!"][(R() * 4) | 0] : size === 2 ? ["빡!", "퍽!", "쿵!"][(R() * 3) | 0] : ["탁", "딱", "턱"][(R() * 3) | 0], size >= 3 || fin ? 2 : size === 2 ? 1 : 0);
+    dust(t.x, t.y, ls >= 3 ? 7 : ls === 2 ? 4 : 2, ls >= 3 ? 1.6 : 0.8);
+    if (fin || (killed && boss)) { G.zoom = fin ? 0.055 : 0.07; G.zoomAt = [sx - G.cam, sy]; G.slowT = Math.max(G.slowT, fin ? 10 : 26); }
+    else if (ls >= 3) { G.zoom = Math.max(G.zoom, killed ? 0.035 : 0.022); G.zoomAt = [sx - G.cam, sy]; }
+    if (fin) { G.inv = 3; G.invAt = [sx - G.cam, sy]; }
+    if (fin || (killed && boss)) G.flashS = fin ? 3 : 4;
+    sfx.hit(ls, elem, fin, killed);
+    if (fin) popText(sx, sy - 66, "피니시!", 2); else if (killed && boss) popText(sx, sy - 66, "KO!", 2);
+    var nsc = fin ? 3 : ls >= 3 ? 3 : 2 + Math.min(0.9, G.combo * 0.08); if (isP) nsc = 2.4;
+    addNum(Math.round(t.x), Math.round(t.y - t.z - 44 * t.look.S - (G.combo & 1) * 9), h.dmg, elem === "E" ? "E" : elem, nsc, fin);
     if (a === G.player) { G.combo++; G.comboT = 100; if (G.combo > G.maxCombo) G.maxCombo = G.combo; G.target = t; G.targetT = 200; }
     if (isP) { G.combo = 0; sfx.play("hurt"); a.hitPlayer = (a.hitPlayer || 0) + 1; }
     // 반응
@@ -208,7 +233,7 @@
       t.juggle++;
       if (t.juggle <= 4) { t.vz = Math.max(t.vz, 0) + Math.max(1.2, (h.kz || 1.6) * 0.7); t.vx = dir * (h.kb || 2) * 0.6; t.af = Math.max(0, t.af - 4); }
     } else if (h.kind === "light" && !killed) hurt(t, dir, h);
-    else knockdown(t, dir, h);
+    else knockdown(t, dir, fin ? { kb: (h.kb || 3) * 1.3, kz: (h.kz || 2.2) * 1.25, kind: "launch" } : h);
   }
   function bossReact(t, dir, h, killed) {
     if (t.state === "down") return;
@@ -247,7 +272,7 @@
       if ((e.launched || Math.abs(e.vx) > 3) && (e.af & 1) === 0 && e.J) G.ghosts.push({ J: e.J, look: e.look, face: e.face, life: 8, max: 8 });
       e.x += e.vx; e.vx *= 0.985;
     } else if (e.ph === "lie") {
-      e.vx *= 0.8; e.x += e.vx;
+      e.vx *= 0.8; e.x += e.vx; if (Math.abs(e.vx) > 1.3 && e.sf % 3 === 0) dust(e.x - Math.sign(e.vx) * 4, e.y, 1, 0.6);
       if (e.dying) { if (e.sf > e.lieT) e.gone = true; }
       else if (e.sf >= e.lieT) { e.ph = "getup"; e.sf = 0; e.invuln = 40; startBlend(e, 2); }
     } else if (e.ph === "getup") {
@@ -355,7 +380,7 @@
         break;
       }
       case "hurt":
-        p.vx *= 0.82; if (p.sf >= p.stun) { p.state = "idle"; p.sf = 0; p.invuln = 24; startBlend(p, 3); }
+        p.vx *= 0.82; if (p.sf % 3 === 1 && Math.abs(p.vx) > 0.9) dust(p.x - Math.sign(p.vx) * 3, p.y, 1, 0.5); if (p.sf >= p.stun) { p.state = "idle"; p.sf = 0; p.invuln = 24; startBlend(p, 3); }
         break;
       case "down": updDown(p); break;
     }
@@ -377,7 +402,8 @@
     switch (e.state) {
       case "attack": runMove(e); break;
       case "hurt":
-        e.vx *= 0.8; if (e.sf >= e.stun) { e.state = "idle"; e.sf = 0; e.cool = Math.max(e.cool, 14); startBlend(e, 3); }
+        e.vx *= 0.8; if (e.sf % 3 === 1 && Math.abs(e.vx) > 0.9) dust(e.x - Math.sign(e.vx) * 3, e.y, 1, 0.5);
+        if (e.sf >= e.stun) { e.state = "idle"; e.sf = 0; e.cool = Math.max(e.cool, 14); startBlend(e, 3); }
         break;
       case "down": updDown(e); break;
       default: ai(e, p, d, spd);
@@ -477,7 +503,7 @@
       if (w.boss) {
         var b = G.ents.filter(function (e) { return e.def.boss; })[0];
         if (b && b.dying) {
-          G.wst = "victory"; G.endT = 0; G.slowT = 110; G.flashS = 4; sfx.play("win");
+          G.wst = "victory"; G.endT = 0; G.slowT = 70; G.flashS = 0; sfx.play("win");
           G.ents.forEach(function (o) { if (o !== b && o.hp > 0) { o.hp = 0; knockdown(o, o.x >= G.player.x ? 1 : -1, { kb: 4, kz: 3, kind: "knock" }); } });
           return;
         }
@@ -489,7 +515,7 @@
     }
   }
   function waveClear(w) {
-    if (w.boss) { G.wst = "victory"; G.endT = 0; G.slowT = 90; G.flashS = 6; sfx.play("win"); return; }
+    if (w.boss) { G.wst = "victory"; G.endT = 0; G.slowT = 70; G.flashS = 0; sfx.play("win"); return; }
     G.wst = "clear"; G.wt = 0; G.camMax = STAGE.locks[G.wave + 1]; G.camMin = G.cam;
     sfx.play("go");
     if (w.drop) G.items.push({ x: G.cam + 192 + rnd(-30, 30), y: rnd(Y0 + 15, Y1 - 15), heal: 32 });
@@ -516,6 +542,7 @@
       if (f.k === "dust") { f.x += f.vx; f.y += f.vy; f.vx *= 0.95; }
       else if (f.k === "deb") { f.x += f.vx; f.y += f.vy; f.vy += 0.25; }
       else if (f.k === "wisp") { f.x += f.vx; f.vx *= 0.9; }
+      else if (f.k === "num") { f.y += f.vy; f.x += f.vx; f.vy *= 0.9; }
       else if (f.k === "ring") f.r += f.dr;
       else if (f.k === "shock") f.r += f.dr || 4.2;
       else if (f.k === "heal") f.y -= 0.5;
@@ -531,7 +558,9 @@
     if (G.slowT > 0) G.slowT--;
     if (G.hitstop > 0) { G.hitstop--; if (G.shake > 0) G.shake *= 0.9; return; }
     G.time++;
-    var p = G.player;
+    var p = G.player, qi;
+    for (qi = 0; qi < G.ents.length; qi++) { var qe = G.ents[qi]; if (qe.sq && ++qe.sq.f >= qe.sq.len) qe.sq = null; }
+    if (p.sq && ++p.sq.f >= p.sq.len) p.sq = null;
     updPlayer(p);
     var i;
     for (i = 0; i < G.ents.length; i++) updEnemy(G.ents[i]);
@@ -575,7 +604,7 @@
       f.pose = ph < 52 ? M.poses.hurt2 : M.poses.hurt;
     } else { f.x = 330; f.pose = M.poses.idle(f.t + 20); }
     if (ph === 33) {
-      spark(300, 142, 3, true, 1, "P", false); G.shake = 8; G.flashS = 3; G.fx.push({ k: "shock", x: 330, y: 192, r: 4, dr: 6, life: 20, max: 20, col: ELEM_COL.P }); groundFx(330, 192, 1, "P", 7, true);
+      G.fxGy = undefined; spark(300, 142, 3, true, 1, "P", false); G.shake = 8; G.flashS = 3; G.fx.push({ k: "shock", x: 330, y: 192, r: 4, dr: 6, life: 20, max: 20, col: ELEM_COL.P }); groundFx(330, 192, 1, "P", 7, true);
     }
     f.flash = ph >= 33 && ph < 37 ? 1 : 0;
     h.J = gfx.solve(h.look, h.pose, h.x, h.y, 0, 1);

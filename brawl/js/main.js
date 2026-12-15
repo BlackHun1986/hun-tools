@@ -34,13 +34,13 @@
     if (jit) ctx.translate(jit, 0);
     var blink = e === G.player && e.invuln > 0 && e.state !== "dash" && (G.tick & 3) < 2;
     if (blink) ctx.globalAlpha = 0.45;
-    gfx.drawChar(e.look, e.J, { face: e.face, flash: e.flash > 0, t: e.t, tail: e === G.player, hurt: e.state === "hurt" || e.state === "down" });
+    drawEntBody(e, { face: e.face, flash: e.flashUntil > G.tick, t: e.t, tail: e === G.player, hurt: e.state === "hurt" || e.state === "down" });
     ctx.globalAlpha = 1;
     // 궤적(스미어): 팔다리 길을 따라 뾰족한 호 (손=주황, 발=파랑)
     if (e.trail.length > 2) {
       var mvh = e.move && e.move.smear && e.move.hits[0], limb = e.move && e.move.smear ? e.move.smear.limb : "fh";
       var el = e === G.player ? (limb.charAt(1) === "f" ? "K" : "P") : "E";
-      drawSlash(e.trail, el, e.move && e.move.hits.some(function (h) { return h.sp >= 3; }), 1);
+      drawSlash(e.trail, el, e.move && e.move.hits.some(function (h) { return h.sp >= 3; }), 0.85, e === G.player && e.move.hits.some(function (h) { return h.fin; }));
     }
     // 공격 예고 느낌표
     var mv = e.move;
@@ -51,24 +51,73 @@
     }
     if (jit) ctx.translate(-jit, 0);
   }
-  var ECOL = { P: ["#ff6a1a", "#ffc24a", "#fff6d8"], K: ["#2f7bff", "#6fe0ff", "#effcff"], E: ["#e02a52", "#ff8a9a", "#fff0f2"] };
-  /* 뾰족한 초승달 호: 끝은 날카롭게, 가운데는 굵게. 바깥=테두리색 → 안쪽=밝은색 → 한가운데=흰색 */
-  function drawSlash(pts, elem, heavy, alpha) {
-    var n = pts.length; if (n < 3) return;
-    var c = ECOL[elem] || ECOL.P, W0 = heavy ? 8 : 5.5, layers = [[1, c[0], 0.85], [0.64, c[1], 1], [0.3, c[2], 1]], li, i;
+
+  /* 가장자리가 번지지 않는 다각형 채우기(도트 느낌 유지) */
+  function fillPolyPx(pts, c) {
+    var n = pts.length, y0 = 1e9, y1 = -1e9, i, y;
+    for (i = 0; i < n; i++) { if (pts[i][1] < y0) y0 = pts[i][1]; if (pts[i][1] > y1) y1 = pts[i][1]; }
+    ctx.fillStyle = c;
+    for (y = Math.floor(y0); y <= Math.ceil(y1); y++) {
+      var xs = [], yc = y + 0.5;
+      for (i = 0; i < n; i++) { var a = pts[i], b = pts[(i + 1) % n]; if ((a[1] <= yc && b[1] > yc) || (b[1] <= yc && a[1] > yc)) xs.push(a[0] + (yc - a[1]) / (b[1] - a[1]) * (b[0] - a[0])); }
+      xs.sort(function (p, q) { return p - q; });
+      for (i = 0; i + 1 < xs.length; i += 2) { var xa = Math.round(xs[i]), xb = Math.round(xs[i + 1]); if (xb > xa) ctx.fillRect(xa, y, xb - xa, 1); }
+    }
+  }
+  var ECOL = { P: ["#ff6a1a", "#ffc24a", "#fff6d8"], K: ["#2f7bff", "#6fe0ff", "#effcff"], E: ["#e02a52", "#ff8a9a", "#fff0f2"], R: ["#ff2e54", "#ffd0d8", "#ffffff"] };
+  /* 초승달 모양 베기: 양끝이 바늘처럼 뾰족하고, 바깥쪽이 불룩해요. 바깥 테두리색 → 안쪽 밝은색 → 한가운데 흰 심 */
+  function drawSlash(pts, elem, heavy, alpha, fin, prog) {
+    if (pts.length < 3) return;
+    // 가장 오래된 점 쪽으로 꼬리를 길게 늘이고(바늘처럼 가늘어지는 끝), 중간 점을 보간해서 부드러운 호로
+    var o = pts[0], q = pts[Math.min(2, pts.length - 1)], tx = o[0] - q[0], ty = o[1] - q[1], tl = Math.sqrt(tx * tx + ty * ty) || 1, ext = Math.min(34, 10 + pts.length * 2.6);
+    var P2 = [[o[0] + tx / tl * ext, o[1] + ty / tl * ext], [o[0] + tx / tl * ext * 0.5, o[1] + ty / tl * ext * 0.5]].concat(pts);
+    pts = []; for (var ii = 0; ii < P2.length - 1; ii++) { pts.push(P2[ii]); pts.push([(P2[ii][0] + P2[ii + 1][0]) / 2, (P2[ii][1] + P2[ii + 1][1]) / 2]); } pts.push(P2[P2.length - 1]);
+    var n = pts.length;
+    var c = fin ? ECOL.R : (ECOL[elem] || ECOL.P), W0 = (fin ? 14 : heavy ? 10 : 7) * (prog === undefined ? 1 : 0.45 + 0.55 * prog);
+    var mx = (pts[0][0] + pts[n - 1][0]) / 2, my = (pts[0][1] + pts[n - 1][1]) / 2, mid = pts[n >> 1], bx = mid[0] - mx, by = mid[1] - my;
+    var layers = [[1, c[0], 1], [0.62, c[1], 1], [0.26, c[2], 1]], li, i;
+    ctx.globalAlpha = alpha;
     for (li = 0; li < layers.length; li++) {
-      var L = layers[li], L1 = [], R1 = [];
+      var L = layers[li], A = [], B2 = [];
       for (i = 0; i < n; i++) {
         var a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], ln = Math.sqrt(dx * dx + dy * dy) || 1, nx = -dy / ln, ny = dx / ln;
-        var t = i / (n - 1), w = Math.sin(Math.pow(t, 0.75) * Math.PI) * W0 * L[0] * (0.35 + 0.65 * t);
-        L1.push([pts[i][0] + nx * w, pts[i][1] + ny * w]); R1.push([pts[i][0] - nx * w, pts[i][1] - ny * w]);
+        if (nx * bx + ny * by < 0) { nx = -nx; ny = -ny; }
+        var t = i / (n - 1), w = Math.pow(Math.sin(Math.PI * Math.pow(t, 0.8)), 1.25) * W0 * L[0];
+        A.push([pts[i][0] + nx * w, pts[i][1] + ny * w]); B2.push([pts[i][0] - nx * w * 0.22, pts[i][1] - ny * w * 0.22]);
       }
-      ctx.globalAlpha = L[2] * alpha; ctx.fillStyle = L[1]; ctx.beginPath(); ctx.moveTo(L1[0][0], L1[0][1]);
-      for (i = 1; i < n; i++) ctx.lineTo(L1[i][0], L1[i][1]);
-      for (i = n - 1; i >= 0; i--) ctx.lineTo(R1[i][0], R1[i][1]);
-      ctx.closePath(); ctx.fill();
+      fillPolyPx(A.concat(B2.reverse()), L[1]);
     }
     ctx.globalAlpha = 1;
+  }
+  /* 도트 숫자 (3x5) */
+  var NF = { "0": "111101101101111", "1": "010110010010111", "2": "111001111100111", "3": "111001111001111", "4": "101101111001001", "5": "111100111001111", "6": "111100111101111", "7": "111001010010010", "8": "111101111101111", "9": "111101111001111", "!": "010010010000010" };
+  function drawNum(f) {
+    var age = f.max - f.life, s = f.sc * (age < 5 ? 1.7 - 0.14 * age : 1), px = Math.max(1, Math.round(s)), txt = f.txt, w = txt.length * 4 * px - px, x0 = Math.round(f.x - w / 2), y0 = Math.round(f.y - px * 2.5), k = f.life / f.max, i, j, g;
+    ctx.globalAlpha = k < 0.3 ? k / 0.3 : 1;
+    for (i = 0; i < txt.length; i++) { g = NF[txt.charAt(i)]; if (!g) continue; for (j = 0; j < 15; j++) if (g.charAt(j) === "1") ctx.fillStyle = "#14101c", ctx.fillRect(x0 + i * 4 * px + (j % 3) * px - 1, y0 + ((j / 3) | 0) * px - 1, px + 2, px + 2); }
+    for (i = 0; i < txt.length; i++) { g = NF[txt.charAt(i)]; if (!g) continue; for (j = 0; j < 15; j++) if (g.charAt(j) === "1") { ctx.fillStyle = j >= 12 ? f.col[1] : f.col[0]; ctx.fillRect(x0 + i * 4 * px + (j % 3) * px, y0 + ((j / 3) | 0) * px, px, px); } }
+    ctx.globalAlpha = 1;
+  }
+  var sqc = null;
+  function drawEntBody(e, o) {
+    var sq = e.sq, sx = 1, sy = 1;
+    if (sq) { var p = Math.min(1, sq.f / sq.len), kk = (1 - p) * (1 - p); sx = 1 + (sq.sx - 1) * kk; sy = 1 + (sq.sy - 1) * kk; }
+    if (!sq || (Math.abs(sx - 1) < 0.02 && Math.abs(sy - 1) < 0.02)) { gfx.drawChar(e.look, e.J, o); return; }
+    if (!sqc) sqc = gfx.mk(200, 170);
+    var tc = sqc.getContext("2d"); tc.setTransform(1, 0, 0, 1, 0, 0); tc.clearRect(0, 0, 200, 170); tc.setTransform(1, 0, 0, 1, 100 - Math.round(e.x), 150 - Math.round(e.y));
+    gfx.setCtx(tc); gfx.drawChar(e.look, e.J, o); gfx.setCtx(ctx);
+    ctx.save(); ctx.translate(Math.round(e.x), Math.round(e.y)); ctx.scale(sx, sy); ctx.drawImage(sqc, -100, -150); ctx.restore();
+  }
+  var tintc = null;
+  function drawGhost(gh) {
+    var k = gh.life / gh.max;
+    if (!gh.tint) { ctx.globalAlpha = k * 0.4; gfx.drawChar(gh.look, gh.J, { face: gh.face, flash: true, t: 0 }); ctx.globalAlpha = 1; return; }
+    if (!tintc) tintc = gfx.mk(200, 170);
+    var tc = tintc.getContext("2d"), cx = gh.J.hip[0], cy = gh.J.hip[1];
+    tc.setTransform(1, 0, 0, 1, 0, 0); tc.globalCompositeOperation = "source-over"; tc.clearRect(0, 0, 200, 170); tc.setTransform(1, 0, 0, 1, 100 - cx, 100 - cy);
+    gfx.setCtx(tc); gfx.drawChar(gh.look, gh.J, { face: gh.face, flash: true, t: 0 }); gfx.setCtx(ctx);
+    tc.setTransform(1, 0, 0, 1, 0, 0); tc.globalCompositeOperation = "source-atop"; tc.fillStyle = (ECOL[gh.tint] || ECOL.P)[1]; tc.fillRect(0, 0, 200, 170); tc.globalCompositeOperation = "source-over";
+    ctx.globalAlpha = k * 0.5; ctx.drawImage(tintc, cx - 100, cy - 100); ctx.globalAlpha = 1;
   }
   var BACKFX = { spark: 1, ring: 1, shock: 1, lines: 1, dust: 1, wisp: 1 };
   function drawFx(f, front) {
@@ -79,7 +128,9 @@
       var fr = Math.min(B.fxart.NF - 1, Math.floor((f.max - f.life) / f.per)), spr = B.fxart.burst(f.style, f.size, f.v, fr), sc = f.big || 1;
       var bw = Math.round(spr.width * sc), bh = Math.round(spr.height * sc);
       ctx.save(); ctx.translate(Math.round(f.x), Math.round(f.y)); if (f.dir < 0) ctx.scale(-1, 1); ctx.drawImage(spr, -(bw >> 1), -(bh >> 1), bw, bh); ctx.restore();
-    } else if (f.k === "slash") { drawSlash(f.pts, f.elem, f.heavy, Math.min(1, k * 1.4)); }
+      if (f.gy !== undefined && f.gy !== null && f.gy - f.y < 60) { ctx.save(); ctx.globalAlpha = 0.2 * (1 - fr / B.fxart.NF); ctx.translate(Math.round(f.x), Math.round(2 * f.gy - f.y)); ctx.scale(f.dir < 0 ? -1 : 1, -1); ctx.drawImage(spr, -(bw >> 1), -(bh >> 1), bw, bh); ctx.restore(); }
+    } else if (f.k === "slash") { drawSlash(f.pts, f.elem, f.heavy, 1, f.fin, k); }
+    else if (f.k === "num") { drawNum(f); }
     else if (f.k === "wisp") {
       var wl = Math.max(2, Math.round(f.len * (0.5 + k * 0.5))); ctx.globalAlpha = Math.min(1, k * 1.6);
       gfx.rect(f.x, f.y, wl, 1, f.col); gfx.rect(f.x + (f.vx > 0 ? 0 : wl >> 1), f.y, wl >> 1, 1, "#ffffff"); ctx.globalAlpha = 1;
@@ -131,9 +182,9 @@
     ctx.imageSmoothingEnabled = false;
     ctx.fillStyle = "#07060d"; ctx.fillRect(0, 0, W, H);
     var sx = 0, sy = 0;
-    if (G.shake > 0.3) { sx = Math.round((Math.random() * 2 - 1) * G.shake + G.shakeDir * G.shake * 0.4); sy = Math.round((Math.random() * 2 - 1) * G.shake * 0.5); }
+    if (G.shake > 0.3) { sx = Math.round(G.shakeDir * G.shake * ((G.tick & 1) ? 1 : -0.65)); sy = Math.round(G.shake * 0.16 * (((G.tick >> 1) & 1) ? 1 : -1)); }   // 맞은 방향으로 짧게 떨림
     ctx.save(); ctx.translate(sx, sy);
-    if (G.zoom > 0.003) { ctx.translate(W / 2, H * 0.62); ctx.scale(1 + G.zoom, 1 + G.zoom); ctx.translate(-W / 2, -H * 0.62); }
+    if (G.zoom > 0.003) { var zp = G.zoomAt || [W / 2, H * 0.62]; ctx.translate(zp[0], zp[1]); ctx.scale(1 + G.zoom, 1 + G.zoom); ctx.translate(-zp[0], -zp[1]); }
     var bgCam = Math.round(G.mode === "title" ? 260 + 120 * (1 + Math.sin(G.tick * 0.0045)) : G.cam), cam = G.mode === "title" ? 0 : bgCam;
     gfx.drawBackground(layers, bgCam);
     gfx.drawNeon(bgCam, G.tick);
@@ -148,7 +199,7 @@
       var i, list = G.ents.slice(); list.push(G.player);
       list.sort(function (a, b) { return a.y - b.y; });
       for (i = 0; i < G.items.length; i++) gfx.drawChicken(Math.round(G.items[i].x), Math.round(G.items[i].y), G.tick);
-      for (i = 0; i < G.ghosts.length; i++) { var gh = G.ghosts[i]; ctx.globalAlpha = gh.life / gh.max * 0.4; gfx.drawChar(gh.look, gh.J, { face: gh.face, flash: true, t: 0 }); }
+      for (i = 0; i < G.ghosts.length; i++) drawGhost(G.ghosts[i]);
       ctx.globalAlpha = 1;
       for (i = 0; i < G.fx.length; i++) drawFx(G.fx[i], false);
       for (i = 0; i < list.length; i++) drawEnt(list[i]);
@@ -157,13 +208,18 @@
     ctx.translate(cam, 0);
     gfx.drawRain(G.tick);
     ctx.restore();
-    if (G.inv > 0 && G.invAt) {   // 5연타 마무리 순간: 색 반전 + 집중선
-      ctx.globalCompositeOperation = "difference"; ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, W, H); ctx.globalCompositeOperation = "source-over";
+    if (G.inv > 0 && G.invAt) {   // 5연타 마무리 순간: 어두운 화면 + 흰 실루엣 + 집중선 (임팩트 프레임)
       var ix = G.invAt[0], iy = G.invAt[1], q2, ang;
-      for (q2 = 0; q2 < 34; q2++) { ang = q2 / 34 * 6.2832 + 0.11; var r0 = 26 + (q2 % 4) * 9; gfx.line([Math.round(ix + Math.cos(ang) * r0), Math.round(iy + Math.sin(ang) * r0)], [Math.round(ix + Math.cos(ang) * 340), Math.round(iy + Math.sin(ang) * 340)], q2 % 3 === 0 ? 2 : 1, "#ffffff"); }
+      ctx.globalAlpha = 0.82; ctx.fillStyle = "#07040f"; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1;
+      ctx.save(); ctx.translate(-cam, 0);
+      var sil = [G.player].concat(G.ents.filter(function (e) { return e.flashUntil > G.tick; }));
+      for (q2 = 0; q2 < sil.length; q2++) { var se = sil[q2]; if (se.J) gfx.drawChar(se.look, se.J, { face: se.face, flash: true, t: se.t, hurt: true }); }
+      for (q2 = 0; q2 < G.fx.length; q2++) drawFx(G.fx[q2], true);
+      ctx.restore();
+      for (q2 = 0; q2 < 34; q2++) { ang = q2 / 34 * 6.2832 + 0.11; var r0 = 26 + (q2 % 4) * 9; gfx.line([Math.round(ix + Math.cos(ang) * r0), Math.round(iy + Math.sin(ang) * r0)], [Math.round(ix + Math.cos(ang) * 340), Math.round(iy + Math.sin(ang) * 340)], q2 % 3 === 0 ? 2 : 1, q2 % 5 === 0 ? "#ff2e54" : "#ffffff"); }
     }
     ctx.drawImage(vign, 0, 0);
-    if (G.flashS > 0) { ctx.globalAlpha = Math.min(0.42, G.flashS * 0.075); ctx.fillStyle = G.flashS > 4 ? "#fff" : "#fff6dc"; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
+    if (G.flashS > 0) { ctx.globalAlpha = Math.min(0.2, G.flashS * 0.06); ctx.fillStyle = "#fff6dc"; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
   }
   function makeVignette() {
     var c = gfx.mk(W, H), x = c.getContext("2d");

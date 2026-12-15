@@ -80,7 +80,7 @@ button { font-family: inherit; color: inherit; }
 #fxtext { position: absolute; inset: 0; overflow: hidden; }
 .ptxt { position: absolute; transform: translate(-50%, -50%) rotate(var(--rot)); font-size: calc(var(--u) * 15); color: #fff; white-space: nowrap; animation: ptxt 0.7s ease-out forwards; -webkit-text-stroke: calc(var(--u) * 2.4) var(--ink); paint-order: stroke fill; }
 .ptxt.mid { font-size: calc(var(--u) * 22); color: #ffe45a; animation-duration: 0.8s; }
-.ptxt.big { font-size: calc(var(--u) * 26); color: #ffe45a; animation: ptxtBig 1s cubic-bezier(0.2, 0.9, 0.3, 1) forwards; filter: drop-shadow(0 0 calc(var(--u) * 5) rgba(255, 120, 40, 0.9)); }
+.ptxt.big { font-size: calc(var(--u) * 20); color: #ffe45a; animation: ptxtBig 1s cubic-bezier(0.2, 0.9, 0.3, 1) forwards; filter: drop-shadow(0 0 calc(var(--u) * 5) rgba(255, 120, 40, 0.9)); }
 @keyframes ptxt { 0% { opacity: 1; transform: translate(-50%, -50%) rotate(var(--rot)) scale(1.9); } 22% { transform: translate(-50%, -80%) rotate(var(--rot)) scale(1); } 100% { opacity: 0; transform: translate(-50%, -190%) rotate(var(--rot)) scale(0.9); } }
 @keyframes ptxtBig { 0% { opacity: 1; transform: translate(-50%, -50%) rotate(var(--rot)) scale(2.6); } 14% { transform: translate(-50%, -60%) rotate(var(--rot)) scale(1); } 22% { transform: translate(-50%, -60%) rotate(var(--rot)) scale(1.18); } 70% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -170%) rotate(var(--rot)) scale(1); } }
 

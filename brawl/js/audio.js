@@ -58,7 +58,24 @@
     win: function () { [523, 659, 784, 1047].forEach(function (f, i) { tone("square", f, f, 0.2, 0.2, i * 0.13); }); },
     lose: function () { [392, 330, 262, 196].forEach(function (f, i) { tone("triangle", f, f * 0.98, 0.3, 0.3, i * 0.2); }); }
   };
+  /* 타격음: 무게(1~3)·손/발·마무리에 따라 층을 쌓아요 (딱 하는 첫소리 + 몸통 울림 + 바삭한 잡음 + 묵직한 저음) */
+  function hit(w, elem, fin, killed) {
+    var v = 0.93 + Math.random() * 0.14, kick = elem === "K", foe = elem === "E";
+    noise(0.025, 0.42 + w * 0.08, "highpass", 3600 * v, 2400, 0.8);                               // 딱 (타격 순간)
+    tone("sine", (kick ? 250 : 190) * v * (1 - (w - 1) * 0.1), 52, 0.07 + w * 0.045, 0.5 + w * 0.14);   // 몸통
+    noise(0.05 + w * 0.035, 0.38 + w * 0.06, "bandpass", (kick ? 2800 : 1700) * v, 520, 1.1);       // 바삭
+    if (kick) tone("triangle", 1500 * v, 700, 0.05, 0.1);                                           // 발은 날카로운 챙
+    if (foe) tone("sawtooth", 210 * v, 90, 0.14, 0.16);
+    if (w >= 3) { tone("sine", 112 * v, 30, 0.32, 0.95); noise(0.2, 0.55, "lowpass", 1800, 120, 0.8); }
+    if (fin) { tone("sine", 74, 22, 0.55, 1.0); noise(0.5, 0.7, "lowpass", 2600, 90, 0.7); tone("triangle", 880, 330, 0.28, 0.12); noise(0.12, 0.35, "highpass", 4200, 1800, 0.7, 0.03); }
+    if (killed) tone("sawtooth", 220, 55, 0.32, 0.18, 0.04);
+  }
   B.sfx = {
+    hit: function (w, elem, fin, killed) {
+      if (muted || !ensure()) return;
+      var now = performance.now(); if (last.__hit && now - last.__hit < 22) return; last.__hit = now;
+      try { hit(w || 1, elem, fin, killed); } catch (e) {}
+    },
     unlock: unlock,
     play: function (n) {
       if (muted || !ensure() || !S[n]) return;

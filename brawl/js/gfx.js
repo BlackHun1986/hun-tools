@@ -206,9 +206,9 @@
       left++; var im = new Image();
       im.onload = function () { ART[key] = im; left--; fin(); };
       im.onerror = function () { left--; fin(); };
-      im.src = ART_FILES[key] + "?v=3";
+      im.src = ART_FILES[key] + "?v=7";
     })(k);
-    left++; jget("art/facade.json?v=3", function (d) { ART.facadeInfo = d; left--; fin(); });
+    left++; jget("art/facade.json?v=7", function (d) { ART.facadeInfo = d; left--; fin(); });
   }
   var FAC_Y = 36, GND_Y = 118;
   function tileTo(dst, img, y, flipAlt) {
