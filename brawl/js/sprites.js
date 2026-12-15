@@ -6,7 +6,7 @@
   var CW = 78, CH = 65, AX = 39, V = "?v=8";
   // 주인공 대기: 자세가 잡힌 3~5번 프레임만 천천히 왕복(발 들기 프레임은 걷는 것처럼 보여서 제외)
   var IDLE_LOOP = [3, 4, 5, 4];
-  var ROWS = { hero: ["idle", "walk", "jab", "kick"], thug: ["idle", "walk", "punch", "hit"], brute: ["idle", "walk", "punch", "hit"], boss: ["idle", "walk", "punch", "hit"] };
+  var ROWS = { hero: ["idle", "walk", "jab", "kick", "roll"], thug: ["idle", "walk", "punch", "hit"], brute: ["idle", "walk", "punch", "hit"], boss: ["idle", "walk", "punch", "hit"] };
   var FXF = { punch: "fx-punch", kick: "fx-kick", heavy: "fx-heavy", finisher: "fx-finisher", ko: "fx-ko", dust: "fx-dust" };
   var IMG = {}, FL = {}, TN = {}, FX = {}, ready = false;
   var WIND = [2, 3, 4, 5, 6];            // 공격 준비 프레임, 7 = 맞히는 순간, 8 = 거두기
@@ -76,7 +76,8 @@
     } else if (st === "dash") { anim = "walk"; fr = [3, 7][(e.sf >> 2) & 1]; d.rot = 14; d.sx = 1.08; d.dx = 2; }
     else if (st === "roll") {
       var pr = clamp(e.sf / (B.hero.evade.len * 0.92), 0, 1), q = pr * pr * (3 - 2 * pr);
-      anim = "walk"; fr = 2; d.rot = -360 * q; d.sy = 0.78 + 0.22 * Math.abs(Math.cos(q * Math.PI * 2)); d.sx = 0.92; d.dy = 7; d.py = -22;
+      if (hero) { anim = "roll"; fr = Math.min(8, 2 + Math.floor(q * 7)); }  // PixelLab 앞구르기 9프레임(0~1은 서 있는 자세라 2부터)
+      else { anim = "walk"; fr = 2; d.rot = -360 * q; d.sy = 0.78 + 0.22 * Math.abs(Math.cos(q * Math.PI * 2)); d.sx = 0.92; d.dy = 7; d.py = -22; }
     } else if (st === "hurt") {
       if (hero) { anim = "idle"; fr = 4; d.rot = e.sf < 5 ? -13 : -7; d.dx = -2; d.sx = 0.97; }
       else { anim = "hit"; fr = e.sf < 3 ? 3 : e.sf < 8 ? 4 : e.sf < 13 ? 5 : e.sf < 18 ? 6 : 7; }
