@@ -15,30 +15,46 @@
   }
   /* 적 정의: spr = 스프라이트 이름(assets/<spr>.png), atk = 기본 공격 기술 id (moves.js) */
   var DEFS = {
-    thug: { look: "thug", spr: "thug", atk: "tp", name: "똘마니", hp: 40, spd: 0.85, w: 7, range: 24, ring: 82, cool: [40, 85], size: 1 },
-    brute: { look: "thug", spr: "brute", atk: "hook", name: "덩치", hp: 90, spd: 0.6, w: 9, range: 30, ring: 96, cool: [70, 115], size: 1 },
+    thug: { look: "thug", spr: "thug", atk: "tp", name: "똘마니", hp: 40, spd: 0.85, w: 7, range: 24, ring: 82, cool: [50, 100], size: 1 },
+    brute: { look: "thug", spr: "brute", atk: "hook", name: "덩치", hp: 90, spd: 0.6, w: 9, range: 30, ring: 96, cool: [80, 125], size: 1 },
     boss: { look: "boss", spr: "boss", name: "백상어", hp: 280, spd: 0.98, w: 12, range: 52, scale: 1.35, ring: 90, cool: [38, 70], size: 1, boss: true },
     /* 이전 판 호환(스프라이트 없음, 코드로 그리는 리그) */
     pipe: { look: "pipe", name: "쇠파이프", hp: 64, spd: 0.62, w: 8, range: 36, ring: 96, cool: [70, 115], size: 1.12, atk: "swing" },
-    kicker: { look: "kicker", name: "날쌘돌이", hp: 28, spd: 1.2, w: 7, range: 30, ring: 70, cool: [45, 90], size: 1, atk: "kk" }
+    kicker: { look: "kicker", name: "날쌘돌이", hp: 28, spd: 1.2, w: 7, range: 30, ring: 70, cool: [55, 100], size: 1, atk: "kk" }
   };
   var G = {
     mode: "title", tick: 0, hitstop: 0, shake: 0, shakeDir: 0, flashS: 0, inv: 0, cam: 0, camMin: 0, camMax: 0,
     ents: [], fx: [], ghosts: [], items: [], player: null, wave: 0, wst: "intro", wt: 0, queue: [], spawnT: 0,
     combo: 0, comboT: 0, maxCombo: 0, gauge: 0, buff: 0, buffMax: 1200, time: 0, mseq: 0, uid: 0, engaged: [], target: null, targetT: 0, slowT: 0,
-    zoom: 0, zoomAt: null, fxGy: undefined, god: false, manual: false, overT: 0, bossSpawned2: false, endT: 0, textN: 0
+    ct: 0, lastAtkStart: -99, hurtUntil: 0, zoom: 0, zoomAt: null, fxGy: undefined, god: false, manual: false, overT: 0, bossSpawned2: false, endT: 0, textN: 0
   };
   var canvas, ctx, layers, stageEl, u = 2, R = Math.random;
   function rnd(a, b) { return a + R() * (b - a); }
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
 
   /* ---------- 개체 ---------- */
+  /* 적 성격: 똘마니 10종마다 정해져 있어요(보이는 옷으로 알아볼 수 있게). cool=공격 쉬는 시간 배수, spd=걸음 배수, hold=공격 예고 시간 배수, wary=공격 뒤 물러날 확률 */
+  var PERS = {
+    norm: { cool: 1, spd: 1, hold: 1, wary: 0.12, flank: false },
+    aggro: { cool: 0.78, spd: 1.12, hold: 0.8, wary: 0.04, flank: false },
+    wary: { cool: 1.3, spd: 0.95, hold: 1.3, wary: 0.5, flank: false },
+    flank: { cool: 1, spd: 1.05, hold: 1, wary: 0.2, flank: true }
+  };
+  var LOOKPERS = { 1: "norm", 2: "aggro", 3: "wary", 4: "aggro", 5: "flank", 6: "norm", 7: "aggro", 8: "wary", 9: "flank", 10: "aggro" };
+  function persFor(e) {
+    if (e.def.boss) return PERS.norm;
+    if (e.type === "kicker") return PERS.aggro;
+    if (e.type === "pipe") return PERS.wary;
+    var m = /^thug(\d+)?$/.exec(e.spr || e.def.spr || "thug"), n = m && m[1] ? +m[1] : 1;
+    return PERS[LOOKPERS[n] || "norm"];
+  }
   function mkEnt(type, x, y) {
     var hd = B.hero, d = type === "hero" ? { look: hd.look, spr: hd.spr, name: hd.name, hp: hd.stats.hp, w: hd.stats.w, size: hd.stats.size } : DEFS[type];
     var e = { id: ++G.uid, type: type, def: d, look: gfx.looks[d.look], x: x, y: y, z: 0, vx: 0, vy: 0, vz: 0, face: 1, hp: d.hp, maxhp: d.hp,
       state: "idle", sf: 0, t: 0, move: null, mf: 0, mid: "", hits: {}, flash: 0, flashUntil: 0, sq: null, invuln: 0, shk: 0, trail: [], moving: false, walkPh: 0,
       evCd: 0, evReq: null, rd: -1, cool: 40, oy: rnd(-8, 8), side: 1, entered: type === "hero", chain: "", lastEnd: -99, q: null, dashReq: null, dashCd: 0,
-      poise: 70, ph: "", af: 0, lieT: 0, jumped: false, juggle: 0, bounced: false, pose: null, bf: null, bl: 0, bt: 0, J: null, dying: false, stun: 0 };
+      poise: 70, ph: "", af: 0, lieT: 0, jumped: false, juggle: 0, bounced: false, pose: null, bf: null, bl: 0, bt: 0, J: null, dying: false, stun: 0,
+      hold: 0, held: false, retreat: 0, lastAtk: -999, sideLock: 0, slot: 0, flashT0: 0, pers: PERS.norm };
     e.sp = null; e.pose = M.poses.idle(0); e.moves = type === "hero" ? hd.moves : MV;
     return e;
   }
@@ -114,15 +130,25 @@
   function beginMove(e, id) {
     var mv = (e.moves || MV)[id];
     e.move = mv; e.mid = id; e.mf = 0; e.mseq = ++G.mseq; e.hits = {}; e.state = "attack"; e.sf = 0; e.jumped = false;
-    e.vy = 0; e.moving = false;
+    e.vy = 0; e.moving = false; e.hold = 0; e.held = false;
+    if (e !== G.player) G.lastAtkStart = G.ct;
     startBlend(e, 3);
   }
   function endMove(e) {
-    e.move = null; e.state = "idle"; e.sf = 0; e.lastEnd = G.tick; e.jumped = false; startBlend(e, 4);
-    if (e !== G.player) { var c = e.def.cool; e.cool = rnd(c[0], c[1]) * (e.def.boss && e.hp < e.maxhp * 0.5 ? 0.6 : 1); }
+    e.move = null; e.state = "idle"; e.sf = 0; e.lastEnd = G.ct; e.jumped = false; startBlend(e, 4);
+    if (e !== G.player) {
+      var c = e.def.cool; e.cool = rnd(c[0], c[1]) * (e.def.boss && e.hp < e.maxhp * 0.5 ? 0.6 : e.def.boss ? 1 : e.pers.cool);
+      e.lastAtk = G.ct;
+      if (!e.def.boss && R() < e.pers.wary) e.retreat = rnd(26, 46) | 0;   // 치고 빠지기
+    }
   }
   function runMove(e) {
     var mv = e.move, i;
+    /* 공격 예고: 적은 휘두르기 직전 자세에서 잠깐 멈춰 떨어요(플레이어가 보고 피할 시간). 연결 공격·플레이어는 해당 없음 */
+    if (e !== G.player && mv.th) {
+      if (e.hold > 0) { e.hold--; e.vx = 0; return; }
+      if (!e.held && e.mf === mv.tell[1] - 1) { e.held = true; e.hold = Math.round(mv.th * e.pers.hold * (e.def.boss ? 1 : (e.hp < e.maxhp * 0.5 ? 0.85 : 1))); if (e.hold > 0) { e.hold--; e.vx = 0; return; } }
+    }
     if (!(e.jumped && mv.land && e.mf >= mv.land - 1)) e.mf++;
     if (mv.jump && e.mf === mv.jump.f && !e.jumped) { e.jumped = true; e.vz = mv.jump.vz; e.vx = e.face * mv.jump.vx; }
     if (e.jumped) {
@@ -221,12 +247,16 @@
     if (isP && G.god && t.hp <= 0) t.hp = 1;
     var size = Math.max(h.sp, killed ? 3 : 0), fin = !!h.fin, boss = !!t.def.boss, ls = Math.min(3, size);
     var elem = isP ? "E" : (h.limb && h.limb.charAt(1) === "f" ? "K" : "P");
-    /* 타격감: 무게별 히트스톱·번쩍임·떨림·찌그러짐 */
-    var HS = [0, 3, 5, 7][ls]; if (fin) HS = 8; if (killed) HS += boss ? 12 : 3; if (isP) HS = Math.max(HS, 4);
-    G.hitstop = Math.max(G.hitstop, HS); t.shk = HS;
-    t.flashUntil = G.tick + (fin ? 10 : ls >= 3 ? 6 : ls === 2 ? 4 : 3) + (killed && boss ? 6 : 0);
-    var sk = [0, 1.6, 3.2, 5.2][ls] + (killed ? 1.5 : 0); if (fin) sk = 8; if (killed && boss) sk = 10;
-    G.shake = Math.max(G.shake, sk); G.shakeDir = dir;
+    /* 타격감: 무게별 히트스톱(멈춤)·번쩍임·찌그러짐. 가벼운 타격은 거의 안 흔들고, 무거운 타격·마무리·KO에서만 화면이 살짝 떨려요 */
+    var HS = [0, 3, 5, 8][ls]; if (fin) HS = 11; if (killed) HS += boss ? 10 : 3; if (isP) HS = Math.max(HS, 5);
+    var lastFoe = killed && !isP && !boss && G.wst === "fight" && !G.queue.length && G.ents.every(function (o) { return o === t || o.hp <= 0 || o.dying; });
+    if (lastFoe) HS += 4;                       // 웨이브 마지막 적 KO: 한 박자 더 멈춤
+    G.hitstop = Math.min(16, Math.max(G.hitstop, HS)); t.shk = HS;
+    t.flashT0 = G.tick; t.flashW = fin || ls >= 3 ? 3 : 2;   // 처음 2~3틱만 하얗게, 이어서 따뜻한 색으로 식어요(하얀 실루엣으로 굳지 않게)
+    t.flashUntil = G.tick + (fin ? 12 : ls >= 3 ? 9 : ls === 2 ? 6 : 5) + (killed && boss ? 6 : 0);
+    var sk = [0, 0, 1.1, 3][ls] + (killed ? 1 : 0); if (fin) sk = 4.6; if (killed && boss) sk = 6.5; if (isP) sk = Math.max(sk, 1.4 + ls * 0.8); if (lastFoe) sk = Math.max(sk, 3.4);
+    if (sk > 0) { G.shake = Math.min(7, Math.max(G.shake, sk)); G.shakeDir = dir; }
+    if (isP) G.hurtUntil = G.tick + 16 + ls * 3;   // 맞았을 때 화면 가장자리가 붉게
     var sqv = fin ? [0.72, 1.26, 13] : ls >= 3 ? [0.78, 1.2, 10] : ls === 2 ? [0.84, 1.14, 9] : [0.89, 1.1, 8];
     setSq(t, sqv[0], sqv[1], sqv[2]);
     setSq(a, ls >= 3 ? 1.14 : 1.07, ls >= 3 ? 0.9 : 0.95, 7);
@@ -239,8 +269,9 @@
     if (size >= 2) G.fx.push({ k: "shock", x: t.x, y: t.y, r: 4, dr: size >= 3 ? 5.4 : 3.6, life: size >= 3 ? 20 : 12, max: size >= 3 ? 20 : 12, col: ELEM_COL[elem] });
     if (size >= 2 || elem === "K") groundFx(t.x, t.y, dir, elem, size >= 3 ? 8 : size === 2 ? 5 : 3, size >= 3);
     dust(t.x, t.y, ls >= 3 ? 7 : ls === 2 ? 4 : 2, ls >= 3 ? 1.6 : 0.8);
-    if (fin || (killed && boss)) { G.zoom = fin ? 0.055 : 0.07; G.zoomAt = [sx - G.cam, sy]; G.slowT = Math.max(G.slowT, fin ? 10 : 26); }
-    else if (ls >= 3) { G.zoom = Math.max(G.zoom, killed ? 0.035 : 0.022); G.zoomAt = [sx - G.cam, sy]; }
+    if (fin || (killed && boss)) { G.zoom = fin ? 0.036 : 0.05; G.zoomAt = [sx - G.cam, sy]; G.slowT = Math.max(G.slowT, fin ? 10 : 26); }
+    else if (lastFoe) { G.zoom = Math.max(G.zoom, 0.03); G.zoomAt = [sx - G.cam, sy]; G.slowT = Math.max(G.slowT, 18); }   // 마지막 적: 짧은 슬로모션
+    else if (ls >= 3) { G.zoom = Math.max(G.zoom, killed ? 0.022 : 0.013); G.zoomAt = [sx - G.cam, sy]; }
     if (fin) { G.inv = 3; G.invAt = [sx - G.cam, sy]; }
     if (fin || (killed && boss)) G.flashS = fin ? 3 : 4;
     sfx.hit(ls, elem, fin, killed);
@@ -269,10 +300,10 @@
     if (h.kind === "light" || h.kind) { t.move = null; t.state = "hurt"; t.sf = 0; t.stun = 9; t.vx = dir * 0.8; t.bl = 0; }
   }
   function hurt(t, dir, h) {
-    t.move = null; t.state = "hurt"; t.sf = 0; t.stun = h.stun || 14; t.vx = dir * (h.kb || 2); t.bl = 0; t.face = -dir; t.chain = ""; t.q = null; t.qn = null; t.dashReq = null;
+    t.move = null; t.state = "hurt"; t.sf = 0; t.stun = h.stun || 14; t.vx = dir * (h.kb || 2) * 1; t.bl = 0; t.hold = 0; t.held = false; t.face = -dir; t.chain = ""; t.q = null; t.qn = null; t.dashReq = null;
   }
   function knockdown(t, dir, h) {
-    t.move = null; t.state = "down"; t.ph = "air"; t.sf = 0; t.af = 0; t.vz = h.kz || 2.2; t.vx = dir * (h.kb || 3); t.face = -dir;
+    t.move = null; t.state = "down"; t.ph = "air"; t.sf = 0; t.af = 0; t.vz = (h.kz || 2.2); t.vx = dir * (h.kb || 3); t.face = -dir; t.hold = 0; t.held = false;
     t.juggle = 0; t.bounced = false; t.launched = h.kind === "launch"; t.slam = h.kind === "slam"; t.bl = 0; t.chain = ""; t.q = null; t.qn = null; t.dashReq = null;
     t.z = Math.max(t.z, 0.01); t.vy = 0;
     if (t.hp <= 0) { t.dying = true; sfx.play("ko"); }
@@ -283,9 +314,11 @@
       e.af++; e.vz -= GRAV; e.z += e.vz;
       if (e.z <= 0 && e.vz < 0) {
         dust(e.x, e.y, e.slam ? 12 : 6, e.slam ? 2 : 1.2); sfx.play(e.slam ? "slam" : "thud");
-        G.shake = Math.max(G.shake, e.slam ? 7 : 3);
+        G.shake = Math.max(G.shake, e.slam ? 5 : e.launched ? 2.4 : 1.2); G.shakeDir = e.vx >= 0 ? 1 : -1;
+        if (e.launched && !e.bounced) G.hitstop = Math.max(G.hitstop, 3);   // 떨어질 때 살짝 멈칫
+        if (e.launched || e.slam) G.fx.push({ k: "shock", x: e.x, y: e.y, r: 3, dr: 3, life: 12, max: 12, col: ELEM_COL.P });
         if (e.slam) { G.hitstop = Math.max(G.hitstop, 6); G.fx.push({ k: "ring", x: e.x, y: e.y - 2, r: 3, life: 10, max: 10, dr: 3 }); }
-        if (!e.bounced && Math.abs(e.vz) > 1.6) { e.bounced = true; e.z = 0.01; e.vz = -e.vz * 0.32; e.slam = false; e.vx *= 0.6; }
+        if (!e.bounced && Math.abs(e.vz) > 1.6) { e.bounced = true; e.z = 0.01; e.vz = -e.vz * (e.launched ? 0.42 : 0.34); e.slam = false; e.vx *= 0.6; }
         else {
           e.z = 0; e.vz = 0; e.ph = "lie"; e.sf = 0; e.vx *= 0.5; startBlend(e, 4);
           e.lieT = e.dying ? 60 : (e === G.player ? 34 : 38);
@@ -299,7 +332,7 @@
       if (e.dying) { if (e.sf > e.lieT) e.gone = true; }
       else if (e.sf >= e.lieT) { e.ph = "getup"; e.sf = 0; e.invuln = 40; startBlend(e, 2); }
     } else if (e.ph === "getup") {
-      if (e.sf >= 24) { e.state = "idle"; e.sf = 0; e.invuln = Math.max(e.invuln, 10); startBlend(e, 3); if (e !== G.player) e.cool = rnd(20, 50); }
+      if (e.sf >= 24) { e.state = "idle"; e.sf = 0; e.invuln = Math.max(e.invuln, 10); startBlend(e, 3); if (e !== G.player) { e.cool = rnd(40, 80); if (R() < 0.3) e.retreat = rnd(30, 60) | 0; } }
     }
   }
 
@@ -330,7 +363,7 @@
     var hd = HERO(), sps = hd.specials, si;
     for (si = 0; si < sps.length && !id; si++) if (b === sps[si].btn && matchTokens(q, sps[si].pattern === "DU" ? "JK" : sps[si].pattern === "UD" ? "UD" : "DP")) { id = sps[si].move; p.chain = ""; }
     if (!id) {
-      var cont = (p.state === "attack" || G.tick - p.lastEnd <= 27) && p.chain.length > 0 && p.chain.length < hd.maxChain, c = cont ? p.chain + b : b;
+      var cont = (p.state === "attack" || G.ct - p.lastEnd <= 27) && p.chain.length > 0 && p.chain.length < hd.maxChain, c = cont ? p.chain + b : b;
       if (cont && !hd.moves[c]) c = b;   // 이어지는 기술이 없으면 새로 시작
       p.chain = c; id = c;
     }
@@ -357,9 +390,9 @@
     if (p.shk > 0) p.shk--;
     if (p.dashCd > 0) p.dashCd--;
     if (p.evCd > 0) p.evCd--;
-    if (p.evReq && G.tick - p.evReq.t > 12) p.evReq = null;
-    if (p.q && G.tick - p.q.t > 38) p.q = null; if (p.qn && G.tick - p.qn.t > 38) p.qn = null;
-    if (p.dashReq && G.tick - p.dashReq.t > 10) p.dashReq = null;
+    if (p.evReq && G.ct - p.evReq.t > 12) p.evReq = null;
+    if (p.q && G.ct - p.q.t > 38) p.q = null; if (p.qn && G.ct - p.qn.t > 38) p.qn = null;
+    if (p.dashReq && G.ct - p.dashReq.t > 10) p.dashReq = null;
     p.moving = false;
     switch (p.state) {
       case "idle": {
@@ -391,7 +424,7 @@
         if (p.sf % 2 === 0) speedFx(p, p.dd === "L" ? -1 : 1);
         if (p.evReq && p.evCd <= 0 && p.sf >= 4) { startRoll(p); break; }
         if (p.q && p.sf >= 2) { startAttack(p); break; }
-        if (p.sf >= 17) { p.state = "idle"; p.sf = 0; p.lastEnd = G.tick; startBlend(p, 3); }
+        if (p.sf >= 17) { p.state = "idle"; p.sf = 0; p.lastEnd = G.ct; startBlend(p, 3); }
         break;
       }
       case "roll": {
@@ -402,7 +435,7 @@
         if (p.sf === 4 || p.sf === 12) dust(p.x, p.y, 2, 0.9);
         if (p.sf % 2 === 0) speedFx(p, p.rd);
         if (p.sf >= HERO().evade.len - 8 && p.q) { p.z = 0; startAttack(p); break; }
-        if (p.sf >= HERO().evade.len) { p.state = "idle"; p.sf = 0; p.z = 0; p.lastEnd = G.tick; startBlend(p, 3); dust(p.x, p.y, 4, 1.2); }
+        if (p.sf >= HERO().evade.len) { p.state = "idle"; p.sf = 0; p.z = 0; p.lastEnd = G.ct; startBlend(p, 3); dust(p.x, p.y, 4, 1.2); }
         break;
       }
       case "hurt":
@@ -429,7 +462,10 @@
       case "attack": runMove(e); break;
       case "hurt":
         e.vx *= 0.8; if (e.sf % 3 === 1 && Math.abs(e.vx) > 0.9) dust(e.x - Math.sign(e.vx) * 3, e.y, 1, 0.5);
-        if (e.sf >= e.stun) { e.state = "idle"; e.sf = 0; e.cool = Math.max(e.cool, 14); startBlend(e, 3); }
+        if (e.sf >= e.stun) {
+          e.state = "idle"; e.sf = 0; e.cool = Math.max(e.cool, 26); startBlend(e, 3);
+          if (!d.boss && R() < (e.hp < e.maxhp * 0.4 ? 0.5 : e.hp < e.maxhp * 0.7 ? 0.12 : 0)) e.retreat = rnd(40, 75) | 0;   // 많이 맞으면 물러나 숨 고르기
+        }
         break;
       case "down": updDown(e); break;
       default: ai(e, p, d, spd);
@@ -440,22 +476,38 @@
     finalize(e);
     if (e.state === "attack") strike(e);
   }
+  /* 적 AI: 공격권(토큰) — 동시에 휘두르는 적은 최대 2명(체력이 35% 아래면 1명), 한 명이 시작하면 22틱은 다른 적이 못 시작해요.
+     공격권이 없는 적은 바로 앞에서 어슬렁거리며 기다리고, 나머지는 바깥 고리에서 돌아요. (MengTo/Skills tune-enemy-ai·pixel-game '공격 토큰' 아이디어 참고) */
+  function tokenFree(e) {
+    if (e.def.boss) return true;
+    var p = G.player, cap = p.hp < p.maxhp * 0.35 ? 1 : 2, n = 0, i;
+    for (i = 0; i < G.ents.length; i++) { var o = G.ents[i]; if (o !== e && o.state === "attack" && o.hp > 0) n++; }
+    return n < cap && G.ct - G.lastAtkStart >= 22;
+  }
   function ai(e, p, d, spd) {
     e.vx = 0; e.vy = 0;
     if (e.cool > 0) e.cool--;
-    var dx = p.x - e.x, dy = p.y - e.y, ad = Math.abs(dx);
+    var dx = p.x - e.x, dy = p.y - e.y, ad = Math.abs(dx), ps = e.pers;
     if (!e.entered) {
       var dir = e.x < G.cam + W / 2 ? 1 : -1;
       e.vx = dir * spd * 1.6; e.face = dir; e.moving = true; e.walkPh += 0.16;
       if (e.x > G.cam + 14 && e.x < G.cam + W - 14) e.entered = true;
       return;
     }
-    if (ad > 14) e.side = e.x < p.x ? -1 : 1;
+    if (!d.boss) spd *= ps.spd;
+    if (e.sideLock > 0) e.sideLock--; else if (ad > 14) e.side = e.x < p.x ? -1 : 1;
     var pDown = p.hp <= 0 || p.state === "down";
-    var eng = G.engaged.indexOf(e) >= 0 && !pDown;
-    var tx, ty, speed = spd;
-    if (eng) { tx = p.x + e.side * d.range * 0.85; ty = p.y + (d.boss ? 0 : e.oy * 0.3); }
-    else { tx = p.x + e.side * (d.ring + (e.id % 3) * 14); ty = p.y + e.oy * 3; speed = spd * 0.6; }
+    var retreating = e.retreat > 0; if (retreating) e.retreat--;
+    var eng = G.engaged.indexOf(e) >= 0 && !pDown && !retreating;
+    var tx, ty, speed = spd, wait = false;
+    if (eng) {
+      wait = !d.boss && (e.cool > 14 || !tokenFree(e));          // 쉬는 중·공격권 없음: 사정거리 바로 밖에서 서성
+      tx = p.x + e.side * (d.range * 0.85 + (wait ? Math.sin(e.t * 0.05 + e.id) * 2 : 0));
+      ty = p.y + (d.boss ? 0 : e.oy * 0.3);
+      if (wait) { speed = Math.abs(tx - e.x) < 14 ? spd * 0.7 : spd; ty = p.y + e.oy * 0.3 + (e.id & 1 ? 4 : -4); }
+    } else if (retreating) {
+      tx = p.x + e.side * (d.ring + 34); ty = p.y + e.oy * 3; speed = spd * 0.85;
+    } else { tx = p.x + e.side * (d.ring + e.slot * 22); ty = p.y + e.oy * 2.2 + (e.slot & 1 ? 15 : -15) * (e.slot ? 1 : 0); speed = spd * 0.6; }
     ty = clamp(ty, Y0, Y1); tx = clamp(tx, G.cam + 24, G.cam + W - 24);
     var mx = tx - e.x, my = ty - e.y;
     if (Math.abs(mx) > 3) e.vx = Math.sign(mx) * Math.min(speed, Math.abs(mx));
@@ -463,7 +515,7 @@
     e.moving = !!(e.vx || e.vy);
     if (e.moving) e.walkPh += 0.15 * (speed / 0.8 + 0.4);
     if (e.state === "idle") e.face = p.x >= e.x ? 1 : -1;
-    if (!eng || e.cool > 0) return;
+    if (!eng || e.cool > 0 || wait) return;
     var aligned = Math.abs(dy) <= (d.boss ? 7 : 6);
     if (d.boss) {
       if (!aligned) return;
@@ -474,18 +526,31 @@
       if (e.move) { sfx.play("roar"); e.cool = ph2 ? 22 : 34; }
       return;
     }
+    if (!tokenFree(e)) return;
     if (e.type === "kicker" && ad > 62 && ad < 150 && aligned && R() < 0.03) { beginMove(e, "fly"); return; }
     if (aligned && ad <= d.range + 4) {
       beginMove(e, d.atk || "tp");
     }
   }
+  /* 가까이 붙을 적을 고르기: 가까운 순, 방금 공격한 적·소심한 적은 뒤로 미뤄서 돌아가며 덤벼요. 둘이 같은 쪽이면 한 명은 반대쪽으로 돌아가요(겹침 방지) */
   function calcEngaged() {
-    var p = G.player, list = G.ents.filter(function (e) { return e.entered && e.state !== "down" && e.hp > 0; });
-    list.sort(function (a, b) { return (Math.abs(a.x - p.x) + Math.abs(a.y - p.y) * 2) - (Math.abs(b.x - p.x) + Math.abs(b.y - p.y) * 2); });
+    var p = G.player, list = G.ents.filter(function (e) { return e.entered && e.state !== "down" && e.hp > 0 && e.retreat <= 0; });
+    function score(e) { return Math.abs(e.x - p.x) + Math.abs(e.y - p.y) * 2 + (G.ct - e.lastAtk < 150 ? 170 : 0) + (e.pers.wary > 0.3 ? 25 : 0) - (e.pers.cool < 0.9 ? 15 : 0); }
+    list.sort(function (a, b) { return score(a) - score(b); });
     G.engaged = [];
     var boss = list.filter(function (e) { return e.def.boss; });
     if (boss.length) G.engaged.push(boss[0]);
-    for (var i = 0; i < list.length && G.engaged.length < 3; i++) if (G.engaged.indexOf(list[i]) < 0) G.engaged.push(list[i]);
+    var maxN = p.hp < p.maxhp * 0.35 ? 1 : 2, cnt = 0, i, first = null;
+    for (i = 0; i < list.length && cnt < maxN; i++) {
+      var e = list[i]; if (G.engaged.indexOf(e) >= 0) continue;
+      if (first && e.side === first.side && e.sideLock <= 0 && Math.abs(e.y - first.y) < 14) { e.side = -e.side; e.sideLock = 150; }
+      G.engaged.push(e); cnt++; if (!first) first = e;
+    }
+    var ring = list.filter(function (e) { return G.engaged.indexOf(e) < 0; }), L = 0, Rr = 0;
+    ring.forEach(function (e) { if (e.side < 0) { e.slot = L++; } else { e.slot = Rr++; } });
+    ring.forEach(function (e) {   // 돌아가는 성격: 적이 몰린 쪽의 반대편으로 슬금슬금 돌아가요
+      var imb = e.side < 0 ? L - Rr : Rr - L; if (e.sideLock <= 0 && imb >= (e.pers.flank ? 2 : 3) && e.slot > 0) { e.side = -e.side; e.sideLock = 200; }
+    });
   }
   function separate() {
     var a = G.ents, i, j;
@@ -493,7 +558,7 @@
       var x = a[i], y = a[j];
       if (x.state === "down" || y.state === "down") continue;
       var dx = y.x - x.x, dy = y.y - x.y;
-      if (Math.abs(dx) < 14 && Math.abs(dy) < 5) { var s = dx >= 0 ? 0.6 : -0.6; x.x -= s; y.x += s; if (Math.abs(dy) < 2) { x.y -= 0.4; y.y += 0.4; } }
+      if (Math.abs(dx) < 18 && Math.abs(dy) < 7) { var s = dx >= 0 ? 0.8 : -0.8; x.x -= s; y.x += s; if (Math.abs(dy) < 4) { var sy2 = dy > 0 ? 0.6 : dy < 0 ? -0.6 : (x.id < y.id ? 0.6 : -0.6); x.y -= sy2; y.y += sy2; } }
     }
     var p = G.player;
     if (p.state !== "down") for (i = 0; i < a.length; i++) {
@@ -517,6 +582,7 @@
     var e = mkEnt(type, side === "L" ? G.cam - 26 : G.cam + W + 26, rnd(Y0 + 6, Y1 - 6));
     e.side = side === "L" ? -1 : 1; e.face = side === "L" ? 1 : -1;
     if (type === "thug") e.spr = thugLook();
+    e.pers = persFor(e); e.cool = rnd(45, 95);
     G.ents.push(e); finalize(e);
     if (type === "boss") { sfx.play("roar"); G.shake = 6; }
     return e;
@@ -590,6 +656,7 @@
   /* ---------- 한 프레임 ---------- */
   function step() {
     G.tick++; if (G.inv > 0) G.inv--;
+    if (G.mode !== "play" || G.hitstop <= 0) G.ct++;   // 전투 시계: 히트스톱(멈춤) 동안은 안 가요 → 멈춤이 길어져도 입력 대기·콤보 이음 시간이 줄지 않아요
     if (G.mode === "title") { titleStep(); return; }
     if (G.mode === "story") { storyStep(); return; }
     if (G.mode !== "play") return;

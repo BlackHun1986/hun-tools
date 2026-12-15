@@ -37,15 +37,21 @@
     gfx.shadow(e.x, e.y, e.z, e.def.spr ? 1.15 : e.look.S);
     if (e.state === "down" && e.ph === "lie" && e.dying && e.sf > e.lieT - 30 && ((e.sf >> 2) & 1)) return;
     var jit = (e.shk > 0 && G.hitstop > 0) ? ((G.tick & 1) ? 1 : -1) : 0;
+    if (!jit && e.hold > 0 && e !== G.player) jit = (G.tick & 2) ? 1 : -1;   // 공격 예고: 멈춘 채 부들부들 떨어요
     if (jit) ctx.translate(jit, 0);
     var blink = e === G.player && e.invuln > 0 && e.state !== "dash" && (G.tick & 3) < 2;
     if (blink) ctx.globalAlpha = 0.45;
-    drawEntBody(e, { face: e.face, flash: e.flashUntil > G.tick, t: e.t, tail: e === G.player, hurt: e.state === "hurt" || e.state === "down" });
+    var fl = e.flashUntil > G.tick, white = fl && G.tick - e.flashT0 < (e.flashW || 2);
+    drawEntBody(e, { face: e.face, flash: white || (fl && !e.sp), warm: fl && !white, t: e.t, tail: e === G.player, hurt: e.state === "hurt" || e.state === "down" });
     ctx.globalAlpha = 1;
+    if (e.hold > 0 && e.sp && e !== G.player && !fl) {   // 공격 예고: 붉게 깜빡
+      var ta = 0.18 + 0.26 * (0.5 + 0.5 * Math.sin(G.tick * 0.9)), tq = e.sq ? { sx: 1 + (e.sq.sx - 1) * 0.5, sy: 1 + (e.sq.sy - 1) * 0.5 } : null;
+      B.spr.draw(ctx, e.sp, { tint: "#ff3a2e", scale: e.def && e.def.scale, sq: tq, alpha: ta * (e.def.boss ? 1.25 : 1) });
+    }
     // 공격 예고 느낌표
     var mv = e.move;
-    if (mv && mv.tell && e.state === "attack" && e.mf >= mv.tell[0] && e.mf <= mv.tell[1] && e !== G.player && ((e.mf >> 1) & 1) === 0) {
-      var hx = Math.round(e.x), hy = Math.round(e.y - e.z - 72), bg = e.def.boss ? 2 : 1;
+    if (mv && mv.tell && e.state === "attack" && e.mf >= mv.tell[0] && e.mf <= mv.tell[1] && e !== G.player && (e.hold > 0 ? ((G.tick >> 2) & 1) === 0 || e.hold > 6 : ((e.mf >> 1) & 1) === 0)) {
+      var hx = Math.round(e.x), hy = Math.round(e.y - e.z - (e.def.boss ? 88 : 74)), bg = e.def.boss ? 3 : 2;
       gfx.rect(hx - bg - 1, hy - 1, 2 * bg + 2, 7 * bg + 2, "#14101c");
       gfx.rect(hx - bg, hy, 2 * bg, 5 * bg, "#ff3b3b"); gfx.rect(hx - bg, hy + 6 * bg, 2 * bg, 2 * bg - 0, "#ff3b3b");
     }
@@ -69,6 +75,7 @@
       var so = { flash: o.flash, scale: e.def && e.def.scale };
       if (sq) { var pp = Math.min(1, sq.f / sq.len), kq = (1 - pp) * (1 - pp); so.sq = { sx: 1 + (sq.sx - 1) * kq, sy: 1 + (sq.sy - 1) * kq }; }
       B.spr.draw(ctx, e.sp, so);
+      if (o.warm) B.spr.draw(ctx, e.sp, { tint: "#ff9a4a", scale: so.scale, sq: so.sq, alpha: 0.5 });   // 맞은 뒤 따뜻하게 식는 번쩍임
       if (e === G.player && G.buff > 0 && !o.flash) {   // 공격 UP 중: 금빛이 은은하게 맥박처럼 (끝나기 3초 전엔 빨라져요)
         var pa = 0.05 + 0.13 * (0.5 + 0.5 * Math.sin(G.tick * (G.buff < 180 ? 0.55 : 0.22)));
         B.spr.draw(ctx, e.sp, { tint: "#ffcf3a", scale: so.scale, sq: so.sq, alpha: pa });
@@ -215,7 +222,16 @@
       for (q2 = 0; q2 < 34; q2++) { ang = q2 / 34 * 6.2832 + 0.11; var r0 = 26 + (q2 % 4) * 9; gfx.line([Math.round(ix + Math.cos(ang) * r0), Math.round(iy + Math.sin(ang) * r0)], [Math.round(ix + Math.cos(ang) * 340), Math.round(iy + Math.sin(ang) * 340)], q2 % 3 === 0 ? 2 : 1, q2 % 5 === 0 ? "#ff2e54" : "#ffffff"); }
     }
     ctx.drawImage(vign, 0, 0);
+    if (G.hurtUntil > G.tick && G.mode === "play") { ctx.globalAlpha = Math.min(0.5, (G.hurtUntil - G.tick) / 22); ctx.drawImage(hurtVig || (hurtVig = makeHurtVig()), 0, 0); ctx.globalAlpha = 1; }   // 내가 맞았을 때 가장자리 붉은 빛
     if (G.flashS > 0) { ctx.globalAlpha = Math.min(0.2, G.flashS * 0.06); ctx.fillStyle = "#fff6dc"; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
+  }
+  var hurtVig = null;
+  function makeHurtVig() {
+    var c = gfx.mk(W, H), x = c.getContext("2d");
+    var g = x.createRadialGradient(W / 2, H / 2, H * 0.38, W / 2, H / 2, W * 0.58);
+    g.addColorStop(0, "rgba(255,30,60,0)"); g.addColorStop(1, "rgba(255,30,60,0.55)");
+    x.fillStyle = g; x.fillRect(0, 0, W, H);
+    return c;
   }
   function makeVignette() {
     var c = gfx.mk(W, H), x = c.getContext("2d");
@@ -247,7 +263,7 @@
     vign = makeVignette();
     ui.init(); gfx.setCtx(ctx);
     core.setup({ canvas: canvas, ctx: ctx, layers: layers, stage: stage });
-    input.setClock(function () { return G.tick; });
+    input.setClock(function () { return G.ct; });
     input.bindTouch(document.getElementById("touch"));
     var touchUI = ("ontouchstart" in window) || navigator.maxTouchPoints > 0 || params.touch === "1";
     document.documentElement.classList.toggle("touch-ui", touchUI);
@@ -258,13 +274,13 @@
     var lastTap = { L: -99, R: -99, U: -99, D: -99 };
     input.on("tap", function (d) {
       if (G.mode !== "play") return;
-      if (G.tick - lastTap[d] <= 16) { G.player.dashReq = { dir: d, t: G.tick }; lastTap[d] = -99; }
-      else lastTap[d] = G.tick;
+      if (G.ct - lastTap[d] <= 16) { G.player.dashReq = { dir: d, t: G.ct }; lastTap[d] = -99; }
+      else lastTap[d] = G.ct;
     });
     input.on("btn", function (b) {
       sfx.unlock();
       if (G.mode === "story") { ui.story.advance(); return; }
-      if (G.mode === "play") { if (G.player.q) G.player.qn = { b: b, t: G.tick }; else G.player.q = { b: b, t: G.tick }; }
+      if (G.mode === "play") { if (G.player.q) G.player.qn = { b: b, t: G.ct }; else G.player.q = { b: b, t: G.ct }; }
       else if (G.mode === "title") start();
     });
     input.on("evade", function () {
@@ -272,7 +288,7 @@
       if (G.mode !== "play") { if (G.mode === "title") start(); return; }
       var pl = G.player;
       if (pl.evCd > 0) { ui.evDenied(); return; }
-      pl.evReq = { t: G.tick };
+      pl.evReq = { t: G.ct };
     });
     input.on("pause", function () { if (G.mode === "story") { ui.story.skip(); return; } if (G.mode === "play") pause(); else if (G.mode === "pause") resume(); });
     input.on("confirm", function () {

@@ -22,3 +22,6 @@ v3 작업 중 CC0 도트 격투 캐릭터 팩을 조사했지만, 이 게임이 
 - Sprite sheet sidescroller cycles (SumoHulk) — Eris — https://opengameart.org/content/sprite-sheet-sidescoller-cycles — CC0
 
 나중에 CC0 스프라이트를 쓰게 되면 이 표에 출처 URL · 작가 · 라이선스를 반드시 추가하세요.
+
+## 타격감·적 AI 참고
+- 타격감(히트스톱·번쩍임·흔들림)과 적 AI(공격 토큰·예고·쉬는 시간) 설계는 MengTo/Skills (MIT 라이선스)의 pixel-game, tune-enemy-ai, design-action-combat, design-game-encounters 지침의 아이디어를 참고했어요. 코드는 복사하지 않고 이 게임에 맞게 새로 썼어요.
