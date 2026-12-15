@@ -17,7 +17,7 @@
   var DEFS = {
     thug: { look: "thug", spr: "thug", atk: "tp", name: "똘마니", hp: 40, spd: 0.85, w: 7, range: 24, ring: 82, cool: [40, 85], size: 1 },
     brute: { look: "thug", spr: "brute", atk: "hook", name: "덩치", hp: 90, spd: 0.6, w: 9, range: 30, ring: 96, cool: [70, 115], size: 1 },
-    boss: { look: "boss", spr: "boss", name: "백상어", hp: 280, spd: 0.98, w: 9, range: 44, ring: 90, cool: [38, 70], size: 1, boss: true },
+    boss: { look: "boss", spr: "boss", name: "백상어", hp: 280, spd: 0.98, w: 12, range: 52, scale: 1.35, ring: 90, cool: [38, 70], size: 1, boss: true },
     /* 이전 판 호환(스프라이트 없음, 코드로 그리는 리그) */
     pipe: { look: "pipe", name: "쇠파이프", hp: 64, spd: 0.62, w: 8, range: 36, ring: 96, cool: [70, 115], size: 1.12, atk: "swing" },
     kicker: { look: "kicker", name: "날쌘돌이", hp: 28, spd: 1.2, w: 7, range: 30, ring: 70, cool: [45, 90], size: 1, atk: "kk" }

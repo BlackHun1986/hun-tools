@@ -65,7 +65,7 @@
   var sqc = null;
   function drawEntBody(e, o) {
     var sq = e.sq, sx = 1, sy = 1;
-    if (e.sp) { if (sq) { var pp = Math.min(1, sq.f / sq.len), kq = (1 - pp) * (1 - pp); B.spr.draw(ctx, e.sp, { flash: o.flash, sq: { sx: 1 + (sq.sx - 1) * kq, sy: 1 + (sq.sy - 1) * kq } }); } else B.spr.draw(ctx, e.sp, { flash: o.flash }); return; }
+    if (e.sp) { if (sq) { var pp = Math.min(1, sq.f / sq.len), kq = (1 - pp) * (1 - pp); B.spr.draw(ctx, e.sp, { flash: o.flash, scale: e.def && e.def.scale, sq: { sx: 1 + (sq.sx - 1) * kq, sy: 1 + (sq.sy - 1) * kq } }); } else B.spr.draw(ctx, e.sp, { flash: o.flash, scale: e.def && e.def.scale }); return; }
     if (sq) { var p = Math.min(1, sq.f / sq.len), kk = (1 - p) * (1 - p); sx = 1 + (sq.sx - 1) * kk; sy = 1 + (sq.sy - 1) * kk; }
     if (!sq || (Math.abs(sx - 1) < 0.02 && Math.abs(sy - 1) < 0.02)) { gfx.drawChar(e.look, e.J, o); return; }
     if (!sqc) sqc = gfx.mk(200, 170);
