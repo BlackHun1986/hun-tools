@@ -1,8 +1,8 @@
 /* 골목 난투 서비스 워커: 화면 파일은 네트워크 먼저(안 되면 캐시), 글꼴·아이콘은 캐시 먼저. 인터넷이 없어도 열려요. */
-const CACHE = "brawl-v3";
-const SHELL = ["./", "./index.html", "./styles.css?v=3", "./manifest.json",
-  "./js/audio.js?v=3", "./js/gfx.js?v=3", "./js/moves.js?v=3", "./js/heroes.js?v=3", "./js/fxart.js?v=3", "./art/sky.png?v=3", "./art/skyline.png?v=3", "./art/facade.png?v=3", "./art/facade.json?v=3", "./art/ground.png?v=3", "./js/input.js?v=3", "./js/game.js?v=3", "./js/ui.js?v=3", "./js/main.js?v=3",
-  "./icons/icon-192.png?v=3", "./icons/icon-512.png?v=3", "./icons/icon-maskable-512.png?v=3", "./icons/apple-touch-icon.png?v=3", "./fonts/Jua.woff"];
+const CACHE = "brawl-v4";
+const SHELL = ["./", "./index.html", "./styles.css?v=4", "./manifest.json",
+  "./js/audio.js?v=4", "./js/gfx.js?v=4", "./js/moves.js?v=4", "./js/heroes.js?v=4", "./js/fxart.js?v=4", "./art/sky.png?v=4", "./art/skyline.png?v=4", "./art/facade.png?v=4", "./art/facade.json?v=4", "./art/ground.png?v=4", "./js/input.js?v=4", "./js/game.js?v=4", "./js/ui.js?v=4", "./js/main.js?v=4",
+  "./icons/icon-192.png?v=4", "./icons/icon-512.png?v=4", "./icons/icon-maskable-512.png?v=4", "./icons/apple-touch-icon.png?v=4", "./fonts/Jua.woff"];
 self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE);
