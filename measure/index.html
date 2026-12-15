@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0f1115">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>사진으로 길이 재기</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="styles.css?v=1">
+</head>
+<body>
+<header id="top">
+  <a id="home" href="../" title="Hun's Games &amp; Tools로" aria-label="홈">🏠</a>
+  <h1>사진으로 길이 재기</h1>
+  <span class="sp"></span>
+  <button id="btnCam" class="pri">📷 <span class="lbl">촬영</span></button>
+  <button id="btnPick">🖼 <span class="lbl">사진 선택</span></button>
+  <button id="btnSave" disabled>💾 <span class="lbl">PNG 저장</span></button>
+  <input id="fileIn" type="file" accept="image/*" hidden>
+  <input id="nativeIn" type="file" accept="image/*" capture="environment" hidden>
+</header>
+
+<main>
+  <section id="stage">
+    <canvas id="cv"></canvas>
+    <canvas id="loupe" width="120" height="120" hidden></canvas>
+    <div id="hint" hidden></div>
+    <div id="tiltChip" hidden></div>
+    <div id="zoomBtns" hidden>
+      <button id="zIn" title="확대">＋</button><button id="zOut" title="축소">－</button><button id="zFit" title="화면에 맞추기">⤢</button>
+    </div>
+    <div id="empty">
+      <div class="card">
+        <h2>사진으로 길이를 재요</h2>
+        <p>자(눈금자)를 물체 <b>바로 옆, 같은 평면</b>에 놓고 찍으면 돼요.</p>
+        <div class="bigbtns">
+          <button id="eCam" class="pri">📷 촬영하기<small>수평계가 나와요</small></button>
+          <button id="ePick">🖼 사진 선택<small>갤러리·파일</small></button>
+        </div>
+        <p class="dim pcOnly">PC에서는 사진 파일을 이 화면에 끌어다 놓아도 돼요.</p>
+        <p class="dim"><a href="#" id="eNative">기본 카메라 앱으로 찍기</a> · 사진은 이 기기 안에서만 처리되고 올라가지 않아요.</p>
+      </div>
+    </div>
+    <div id="dropov" hidden>여기에 놓으면 열려요</div>
+    <div id="toast" hidden></div>
+  </section>
+
+  <aside id="panel">
+    <nav id="tabs">
+      <button data-tab="ref" class="on">① 기준</button>
+      <button data-tab="meas">② 재기</button>
+      <button data-tab="info">③ 정보</button>
+    </nav>
+
+    <div class="tab" id="tab-ref">
+      <div class="seg" id="modeSeg">
+        <button data-mode="ruler" class="on">📏 자</button>
+        <button data-mode="object">💳 기준물</button>
+        <button data-mode="quad">⬚ 4점 보정</button>
+      </div>
+      <div id="refBody"></div>
+      <div class="row">
+        <button id="btnRefReset">↺ 기준 점 다시 찍기</button>
+        <label id="snapWrap" class="chk"><input type="checkbox" id="snapChk" checked> 눈금 맞춤</label>
+      </div>
+      <p id="refStatus" class="status"></p>
+      <p id="refTip" class="tip"></p>
+    </div>
+
+    <div class="tab" id="tab-meas" hidden>
+      <div class="seg" id="toolSeg">
+        <button data-tool="line" class="on">📏 선</button>
+        <button data-tool="path">〰 꺾은선</button>
+        <button data-tool="area">⬠ 면적</button>
+      </div>
+      <div class="row">
+        <button id="btnDone">✔ 완료</button>
+        <button id="btnUndo">↩ 마지막 점 취소</button>
+        <span class="sp"></span>
+        <div class="seg small" id="unitSeg"><button data-unit="mm">mm</button><button data-unit="cm" class="on">cm</button><button data-unit="m">m</button></div>
+      </div>
+      <ul id="mlist"></ul>
+      <div class="row"><button id="btnClear" class="danger">전체 지우기</button></div>
+    </div>
+
+    <div class="tab" id="tab-info" hidden>
+      <div id="tiltInfo" class="box"></div>
+      <div class="box">
+        <b>정확하게 재려면</b>
+        <ul class="tips">
+          <li>기준(자·카드)은 재려는 물체와 <b>같은 평면, 같은 거리</b>에 있어야 해요.</li>
+          <li>카메라를 대상 면과 <b>평행하게(정면에서)</b> 찍을수록 정확해요.</li>
+          <li>자는 눈금을 <b>멀리 떨어진 두 곳</b>(예: 0과 20 cm)으로 찍을수록 오차가 줄어요.</li>
+          <li>비스듬히 찍었다면 <b>4점 보정</b>(카드·A4 네 모서리)을 써 보세요.</li>
+        </ul>
+      </div>
+      <div class="row">
+        <button id="btnRect">▦ 펴서 보기 (4점 보정)</button>
+        <button id="btnNew" class="danger">새로 시작</button>
+      </div>
+      <p class="dim">사진과 작업 내용은 이 기기 브라우저에만 저장돼요(마지막 작업 1개).</p>
+    </div>
+  </aside>
+</main>
+
+<div id="cam" hidden>
+  <video id="camVideo" playsinline muted autoplay></video>
+  <svg id="lvl" xmlns="http://www.w3.org/2000/svg" fill="none"></svg>
+  <div id="camTop">
+    <button id="camClose" aria-label="닫기">✕</button>
+    <span id="camRes"></span>
+    <span class="sp"></span>
+    <label id="autoWrap" class="chk" hidden><input type="checkbox" id="autoShutter"> 수평이면 자동 촬영</label>
+  </div>
+  <div id="camInfo">
+    <span id="camBadge" class="badge" hidden>0.0°</span>
+    <div id="camMode"></div>
+    <div id="camRead"></div>
+    <div id="camWarn" hidden>⚠ 기울기가 3°보다 커요 — 오차가 커질 수 있어요</div>
+    <button id="camSensorBtn" hidden>🧭 수평계 켜기</button>
+  </div>
+  <div id="camBottom">
+    <button id="camPick" aria-label="사진 선택">🖼</button>
+    <button id="shutter" aria-label="촬영"><svg viewBox="0 0 76 76"><circle cx="38" cy="38" r="34" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="5"/><circle id="shutRing" cx="38" cy="38" r="34" fill="none" stroke="#3ddc84" stroke-width="5" stroke-dashoffset="0" transform="rotate(-90 38 38)"/></svg><i></i></button>
+    <span class="camhelp">폰을 수평으로 맞추면<br>초록색이 돼요</span>
+  </div>
+</div>
+
+<div id="rectView" hidden>
+  <div class="rtop"><b>펴서 보기</b><span class="dim" id="rectNote"></span><span class="sp"></span><button id="rectSave">💾 PNG</button><button id="rectClose">닫기</button></div>
+  <div class="rbody"><canvas id="rectCv"></canvas></div>
+</div>
+
+<script type="module" src="js/app.js?v=1"></script>
+</body>
+</html>
