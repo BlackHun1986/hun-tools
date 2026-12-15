@@ -222,3 +222,37 @@ body.story #hud { display: none !important; }
 .sbox.tease .ssub { font-size: calc(var(--u) * 7.4); color: #f3dfe5; }
 @media (prefers-reduced-motion: reduce) { .snext, #story .cbar, .sbox.in { animation: none; } }
 
+/* ---------- 타이틀 리디자인 v2 (누아르 · 무협) ---------- */
+.screen.splash { padding: calc(var(--u) * 8) calc(var(--u) * 12); overflow: hidden;
+  background: radial-gradient(ellipse at 22% 38%, rgba(120, 18, 40, 0.34), transparent 52%), linear-gradient(90deg, rgba(5, 3, 10, 0.9), rgba(5, 3, 10, 0.5) 42%, transparent 68%), linear-gradient(0deg, rgba(5, 3, 10, 0.78), transparent 30%), linear-gradient(180deg, rgba(5, 3, 10, 0.5), transparent 22%); }
+.splash .tleft { flex: 0 0 60%; gap: calc(var(--u) * 3); padding-top: calc(var(--u) * 14); }
+.splash .slash { left: calc(var(--u) * -30); top: calc(var(--u) * 6); width: calc(var(--u) * 190); height: calc(var(--u) * 86); opacity: 0.9;
+  background: linear-gradient(96deg, rgba(8, 4, 12, 0) 0%, rgba(8, 4, 12, 0.88) 14%, rgba(12, 5, 14, 0.9) 70%, rgba(8, 4, 12, 0) 100%);
+  clip-path: polygon(0 30%, 6% 12%, 14% 22%, 24% 6%, 38% 16%, 52% 2%, 66% 14%, 80% 4%, 94% 20%, 100% 14%, 100% 80%, 90% 94%, 76% 82%, 62% 98%, 46% 86%, 32% 100%, 18% 88%, 8% 96%, 0 74%);
+  border-bottom: 0; }
+.splash .slash::after { content: ""; position: absolute; left: 12%; right: 6%; bottom: 17%; height: calc(var(--u) * 0.9); background: linear-gradient(90deg, transparent, #c8142e 20%, #ffd36a 50%, #c8142e 80%, transparent); transform: rotate(-1.2deg); filter: blur(0.3px); }
+.title-dragon { position: absolute; z-index: 1; left: calc(var(--u) * 2); top: calc(var(--u) * 1); height: calc(var(--u) * 150); width: auto; max-width: calc(var(--u) * 190); object-fit: contain; image-rendering: pixelated; image-rendering: crisp-edges; pointer-events: none;
+  opacity: 1; filter: brightness(1.12) drop-shadow(0 0 calc(var(--u) * 7) rgba(255, 120, 30, 0.4)) drop-shadow(0 calc(var(--u) * 2) calc(var(--u) * 4) rgba(0, 0, 0, 0.8)); animation: dragonFloat 6s ease-in-out infinite;
+  -webkit-mask-image: radial-gradient(closest-side, #000 82%, transparent 100%); mask-image: radial-gradient(closest-side, #000 82%, transparent 100%); }
+@keyframes dragonFloat { 0%, 100% { transform: translateY(0) rotate(-1deg); } 50% { transform: translateY(calc(var(--u) * -3)) rotate(1deg); } }
+.splash .logo.big { position: relative; display: flex; flex-direction: row; align-items: baseline; gap: calc(var(--u) * 2); transform: none; margin: calc(var(--u) * 38) 0 0 calc(var(--u) * 6);
+  font-family: "Noto Serif KR", "Noto Serif CJK KR", "Nanum Myeongjo", "Source Han Serif K", "Batang", "Apple SD Gothic Neo", "Jua", serif; font-weight: 900; font-size: calc(var(--u) * 46); line-height: 1; letter-spacing: -0.02em; -webkit-text-stroke: 0;
+  filter: drop-shadow(calc(var(--u) * 0.7) 0 0 #0a0508) drop-shadow(calc(var(--u) * -0.7) 0 0 #0a0508) drop-shadow(0 calc(var(--u) * 0.7) 0 #0a0508) drop-shadow(0 calc(var(--u) * -0.7) 0 #0a0508) drop-shadow(0 calc(var(--u) * 2) calc(var(--u) * 2) rgba(0, 0, 0, 0.9)) drop-shadow(0 0 calc(var(--u) * 7) rgba(210, 30, 50, 0.55)); }
+.splash .logo.big span { margin: 0; color: transparent; background-size: 100% 240%; -webkit-background-clip: text; background-clip: text; animation: logoShine 5.5s ease-in-out infinite; }
+.splash .logo.big span:first-child { color: transparent; background-image: linear-gradient(180deg, #fff6c8 0%, #ffd84d 26%, #d9901a 50%, #fff0a0 58%, #b8660c 82%, #7a3a08 100%); }
+.splash .logo.big span:last-child { color: transparent; margin-left: 0; background-image: linear-gradient(180deg, #ffd0c0 0%, #ff4a4a 26%, #c4102a 52%, #ff7a5a 60%, #8c0a1e 84%, #4e0412 100%); animation-delay: 0.35s; }
+@keyframes logoShine { 0%, 62%, 100% { background-position: 0 0; filter: brightness(1); } 80% { filter: brightness(1.28); } }
+.splash .hanja { position: relative; margin: calc(var(--u) * -1) 0 0 calc(var(--u) * 8); display: flex; align-items: center; gap: calc(var(--u) * 4); font-family: "Noto Serif CJK KR", "Noto Serif KR", "Noto Serif CJK JP", serif; font-weight: 700; font-size: calc(var(--u) * 8.4); letter-spacing: 0.9em; color: #ffe08a; font-weight: 900; text-shadow: 0 0 calc(var(--u) * 1) #000, 0 0 calc(var(--u) * 2) #000, 0 0 calc(var(--u) * 4) #000, 0 0 calc(var(--u) * 6) rgba(255, 170, 40, 0.45); }
+.splash .hanja::before, .splash .hanja::after { content: ""; width: calc(var(--u) * 18); height: calc(var(--u) * 0.8); background: linear-gradient(90deg, transparent, #c8142e); }
+.splash .hanja::after { background: linear-gradient(90deg, #c8142e, transparent); }
+.splash .tag { margin: calc(var(--u) * 1) 0 0 calc(var(--u) * 8); font-size: calc(var(--u) * 5.6); letter-spacing: 0.14em; color: #d8cfe6; text-shadow: 0 calc(var(--u) * 0.6) 0 #0a0508; }
+.splash .tag::before { content: ""; display: inline-block; width: calc(var(--u) * 2); height: calc(var(--u) * 2); margin-right: calc(var(--u) * 2.4); background: #c8142e; transform: rotate(45deg); vertical-align: middle; }
+.splash .cta { margin: calc(var(--u) * 2) 0 0 calc(var(--u) * 8); gap: calc(var(--u) * 3.4); }
+.splash .btn { border-radius: calc(var(--u) * 1); letter-spacing: 0.06em; font-size: calc(var(--u) * 6.6); padding: calc(var(--u) * 3.4) calc(var(--u) * 7); backdrop-filter: blur(3px);
+  background: linear-gradient(180deg, rgba(34, 28, 44, 0.78), rgba(10, 7, 16, 0.82)); border: calc(var(--u) * 0.6) solid rgba(214, 170, 82, 0.55); color: #ecdcae; box-shadow: inset 0 0 0 calc(var(--u) * 0.3) rgba(0, 0, 0, 0.7), inset 0 calc(var(--u) * 0.5) 0 rgba(255, 230, 160, 0.14), 0 calc(var(--u) * 1.2) calc(var(--u) * 3) rgba(0, 0, 0, 0.6); }
+.splash .btn.primary { font-size: calc(var(--u) * 9); padding: calc(var(--u) * 4.2) calc(var(--u) * 10); color: #fff3d0; text-shadow: 0 calc(var(--u) * 0.7) 0 rgba(60, 0, 8, 0.9);
+  background: linear-gradient(180deg, #e0243e 0%, #a30f26 52%, #6e0618 100%); border: calc(var(--u) * 0.9) solid #f0c15a; box-shadow: inset 0 calc(var(--u) * 0.6) 0 rgba(255, 190, 170, 0.45), inset 0 calc(var(--u) * -1) 0 rgba(0, 0, 0, 0.3), 0 0 calc(var(--u) * 8) rgba(214, 30, 56, 0.55), 0 calc(var(--u) * 1.2) calc(var(--u) * 3) rgba(0, 0, 0, 0.7); animation: ctaN 2.2s ease-in-out infinite; }
+@keyframes ctaN { 50% { box-shadow: inset 0 calc(var(--u) * 0.6) 0 rgba(255, 190, 170, 0.45), inset 0 calc(var(--u) * -1) 0 rgba(0, 0, 0, 0.3), 0 0 calc(var(--u) * 15) rgba(255, 60, 80, 0.85), 0 calc(var(--u) * 1.2) calc(var(--u) * 3) rgba(0, 0, 0, 0.7); } }
+.splash .keyline { margin-left: calc(var(--u) * 8); }
+.splash .credit { color: rgba(236, 220, 174, 0.42); }
+@media (prefers-reduced-motion: reduce) { .title-dragon, .splash .logo.big span, .splash .btn.primary { animation: none; } }
