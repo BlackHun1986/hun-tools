@@ -34,10 +34,10 @@
       { who: "훈", text: "보내 달라고 안 해. 나가는 거야." }
     ],
     waves: [                                       // spawns: [적 종류, "L"|"R"(나오는 쪽), 나오는 시간(틱)]
-      { spawns: [["thug", "R", 0], ["thug", "L", 50]] },
-      { spawns: [["thug", "R", 0], ["brute", "L", 60], ["thug", "R", 160]], drop: true },
-      { spawns: [["brute", "R", 0], ["thug", "L", 50], ["thug", "R", 150]], drop: true },
-      { spawns: [["thug", "R", 0], ["brute", "L", 40], ["thug", "L", 140], ["brute", "R", 230]], drop: true },
+      { spawns: [["thug", "R", 0], ["thug", "L", 40], ["thug", "R", 110], ["thug", "L", 170], ["thug", "R", 240], ["thug", "L", 300]] },
+      { spawns: [["thug", "R", 0], ["brute", "L", 50], ["thug", "R", 120], ["thug", "L", 180], ["thug", "R", 250], ["thug", "L", 320]], drop: true },
+      { spawns: [["brute", "R", 0], ["thug", "L", 40], ["thug", "R", 110], ["thug", "L", 170], ["brute", "R", 240], ["thug", "L", 300], ["thug", "R", 360]], drop: true },
+      { spawns: [["thug", "R", 0], ["brute", "L", 40], ["thug", "L", 100], ["thug", "R", 160], ["brute", "R", 230], ["thug", "L", 290], ["thug", "R", 350]], drop: true },
       { spawns: [["boss", "R", 70]], boss: true }
     ],
     boss: { name: "백상어", warn: "경고! 간부 백상어", rage: "백상어가 몰아붙인다!", clear: "간부 백상어를 쓰러뜨렸어요" },

@@ -469,7 +469,7 @@
     G.engaged = [];
     var boss = list.filter(function (e) { return e.def.boss; });
     if (boss.length) G.engaged.push(boss[0]);
-    for (var i = 0; i < list.length && G.engaged.length < 2; i++) if (G.engaged.indexOf(list[i]) < 0) G.engaged.push(list[i]);
+    for (var i = 0; i < list.length && G.engaged.length < 3; i++) if (G.engaged.indexOf(list[i]) < 0) G.engaged.push(list[i]);
   }
   function separate() {
     var a = G.ents, i, j;
