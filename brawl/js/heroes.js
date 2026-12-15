@@ -1,4 +1,4 @@
-/* 골목 난투 - 영웅 정의 (데이터). 영웅을 추가하려면 B.defineHero({...}) 한 번만 더 부르면 돼요.
+/* 잠룡전설 - 영웅 정의 (데이터). 영웅을 추가하려면 B.defineHero({...}) 한 번만 더 부르면 돼요.
    엔진(game.js)은 현재 영웅의 moves / chains / specials / evade / stats / recipes 만 읽어요. */
 (function (B) {
   "use strict";
@@ -107,7 +107,7 @@
   M.KKKKK.vel = [{ f0: 8, f1: 14, vx: 1.6 }]; M.KKKKK.smear = { f0: 11, f1: 20, limb: "ff" }; M.KKKKK.sfx = [[9, "whooshHeavy"], [13, "thud"]];
 
   B.defineHero({
-    id: "hun", name: "훈", look: "hero",
+    id: "hun", name: "훈", look: "hero", spr: "hero",   // spr = assets/hero.png (PixelLab 스프라이트 시트)
     stats: { hp: 100, w: 7, size: 1 },
     moves: M,
     maxChain: 5,                     // 손/발 사슬 최대 길이 (id = 누른 순서 문자열: "PPPPP")

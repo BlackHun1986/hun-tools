@@ -1,24 +1,26 @@
-/* 골목 난투 - 게임 본체: 개체, 전투, 적 AI, 웨이브, 그리기 */
+/* 잠룡전설 - 게임 본체: 개체, 전투, 적 AI, 웨이브, 그리기 */
 (function (B) {
   "use strict";
   var gfx = B.gfx, M = B.M, MV = M.moves, sfx = B.sfx, input = B.input;
   var W = 384, H = 216, GRAV = 0.22, Y0 = 132, Y1 = 204;
   function HERO() { return B.hero; }
   var LIMB = { fh: "hf", bh: "hb", ff: "ff", bf: "fb" };
-  var STAGE = {
-    W: 1536, locks: [0, 384, 768, 1152],
-    waves: [
-      { spawns: [["thug", "R", 0], ["thug", "L", 50]] },
-      { spawns: [["thug", "R", 0], ["kicker", "L", 50], ["thug", "R", 150]], drop: true },
-      { spawns: [["pipe", "R", 0], ["kicker", "L", 60], ["thug", "R", 210], ["pipe", "L", 330]], drop: true },
-      { spawns: [["boss", "R", 70]], boss: true }
-    ]
-  };
+  /* 무대: 장(章) 데이터(js/story.js)에서 채워요. setChapter(n)을 부르면 웨이브·잠금 위치·배경 세트가 바뀌어요. */
+  var STAGE = { id: 1, W: 1536, locks: [0, 384, 768, 1152], waves: [], title: "", art: "alley", boss: null, chapter: null };
+  function setChapter(id) {
+    var c = B.story.get(id);
+    STAGE.id = c.id; STAGE.chapter = c; STAGE.waves = c.waves; STAGE.title = c.stageName; STAGE.art = c.art || "alley"; STAGE.boss = c.boss || null;
+    STAGE.locks = c.waves.map(function (w, i) { return i * 384; }); STAGE.W = c.waves.length * 384;
+    return c;
+  }
+  /* 적 정의: spr = 스프라이트 이름(assets/<spr>.png), atk = 기본 공격 기술 id (moves.js) */
   var DEFS = {
-    thug: { look: "thug", name: "불량배", hp: 40, spd: 0.85, w: 7, range: 24, ring: 82, cool: [40, 85], size: 1 },
-    pipe: { look: "pipe", name: "쇠파이프", hp: 64, spd: 0.62, w: 8, range: 36, ring: 96, cool: [70, 115], size: 1.12 },
-    kicker: { look: "kicker", name: "날쌘돌이", hp: 28, spd: 1.2, w: 7, range: 30, ring: 70, cool: [45, 90], size: 1 },
-    boss: { look: "boss", name: "불곰 대장", hp: 250, spd: 0.7, w: 13, range: 50, ring: 90, cool: [45, 80], size: 1.55, boss: true }
+    thug: { look: "thug", spr: "thug", atk: "tp", name: "똘마니", hp: 40, spd: 0.85, w: 7, range: 24, ring: 82, cool: [40, 85], size: 1 },
+    brute: { look: "thug", spr: "brute", atk: "hook", name: "덩치", hp: 90, spd: 0.6, w: 9, range: 30, ring: 96, cool: [70, 115], size: 1 },
+    boss: { look: "boss", spr: "boss", name: "백상어", hp: 280, spd: 0.98, w: 9, range: 44, ring: 90, cool: [38, 70], size: 1, boss: true },
+    /* 이전 판 호환(스프라이트 없음, 코드로 그리는 리그) */
+    pipe: { look: "pipe", name: "쇠파이프", hp: 64, spd: 0.62, w: 8, range: 36, ring: 96, cool: [70, 115], size: 1.12, atk: "swing" },
+    kicker: { look: "kicker", name: "날쌘돌이", hp: 28, spd: 1.2, w: 7, range: 30, ring: 70, cool: [45, 90], size: 1, atk: "kk" }
   };
   var G = {
     mode: "title", tick: 0, hitstop: 0, shake: 0, shakeDir: 0, flashS: 0, inv: 0, cam: 0, camMin: 0, camMax: 0,
@@ -32,15 +34,17 @@
 
   /* ---------- 개체 ---------- */
   function mkEnt(type, x, y) {
-    var hd = B.hero, d = type === "hero" ? { look: hd.look, name: hd.name, hp: hd.stats.hp, w: hd.stats.w, size: hd.stats.size } : DEFS[type];
+    var hd = B.hero, d = type === "hero" ? { look: hd.look, spr: hd.spr, name: hd.name, hp: hd.stats.hp, w: hd.stats.w, size: hd.stats.size } : DEFS[type];
     var e = { id: ++G.uid, type: type, def: d, look: gfx.looks[d.look], x: x, y: y, z: 0, vx: 0, vy: 0, vz: 0, face: 1, hp: d.hp, maxhp: d.hp,
       state: "idle", sf: 0, t: 0, move: null, mf: 0, mid: "", hits: {}, flash: 0, flashUntil: 0, sq: null, invuln: 0, shk: 0, trail: [], moving: false, walkPh: 0,
       evCd: 0, evReq: null, rd: -1, cool: 40, oy: rnd(-8, 8), side: 1, entered: type === "hero", chain: "", lastEnd: -99, q: null, dashReq: null, dashCd: 0,
       poise: 70, ph: "", af: 0, lieT: 0, jumped: false, juggle: 0, bounced: false, pose: null, bf: null, bl: 0, bt: 0, J: null, dying: false, stun: 0 };
-    e.pose = M.poses.idle(0); e.moves = type === "hero" ? hd.moves : MV;
+    e.sp = null; e.pose = M.poses.idle(0); e.moves = type === "hero" ? hd.moves : MV;
     return e;
   }
 
+  function bodyH(t) { return t.def.spr ? 64 : 44 * t.look.S; }
+  function chestH(t, a, h) { if (!t.def.spr) return 20 * t.look.S; var l = h && h.limb; return l === "ff" || l === "bf" ? 26 : 38; }
   function setSq(e, sx, sy, len) { e.sq = { sx: sx, sy: sy, f: 0, len: len || 8 }; }
   /* 떠오르는 피해 숫자 (도트 숫자, 튀어나왔다가 위로 떠올라 사라져요) */
   var NUMCOL = { P: ["#ffd36a", "#e0541a"], K: ["#eefcff", "#2f7bff"], E: ["#ff9aa8", "#c01c3c"], F: ["#ffffff", "#ff2e54"] };
@@ -50,14 +54,23 @@
   }
   function startBlend(e, len) { e.bf = e.pose; e.bl = len; e.bt = 0; }
   function dust(x, y, n, s) {
-    for (var i = 0; i < n; i++) G.fx.push({ k: "dust", x: x + rnd(-6, 6), y: y - rnd(0, 3), vx: rnd(-0.8, 0.8) * (s || 1), vy: rnd(-0.6, -0.1), life: 16 + (R() * 8 | 0), max: 24, r: 1 + (R() * 2 | 0) });
+    for (var i = 0; i < n; i++) G.fx.push({ k: "dpuff", x: x + rnd(-6, 6), y: y - rnd(0, 3), vx: rnd(-0.8, 0.8) * (s || 1), vy: rnd(-0.55, -0.1), life: 18 + (R() * 10 | 0), max: 28, sc: rnd(0.3, 0.52) * (0.85 + (s || 1) * 0.15), rot: rnd(-0.6, 0.6), flip: R() < 0.5 });
   }
   var ELEM_COL = { P: ["#ff6a1a", "#ffc24a", "#fff6d8"], K: ["#2f7bff", "#6fe0ff", "#effcff"], E: ["#e02a52", "#ff8a9a", "#fff0f2"] };
-  /* 충격 프레임(만화 같은 도트 폭발) + 파편 + 길게 번지는 줄. elem: P=손(주황) K=발(파랑) E=적에게 맞음(붉은) */
-  function spark(x, y, size, heavy, dir, elem, fin) {
-    elem = elem || "P"; var col = ELEM_COL[elem], per = size >= 3 ? 3 : 2, i;
-    var sz = size >= 3 ? "X" : size === 2 ? "L" : "S", n = B.fxart.NF * per;
-    G.fx.push({ k: "burst", x: x, y: y, style: elem, size: sz, v: (R() * 2) | 0, dir: dir || 1, per: per, gy: G.fxGy, life: n, max: n, big: fin ? 0.8 : 1 });
+  /* 맨손 타격 이펙트(PixelLab 그림을 코드로 키우고·돌리고·흐려지게). 손=주황 고리, 발=파란 충격, 큰 타격=별 폭발, 마무리=붉은 방사, KO=큰 폭발 */
+  var FXI = { punch: [38, 0.5, 0.5], punchE: [38, 0.5, 0.5], kick: [48, 0.68, 0.5], heavy: [58, 0.5, 0.5], finisher: [92, 0.5, 0.5], ko: [86, 0.5, 0.5] };
+  function impactFx(name, x, y, dir, sc, life, spin) {
+    var d = FXI[name]; if (!d) return;
+    G.fx.push({ k: "fximg", img: name, x: x, y: y, dir: dir || 1, w: d[0] * sc, ax: d[1], ay: d[2], rot0: rnd(-0.35, 0.35), spin: spin === undefined ? rnd(-0.5, 0.5) : spin, life: life, max: life });
+  }
+  function spark(x, y, size, heavy, dir, elem, fin, killed) {
+    elem = elem || "P"; var col = ELEM_COL[elem], i;
+    if (fin) { impactFx("finisher", x, y, dir, 1, 22, 0.5); impactFx("heavy", x, y, dir, 0.7, 16, -0.8); }
+    else if (killed) impactFx("ko", x, y, dir, 1, 20, 0.35);
+    else if (size >= 3) impactFx("heavy", x, y, dir, 1, 16, 0.4);
+    else if (elem === "K") impactFx("kick", x, y, dir, size >= 2 ? 1.12 : 0.9, 12, 0);
+    else if (elem === "E") impactFx("punchE", x, y, dir, size >= 2 ? 1.1 : 0.85, 12, 0.5);
+    else impactFx("punch", x, y, dir, size >= 2 ? 1.12 : 0.85, 12, 0.5);
     var nd = size >= 3 ? 6 : size === 2 ? 3 : 1;
     for (i = 0; i < nd; i++) G.fx.push({ k: "deb", x: x, y: y, vx: rnd(-3.4, 3.4) * (1 + size * 0.15) + (dir || 0) * size * 0.9, vy: rnd(-4.4, 0.4), life: 16 + (R() * 12 | 0), col: i % 3 === 0 ? col[2] : i % 3 === 1 ? col[1] : col[0], sz: size >= 3 && i < 3 ? 3 : 2 });
     if (size >= 2) G.fx.push({ k: "streak", x: x, y: y, dir: dir || 1, life: 8, max: 8, len: size * 16, col: col });
@@ -119,7 +132,7 @@
     if (h0 && h0.sp >= 2) {
       if (e.mf === h0.f0) setSq(e, h0.sp >= 3 ? 1.14 : 1.08, h0.sp >= 3 ? 0.9 : 0.95, 6);                       // 타격 순간 늘어남
       if (e === G.player && h0.sp >= 3 && e.mf >= h0.f0 - 3 && e.mf < h0.f0) { e.x -= e.face * 0.7; if (e.mf === h0.f0 - 2) setSq(e, 1.05, 0.93, 4); }   // 큰 기술 직전 웅크림(예비동작)
-      if (e.mf >= h0.f0 - 1 && e.mf <= h0.f1 + 2 && (e.mf & 1) === 0 && e.J) G.ghosts.push({ J: e.J, look: e.look, face: e.face, life: 7, max: 7, tint: e === G.player ? (h0.fin ? "R" : (h0.limb && h0.limb.charAt(1) === "f" ? "K" : "P")) : "E" });
+      if (e.mf >= h0.f0 - 1 && e.mf <= h0.f1 + 2 && (e.mf & 1) === 0 && e.J) G.ghosts.push({ sp: e.sp, J: e.J, look: e.look, face: e.face, life: 7, max: 7, tint: e === G.player ? (h0.fin ? "R" : (h0.limb && h0.limb.charAt(1) === "f" ? "K" : "P")) : "E" });
     }
     // 적 연속 공격
     if (e !== G.player && mv.next && e.mf === mv.len - 10) {
@@ -150,9 +163,7 @@
   function finalize(e) {
     e.pose = computePose(e);
     e.J = gfx.solve(e.look, e.pose, e.x, e.y, e.z, e.face);
-    var mv = e.move, sm = mv && e.state === "attack" && mv.smear;
-    if (sm && e.mf >= sm.f0 && e.mf <= sm.f1) { var tip = e.J[LIMB[sm.limb]]; e.trail.push([tip[0], tip[1]]); if (e.trail.length > 12) e.trail.shift(); }
-    else if (e.trail.length) e.trail.shift();
+    e.sp = B.spr.compute(e);
   }
 
   /* ---------- 타격 ---------- */
@@ -182,7 +193,7 @@
         if (rel + tw < h.x0 || rel - tw > h.x1) continue;
         if (Math.abs(t.y - a.y) > h.dy + (h.aoe ? 0 : 0)) continue;
         var z0 = a.z + (h.z0 === undefined ? 0 : h.z0), z1 = a.z + (h.z1 === undefined ? 44 : h.z1);
-        if (t.z > z1 || t.z + 36 * t.look.S < z0) continue;
+        if (t.z > z1 || t.z + (t.def.spr ? 56 : 36 * t.look.S) < z0) continue;
         a.hits[key] = a.mf;
         applyHit(a, t, h);
         any = true;
@@ -208,11 +219,10 @@
     setSq(a, ls >= 3 ? 1.14 : 1.07, ls >= 3 ? 0.9 : 0.95, 7);
     G.fxGy = t.y;
     // 불꽃 위치
-    var chest = [t.x - dir * 3, t.y - t.z - 20 * t.look.S];
-    var tip = h.limb && a.J ? a.J[LIMB[h.limb]] : null, sx = chest[0], sy = chest[1];
-    if (tip && !h.aoe && Math.abs(tip[0] - t.x) < 26) { sx = (tip[0] * 2 + chest[0]) / 3; sy = (tip[1] * 2 + chest[1]) / 3 + 2; }
-    spark(sx, sy, fin ? 3 : size, size >= 3 || killed, dir, elem, fin);
-    if (a.trail.length >= 3 && !isP) { var sl = fin ? 8 : 5; G.fx.push({ k: "slash", pts: a.trail.slice(), elem: elem, heavy: size >= 3, fin: fin, life: sl, max: sl }); }
+    var chest = [t.x - dir * 3, t.y - t.z - chestH(t, a, h)];
+    var sx = chest[0], sy = chest[1];
+    if (a.def.spr && !h.aoe) { sx = t.x - dir * 7; }
+    spark(sx, sy, fin ? 3 : size, size >= 3 || killed, dir, elem, fin, killed);
     if (size >= 2) G.fx.push({ k: "shock", x: t.x, y: t.y, r: 4, dr: size >= 3 ? 5.4 : 3.6, life: size >= 3 ? 20 : 12, max: size >= 3 ? 20 : 12, col: ELEM_COL[elem] });
     if (size >= 2 || elem === "K") groundFx(t.x, t.y, dir, elem, size >= 3 ? 8 : size === 2 ? 5 : 3, size >= 3);
     dust(t.x, t.y, ls >= 3 ? 7 : ls === 2 ? 4 : 2, ls >= 3 ? 1.6 : 0.8);
@@ -223,7 +233,7 @@
     sfx.hit(ls, elem, fin, killed);
     if (fin) popText(sx, sy - 66, "피니시!", 2); else if (killed && boss) popText(sx, sy - 66, "KO!", 2);
     var nsc = fin ? 3 : ls >= 3 ? 3 : 2 + Math.min(0.9, G.combo * 0.08); if (isP) nsc = 2.4;
-    addNum(Math.round(t.x), Math.round(t.y - t.z - 44 * t.look.S - (G.combo & 1) * 9), h.dmg, elem === "E" ? "E" : elem, nsc, fin);
+    addNum(Math.round(t.x), Math.round(t.y - t.z - bodyH(t) - (G.combo & 1) * 9), h.dmg, elem === "E" ? "E" : elem, nsc, fin);
     if (a === G.player) { G.combo++; G.comboT = 100; if (G.combo > G.maxCombo) G.maxCombo = G.combo; G.target = t; G.targetT = 200; }
     if (isP) { G.combo = 0; sfx.play("hurt"); a.hitPlayer = (a.hitPlayer || 0) + 1; }
     // 반응
@@ -269,7 +279,7 @@
           if (e.hp <= 0) e.dying = true;
         }
       }
-      if ((e.launched || Math.abs(e.vx) > 3) && (e.af & 1) === 0 && e.J) G.ghosts.push({ J: e.J, look: e.look, face: e.face, life: 8, max: 8 });
+      if ((e.launched || Math.abs(e.vx) > 3) && (e.af & 1) === 0 && e.J) G.ghosts.push({ sp: e.sp, J: e.J, look: e.look, face: e.face, life: 8, max: 8 });
       e.x += e.vx; e.vx *= 0.985;
     } else if (e.ph === "lie") {
       e.vx *= 0.8; e.x += e.vx; if (Math.abs(e.vx) > 1.3 && e.sf % 3 === 0) dust(e.x - Math.sign(e.vx) * 4, e.y, 1, 0.6);
@@ -360,7 +370,7 @@
         var sp = p.dd === "L" || p.dd === "R" ? 5.4 : 3.4, k = 1 - p.sf / 20;
         p.vx = p.dd === "L" ? -sp * k : p.dd === "R" ? sp * k : 0;
         p.vy = p.dd === "U" ? -sp * k : p.dd === "D" ? sp * k : 0;
-        if (p.sf % 3 === 0) G.ghosts.push({ J: p.J, look: p.look, face: p.face, life: 9, max: 9 });
+        if (p.sf % 3 === 0) G.ghosts.push({ sp: p.sp, J: p.J, look: p.look, face: p.face, life: 9, max: 9 });
         if (p.sf === 2 || p.sf === 8) dust(p.x, p.y, 2, 0.8);
         if (p.sf % 2 === 0) speedFx(p, p.dd === "L" ? -1 : 1);
         if (p.evReq && p.evCd <= 0 && p.sf >= 4) { startRoll(p); break; }
@@ -372,7 +382,7 @@
         var rk = p.sf / HERO().evade.len, rs = HERO().evade.speed * Math.pow(Math.max(0, 1 - rk), 0.85);
         p.vx = p.rd * rs; p.vy = 0;
         p.z = Math.sin(Math.PI * Math.min(1, rk * 1.15)) * 6;
-        if (p.sf % 3 === 0) G.ghosts.push({ J: p.J, look: p.look, face: p.face, life: 10, max: 10 });
+        if (p.sf % 3 === 0) G.ghosts.push({ sp: p.sp, J: p.J, look: p.look, face: p.face, life: 10, max: 10 });
         if (p.sf === 4 || p.sf === 12) dust(p.x, p.y, 2, 0.9);
         if (p.sf % 2 === 0) speedFx(p, p.rd);
         if (p.sf >= HERO().evade.len - 8 && p.q) { p.z = 0; startAttack(p); break; }
@@ -442,15 +452,15 @@
     if (d.boss) {
       if (!aligned) return;
       var r = R(), ph2 = e.hp < e.maxhp * 0.5;
-      if (ad > 120) { beginMove(e, r < 0.65 ? "bch" : "bs"); }
-      else if (ad < 66) { beginMove(e, r < (ph2 ? 0.25 : 0.4) ? "bj" : r < 0.7 ? "bh1" : "bs"); }
-      else if (r < 0.01 * (ph2 ? 2 : 1) * 3) beginMove(e, "bch");
-      if (e.move) { sfx.play("roar"); e.cool = 30; }
+      if (ad > 118) { beginMove(e, r < (ph2 ? 0.75 : 0.55) ? "bch" : "bj"); }
+      else if (ad < 70) { beginMove(e, r < 0.55 ? "bj" : "bh1"); }
+      else if (r < 0.02 * (ph2 ? 2 : 1) * 3) beginMove(e, "bch");
+      if (e.move) { sfx.play("roar"); e.cool = ph2 ? 22 : 34; }
       return;
     }
     if (e.type === "kicker" && ad > 62 && ad < 150 && aligned && R() < 0.03) { beginMove(e, "fly"); return; }
     if (aligned && ad <= d.range + 4) {
-      beginMove(e, e.type === "thug" ? "tp" : e.type === "pipe" ? "swing" : "kk");
+      beginMove(e, d.atk || "tp");
     }
   }
   function calcEngaged() {
@@ -489,12 +499,12 @@
     G.wave = i; G.wst = "fight"; G.spawnT = 0; G.bossSpawned2 = false;
     G.queue = STAGE.waves[i].spawns.slice();
     G.camMin = G.camMax = STAGE.locks[i];
-    ui.banner(STAGE.waves[i].boss ? "경고! 불곰 대장 등장" : "웨이브 " + (i + 1) + " / " + STAGE.waves.length, STAGE.waves[i].boss ? "boss" : "");
+    ui.banner(STAGE.waves[i].boss ? (STAGE.boss && STAGE.boss.warn || "경고! 보스 등장") : "웨이브 " + (i + 1) + " / " + (STAGE.waves.length - 1), STAGE.waves[i].boss ? "boss" : "");
   }
   function updWave() {
     var w = STAGE.waves[G.wave];
     if (G.wst === "intro") {
-      G.wt++; if (G.wt === 1) ui.banner("스테이지 1 · 한밤의 뒷골목", "");
+      G.wt++; if (G.wt === 1) ui.banner(STAGE.title, "");
       if (G.wt > 100) startWave(0);
     } else if (G.wst === "fight") {
       G.spawnT++;
@@ -507,7 +517,7 @@
           G.ents.forEach(function (o) { if (o !== b && o.hp > 0) { o.hp = 0; knockdown(o, o.x >= G.player.x ? 1 : -1, { kb: 4, kz: 3, kind: "knock" }); } });
           return;
         }
-        if (b && !G.bossSpawned2 && b.hp < b.maxhp * 0.5 && b.hp > 0) { G.bossSpawned2 = true; spawnEnemy("thug", "L"); spawnEnemy("thug", "R"); ui.banner("불곰이 화났다!", "boss"); sfx.play("roar"); }
+        if (b && !G.bossSpawned2 && b.hp < b.maxhp * 0.5 && b.hp > 0) { G.bossSpawned2 = true; spawnEnemy("thug", "L"); spawnEnemy("thug", "R"); ui.banner(STAGE.boss && STAGE.boss.rage || "보스가 화났다!", "boss"); sfx.play("roar"); }
       }
       if (!G.queue.length && alive === 0) waveClear(w);
     } else if (G.wst === "clear") {
@@ -543,6 +553,7 @@
       else if (f.k === "deb") { f.x += f.vx; f.y += f.vy; f.vy += 0.25; }
       else if (f.k === "wisp") { f.x += f.vx; f.vx *= 0.9; }
       else if (f.k === "num") { f.y += f.vy; f.x += f.vx; f.vy *= 0.9; }
+      else if (f.k === "dpuff") { f.x += f.vx; f.y += f.vy; f.vx *= 0.95; f.vy *= 0.96; }
       else if (f.k === "ring") f.r += f.dr;
       else if (f.k === "shock") f.r += f.dr || 4.2;
       else if (f.k === "heal") f.y -= 0.5;
@@ -554,6 +565,7 @@
   function step() {
     G.tick++; if (G.inv > 0) G.inv--;
     if (G.mode === "title") { titleStep(); return; }
+    if (G.mode === "story") { storyStep(); return; }
     if (G.mode !== "play") return;
     if (G.slowT > 0) G.slowT--;
     if (G.hitstop > 0) { G.hitstop--; if (G.shake > 0) G.shake *= 0.9; return; }
@@ -590,25 +602,48 @@
     updWave();
     updCamera();
     // 승리 / 패배
-    if (G.wst === "victory") { G.endT++; if (G.endT > 150) endGame(true); }
+    if (G.wst === "victory") { G.endT++; if (G.endT === 120) beginOutro(); }
     if (p.hp <= 0 && p.state === "down" && p.ph === "lie" && G.wst !== "victory") { G.overT++; if (G.overT === 1) sfx.play("lose"); if (G.overT > 50) endGame(false); }
     ui.hud();
+  }
+  /* ---------- 컷신(이야기 장면): 월드는 멈추지 않고 숨 쉬듯 움직이고, 글은 ui.story 가 겹쳐 보여줘요 ---------- */
+  function storyStep() {
+    G.tick++;
+    var p = G.player; if (p) { p.t++; p.moving = false; if (p.state !== "idle") { p.state = "idle"; p.move = null; p.z = 0; } finalize(p); }
+    var c = G.cut; if (c) for (var i = 0; i < c.length; i++) { c[i].t++; finalize(c[i]); }
+    for (var j = 0; j < G.ents.length; j++) { G.ents[j].t++; }
+    updFx();
+    if (G.shake > 0) G.shake *= 0.86; if (G.shake < 0.3) G.shake = 0;
+    if (G.flashS > 0) G.flashS--;
+  }
+  function beginStory(panels, done, scene) {
+    G.cut = []; G.cutMap = {};
+    if (scene && scene.boss) { var b = mkEnt("boss", G.cam + 306, 168); b.face = -1; b.hidden = true; G.cut.push(b); G.cutMap.boss = b; finalize(b); }
+    G.mode = "story"; input.clear();
+    ui.story.open(panels, function () { G.cut = []; G.cutMap = {}; done(); }, function (panel) { if (panel.show === "boss" && G.cutMap.boss) { G.cutMap.boss.hidden = false; G.shake = 3; sfx.play("roar"); } });
+  }
+  function beginOutro() {
+    var c = STAGE.chapter, panels = c && c.outro;
+    function fin() { endGame(true); }
+    if (!panels || !panels.length || G.noStory) { fin(); return; }
+    beginStory(panels, fin, null);
   }
   var titleHero, titleFoe;
   function titleStep() {
     var h = titleHero, f = titleFoe, ph = G.tick % 150;
     h.t++; f.t++;
-    h.pose = ph >= 20 && ph < 70 ? M.sample(B.hero.moves[B.hero.title.move].keys, ph - 20) : M.poses.idle(h.t);
+    // 훈: 잽 동작(준비→맞히는 순간→거두기), 상대: 맞고 밀려났다 돌아오기
+    var hf = ph < 20 ? -1 : ph < 34 ? Math.floor((ph - 20) / 14 * 5) : ph < 52 ? 7 : ph < 62 ? 8 : -1;
+    if (hf < 0) h.sp = B.spr.make("hero", "idle", (Math.floor(h.t / 6)) % 9, h.x, h.y, 1);
+    else h.sp = B.spr.make("hero", "jab", hf < 5 ? [2, 3, 4, 5, 6][hf] : hf, h.x, h.y, 1);
     if (ph >= 36 && ph < 80) {
       var k = (ph - 36) / 44; f.x = 330 + 16 * M.ease(Math.min(1, k * 3), "out") - 16 * M.ease(Math.max(0, (k - 0.6) / 0.4), "io");
-      f.pose = ph < 52 ? M.poses.hurt2 : M.poses.hurt;
-    } else { f.x = 330; f.pose = M.poses.idle(f.t + 20); }
+      f.sp = B.spr.make("thug", "hit", ph < 40 ? 3 : ph < 48 ? 4 : ph < 60 ? 6 : 7, f.x, f.y, -1, ph < 52 ? -10 : -5);
+    } else { f.x = 330; f.sp = B.spr.make("thug", "idle", (Math.floor(f.t / 6) + 4) % 9, f.x, f.y, -1); }
     if (ph === 33) {
-      G.fxGy = undefined; spark(300, 142, 3, true, 1, "P", false); G.shake = 8; G.flashS = 3; G.fx.push({ k: "shock", x: 330, y: 192, r: 4, dr: 6, life: 20, max: 20, col: ELEM_COL.P }); groundFx(330, 192, 1, "P", 7, true);
+      G.fxGy = undefined; spark(306, 150, 3, true, 1, "P", false, false); G.shake = 8; G.flashS = 3; G.fx.push({ k: "shock", x: 330, y: 192, r: 4, dr: 6, life: 20, max: 20, col: ELEM_COL.P }); groundFx(330, 192, 1, "P", 7, true);
     }
     f.flash = ph >= 33 && ph < 37 ? 1 : 0;
-    h.J = gfx.solve(h.look, h.pose, h.x, h.y, 0, 1);
-    f.J = gfx.solve(f.look, f.pose, f.x, f.y, 0, -1);
     updFx();
     if (G.shake > 0) G.shake *= 0.86; if (G.shake < 0.3) G.shake = 0;
     if (G.flashS > 0) G.flashS--;
@@ -620,21 +655,22 @@
   }
 
   /* ---------- 새 게임 ---------- */
-  function newGame(startWaveIdx) {
+  function newGame(startWaveIdx, chapterId) {
+    setChapter(chapterId || STAGE.id || 1);
     G.ents = []; G.fx = []; G.ghosts = []; G.items = []; G.hitstop = 0; G.shake = 0; G.flashS = 0; G.slowT = 0;
     G.combo = 0; G.maxCombo = 0; G.comboT = 0; G.time = 0; G.overT = 0; G.endT = 0; G.target = null; G.targetT = 0; G.engaged = [];
     var s = startWaveIdx || 0;
     G.cam = STAGE.locks[s]; G.camMin = G.camMax = G.cam;
     G.player = mkEnt("hero", G.cam + 80, 170);
     G.player.hp = G.player.maxhp = 100;
-    G.wave = s; G.wst = "intro"; G.wt = 0; G.mode = "play";
+    G.wave = s; G.wst = "intro"; G.wt = 0; G.mode = "play"; G.cut = []; G.cutMap = {};
     input.clear();
     ui.hideAll(); ui.hudReset();
     if (s > 0) { G.wt = 99; }
     finalize(G.player);
   }
   B.G = G; B.STAGE = STAGE;
-  B.core = { step: step, newGame: newGame, mkEnt: mkEnt, finalize: finalize, spawnEnemy: spawnEnemy, setup: function (o) { canvas = o.canvas; ctx = o.ctx; layers = o.layers; stageEl = o.stage; titleHero = mkEnt("hero", 232, 192); titleFoe = mkEnt("thug", 330, 192); titleHero.look = Object.assign({}, titleHero.look, { S: 2.35 }); titleFoe.look = Object.assign({}, titleFoe.look, { S: 2.35 }); titleHero.face = 1; titleFoe.face = -1; titleStep(); }, setU: function (v) { u = v; },
+  B.core = { step: step, setChapter: setChapter, beginStory: beginStory, storyStep: storyStep, newGame: newGame, mkEnt: mkEnt, finalize: finalize, spawnEnemy: spawnEnemy, setup: function (o) { canvas = o.canvas; ctx = o.ctx; layers = o.layers; stageEl = o.stage; titleHero = mkEnt("hero", 232, 192); titleFoe = mkEnt("thug", 330, 192); titleHero.face = 1; titleFoe.face = -1; titleStep(); }, setU: function (v) { u = v; },
     startAttack: startAttack, startDash: startDash, get EVADE_CD() { return B.hero.evade.cd; },  endGame: endGame, DEFS: DEFS, LIMB: LIMB, rnd: rnd, clamp: clamp, getTitle: function () { return [titleHero, titleFoe]; } };
   var ui = B.ui = B.ui || {};
 })(window.B = window.B || {});

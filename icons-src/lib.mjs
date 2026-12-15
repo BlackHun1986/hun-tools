@@ -1,6 +1,6 @@
 
 // 아이콘 생성기: 5개 앱 아이콘을 하나의 문법(같은 격자·모서리·빛·재질)으로 SVG 마스터로 만들고 PNG로 렌더해요.
-// 실행: node build.mjs <출력 루트>   (puppeteer-core 필요: /workspace/projmap-dev/node_modules)
+// 잠룡전설(brawl) 아이콘 = 용(잠룡). 실행: node build.mjs <출력 루트>   (puppeteer-core 필요: /workspace/projmap-dev/node_modules)
 import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
@@ -15,7 +15,7 @@ const APPS = {
   hub:     { accent: ["#FFD27A", "#F2A93B"], base: ["#252a35", "#0e1116"], glow: "#F2A93B" },
   projmap: { accent: ["#B7ADFF", "#7B6CF6"], base: ["#25214a", "#0d0c23"], glow: "#7B6CF6" },
   measure: { accent: ["#8CEBFA", "#27C3DE"], base: ["#12323c", "#07151b"], glow: "#27C3DE" },
-  brawl:   { accent: ["#FF7A86", "#F0364B"], base: ["#34121f", "#12060d"], glow: "#F0364B" },
+  brawl:   { accent: ["#FFD27A", "#E8403F"], base: ["#34121f", "#12060d"], glow: "#F0364B" },
   holdem:  { accent: ["#7CF0C0", "#1FBF86"], base: ["#0f3a2b", "#061610"], glow: "#1FBF86" },
 };
 
@@ -50,10 +50,36 @@ const GLYPH = {
       '</g>';
   },
   brawl: () => {
-    const sl = (dx, sc, op) => '<g transform="translate(' + dx + ',0) scale(' + sc + ')"><path d="' + LEAF + '" fill="url(#ink)" opacity="' + op + '"/></g>';
-    return '<circle cx="0" cy="-8" r="122" fill="url(#acc)"/>' +
-      '<circle cx="0" cy="-8" r="122" fill="none" stroke="#fff" stroke-opacity=".18" stroke-width="3"/>' +
-      '<g transform="translate(0,6) rotate(24)">' + sl(-82, .84, 1) + sl(0, 1, 1) + sl(82, .84, 1) + '</g>';
+  const w = (d, sw) => '<path d="' + d + '" fill="none" stroke="url(#ink)" stroke-width="' + sw + '" stroke-linecap="round" stroke-linejoin="round"/>';
+  const segs =
+    w("M-82,66 C-100,52 -104,34 -88,22", 9) +
+    w("M-88,22 C-70,8 -44,14 -20,26", 14) +
+    w("M-20,26 C14,44 60,50 76,20", 22) +
+    w("M76,20 C92,-10 54,-26 14,-30", 28) +
+    w("M14,-30 C-34,-34 -66,-50 -48,-76", 30) +
+    w("M-48,-76 C-36,-92 -4,-88 20,-84", 30);
+  // 등지느러미(갈기) 톱니
+  const spikes = '<g fill="url(#ink)">' +
+    '<path d="M-30,12 L-34,-6 L-14,10 Z" transform="rotate(10)"/>' +
+    '<path d="M44,50 L56,68 L70,44 Z"/>' +
+    '<path d="M92,-6 L112,-8 L100,12 Z"/>' +
+    '<path d="M-10,-44 L-8,-62 L12,-48 Z" transform="translate(6,6)"/>' +
+    '</g>';
+  // 머리: 오른쪽을 보는 용머리 (뿔, 수염, 눈, 입)
+  const head = '<g transform="translate(20,-84)">' +
+    '<path d="M-10,-24 C14,-30 44,-26 66,-12 C74,-8 76,-2 70,2 L50,4 C58,10 54,16 44,14 L22,12 C8,22 -12,22 -18,6 C-24,-6 -22,-18 -10,-24 Z" fill="url(#ink)"/>' +
+    '<path d="M-6,-24 C-14,-44 -30,-54 -48,-58 C-34,-46 -28,-36 -26,-22 Z" fill="url(#ink)"/>' +
+    '<path d="M4,-28 C2,-50 -8,-62 -22,-72 C-12,-58 -10,-46 -12,-28 Z" fill="url(#ink)"/>' +
+    '<path d="M62,6 C80,16 96,14 104,30" fill="none" stroke="url(#ink)" stroke-width="5" stroke-linecap="round"/>' +
+    '<path d="M54,-6 C74,-22 94,-18 104,-30" fill="none" stroke="url(#ink)" stroke-width="5" stroke-linecap="round"/>' +
+    '<circle cx="14" cy="-8" r="7.5" fill="#34121f"/><circle cx="16" cy="-10" r="2.6" fill="#FFD27A"/>' +
+    '<path d="M30,2 C40,6 52,6 60,1" fill="none" stroke="#34121f" stroke-width="3" stroke-linecap="round" opacity=".7"/>' +
+    '</g>';
+  
+  
+  return '<circle cx="0" cy="-8" r="122" fill="url(#acc)"/>' +
+    '<circle cx="0" cy="-8" r="122" fill="none" stroke="#fff" stroke-opacity=".18" stroke-width="3"/>' +
+    '<g transform="translate(-6,14) scale(1.1)">' + segs + spikes + head + '</g>';
   },
   holdem: () => {
     const card = (rot, tx, fill, extra = "") => '<g transform="translate(' + tx + ',8) rotate(' + rot + ')"><rect x="-100" y="-140" width="200" height="280" rx="32" fill="' + fill + '"/>' + extra + '</g>';

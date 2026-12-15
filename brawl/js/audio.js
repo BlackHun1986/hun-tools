@@ -1,4 +1,4 @@
-/* 골목 난투 - 효과음 (WebAudio 합성, 파일 없음) */
+/* 잠룡전설 - 효과음 (WebAudio 합성, 파일 없음) */
 (function (B) {
   "use strict";
   var ac = null, master = null, noiseBuf = null, muted = false, last = {};

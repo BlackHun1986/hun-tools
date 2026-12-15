@@ -1,4 +1,4 @@
-/* 골목 난투 - 그리기 도구: 도트 캐릭터(뼈대), 배경, 아이템 */
+/* 잠룡전설 - 그리기 도구: 도트 캐릭터(뼈대), 배경, 아이템 */
 (function (B) {
   "use strict";
   var W = 384, H = 216, OUT = "#14101c";
@@ -196,21 +196,26 @@
     var pb = [parseInt(b.substr(1, 2), 16), parseInt(b.substr(3, 2), 16), parseInt(b.substr(5, 2), 16)];
     return "rgb(" + Math.round(pa[0] + (pb[0] - pa[0]) * t) + "," + Math.round(pa[1] + (pb[1] - pa[1]) * t) + "," + Math.round(pa[2] + (pb[2] - pa[2]) * t) + ")";
   }
-  var signs = [], fogC = null, rain = null, ART = {};
-  var ART_FILES = { sky: "art/sky.png", skyline: "art/skyline.png", facade: "art/facade.png", ground: "art/ground.png" };
-  function loadArt(done) {
-    var left = 0, finished = false, k;
-    function fin() { if (!finished && left <= 0) { finished = true; done(); } }
+  var signs = [], fogC = null, rain = null, ARTS = {}, ART = {}, SET = null;
+  /* 무대 배경 세트: 하늘 / 먼 풍경(가로로 이어짐) / 가운데 건물·더미(좌우 뒤집어 이음) / 바닥. 장(章)마다 하나씩 골라 써요. */
+  var ART_SETS = {
+    alley: { sky: "art/sky.png", skyline: "art/skyline.png", facade: "art/facade.png", ground: "art/ground.png", info: "art/facade.json", skyY: -76, skyK: 0.11, farY: 20, farK: 0.26, midH: 90, midBottom: 118, groundFlip: false },
+    yard: { sky: "art/yard-sky.png", skyline: "art/yard-far.png", facade: "art/yard-mid.png", ground: "art/yard-ground.png", info: "art/yard-mid.json", skyY: -50, skyK: 0.08, farY: 10, farK: 0.22, midH: 96, midBottom: 121, groundFlip: true }
+  };
+  function loadArt(set, done) {
+    var def = ART_SETS[set] || ART_SETS.alley, left = 0, finished = false, k, A = ARTS[set] = {};
+    SET = def;
+    function fin() { if (!finished && left <= 0) { finished = true; ART = A; done(); } }
     function jget(url, cb) { try { var x = new XMLHttpRequest(); x.open("GET", url); x.onload = function () { try { cb(JSON.parse(x.responseText)); } catch (e) { cb(null); } }; x.onerror = function () { cb(null); }; x.send(); } catch (e) { cb(null); } }
-    for (k in ART_FILES) (function (key) {
+    ["sky", "skyline", "facade", "ground"].forEach(function (key) {
       left++; var im = new Image();
-      im.onload = function () { ART[key] = im; left--; fin(); };
+      im.onload = function () { A[key] = im; left--; fin(); };
       im.onerror = function () { left--; fin(); };
-      im.src = ART_FILES[key] + "?v=7";
-    })(k);
-    left++; jget("art/facade.json?v=7", function (d) { ART.facadeInfo = d; left--; fin(); });
+      im.src = def[key] + "?v=8";
+    });
+    left++; jget(def.info + "?v=8", function (d) { A.facadeInfo = d; left--; fin(); });
   }
-  var FAC_Y = 36, GND_Y = 118;
+  var GND_Y = 118;
   function tileTo(dst, img, y, flipAlt) {
     var x = 0, n = 0, c = dst.getContext("2d");
     while (x < dst.width) {
@@ -220,29 +225,30 @@
     }
   }
   function makeBackground(stageW) {
-    var layers = [], prev = ctx, i, cv;
-    // 하늘 (큰 노을 태양) + 느린 시차
+    var layers = [], prev = ctx, i, cv, D = SET || ART_SETS.alley;
+    // 하늘 + 느린 시차
     cv = mk(512, 216); ctx = cv.getContext("2d");
     if (ART.sky) ctx.drawImage(ART.sky, 0, 0); else { ctx.fillStyle = "#2a1650"; ctx.fillRect(0, 0, 512, 216); }
-    layers.push({ c: cv, k: 0.11, y: -76 });
-    // 먼 도시 윤곽
-    if (ART.skyline) { cv = mk(ART.skyline.width, ART.skyline.height); cv.getContext("2d").drawImage(ART.skyline, 0, 0); layers.push({ c: cv, k: 0.26, y: 20, wrap: true }); }
-    // 골목 건물면 (바닥과 같은 속도)
-    var fac = mk(stageW, FAC_Y + 90 > 0 ? 90 : 90);
-    if (ART.facade) tileTo(fac, ART.facade, 90 - ART.facade.height, true);
-    layers.push({ c: fac, k: 1, y: GND_Y - 90 });
+    layers.push({ c: cv, k: D.skyK, y: D.skyY });
+    // 먼 풍경
+    if (ART.skyline) { cv = mk(ART.skyline.width, ART.skyline.height); cv.getContext("2d").drawImage(ART.skyline, 0, 0); layers.push({ c: cv, k: D.farK, y: D.farY, wrap: true }); }
+    // 가운데 층 (바닥과 같은 속도)
+    var fac = mk(stageW, D.midH);
+    if (ART.facade) tileTo(fac, ART.facade, D.midH - ART.facade.height, true);
+    var midY = D.midBottom - D.midH;
+    layers.push({ c: fac, k: 1, y: midY });
     // 바닥
-    var gr = mk(stageW, H - GND_Y + 4);
-    if (ART.ground) tileTo(gr, ART.ground, 0, false); else { ctx = gr.getContext("2d"); ctx.fillStyle = "#1c1c28"; ctx.fillRect(0, 0, stageW, H); }
+    var gr = mk(stageW, 216 - GND_Y + 4);
+    if (ART.ground) tileTo(gr, ART.ground, 0, D.groundFlip); else { ctx = gr.getContext("2d"); ctx.fillStyle = "#1c1c28"; ctx.fillRect(0, 0, stageW, 216); }
     layers.push({ c: gr, k: 1, y: GND_Y });
-    // 네온 간판 위치 (건물면 타일 반복에 맞춰 world 좌표로)
+    // 불빛(네온·램프) 위치: 가운데 층 타일 반복에 맞춰 월드 좌표로
     signs = [];
     var fi = ART.facadeInfo;
     if (fi && ART.facade) {
       var fw = ART.facade.width, rep = Math.ceil(stageW / fw);
       for (var n = 0; n < rep; n++) for (i = 0; i < fi.glow.length; i++) {
         var g = fi.glow[i], gx = (n & 1) ? fw - 1 - g[0] : g[0];
-        signs.push({ x: n * fw + gx, y: GND_Y - 90 + (90 - ART.facade.height) + g[1], col: g[2] });
+        signs.push({ x: n * fw + gx, y: midY + (D.midH - ART.facade.height) + g[1], col: g[2] });
       }
     }
     ctx = prev;

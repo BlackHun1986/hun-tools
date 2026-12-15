@@ -1,4 +1,4 @@
-/* 골목 난투 - 화면 글자/버튼(HTML 겹침): 점수판, 안내, 기술표, 일시정지, 결과 */
+/* 잠룡전설 - 화면 글자/버튼(HTML 겹침): 점수판, 안내, 기술표, 일시정지, 결과 */
 (function (B) {
   "use strict";
   var ui = B.ui = B.ui || {};
@@ -27,11 +27,12 @@
     var g = B.gfx;
     g.rect(0, 0, 20, 20, "#2a2240");
     g.rect(0, 14, 20, 6, "#1c1630");
-    g.disc(10, 11, 7, "#14101c"); g.disc(10, 11, 6, "#f1b98a"); g.rect(5, 15, 10, 2, "#e0a477");
-    g.rect(3, 3, 14, 6, "#14101c"); g.rect(4, 4, 12, 5, "#1b1620");
-    g.rect(5, 1, 2, 3, "#1b1620"); g.rect(9, 0, 2, 4, "#1b1620"); g.rect(13, 1, 2, 3, "#1b1620");
-    g.rect(3, 9, 14, 2, "#e0323c"); g.rect(13, 10, 5, 2, "#e0323c"); g.rect(1, 9, 3, 1, "#e0323c"); g.rect(0, 11, 4, 1, "#e0323c");
-    g.rect(12, 12, 2, 3, "#14101c"); g.rect(11, 17, 5, 1, "#a1634a");
+    g.rect(0, 16, 20, 4, "#232a45"); g.rect(3, 15, 14, 2, "#2f3960"); g.rect(9, 15, 2, 5, "#14101c");
+    g.disc(10, 10, 7, "#14101c"); g.disc(10, 10, 6, "#f1b98a"); g.rect(6, 15, 8, 1, "#e0a477");
+    g.rect(3, 2, 14, 6, "#14101c"); g.rect(4, 3, 12, 5, "#1b1620");
+    g.rect(4, 8, 2, 4, "#1b1620"); g.rect(14, 8, 2, 4, "#1b1620");
+    g.rect(5, 1, 2, 2, "#1b1620"); g.rect(9, 0, 2, 3, "#1b1620"); g.rect(13, 1, 2, 2, "#1b1620");
+    g.rect(6, 10, 2, 2, "#14101c"); g.rect(12, 10, 2, 2, "#14101c"); g.rect(9, 14, 3, 1, "#a1634a");
     g.rect(14, 3, 2, 1, "#4a4260");
   };
   ui.hudReset = function () { lastCombo = 0; lastCd = -1; el.combo.className = ""; el.go.classList.remove("show"); el.ebox.classList.remove("show"); el.banner.className = ""; ui.hud(); };
@@ -86,12 +87,65 @@
     var G = B.G;
     if (win) {
       var hp = Math.max(0, Math.round(G.player.hp)), rank = hp >= 70 ? "S" : hp >= 40 ? "A" : hp >= 15 ? "B" : "C";
+      var ch = B.STAGE && B.STAGE.chapter, nx = B.story && B.story.next(B.STAGE.id);
+      $("clearTitle").textContent = (ch ? ch.title : "스테이지") + " 클리어!";
+      $("clearLine").textContent = (B.STAGE.boss && B.STAGE.boss.clear) || "보스를 쓰러뜨렸어요";
+      $("btnNext").style.display = nx ? "" : "none";
       el.clearStats.innerHTML = stat("등급", rank, "rank") + stat("걸린 시간", mmss(G.time)) + stat("최고 연타", G.maxCombo) + stat("남은 체력", hp);
       ui.show("clear");
     } else {
       el.overStats.innerHTML = stat("최고 연타", G.maxCombo) + stat("도달한 곳", "웨이브 " + (G.wave + 1));
       ui.show("over");
     }
+  };
+  /* ---------- 컷신 글상자: 탭/키로 다음 칸, 건너뛰기 버튼·Esc 로 한 번에 넘김 ---------- */
+  var S = { panels: null, i: 0, done: null, onPanel: null, full: "", n: 0, timer: 0, on: false, el: null };
+  function sEl() {
+    if (!S.el) S.el = { root: $("story"), box: $("sbox"), who: $("swho"), txt: $("stxt"), sub: $("ssub"), skip: $("sskip") };
+    return S.el;
+  }
+  function showPanel() {
+    var e = sEl(), p = S.panels[S.i];
+    e.box.className = "sbox" + (p.cap ? " cap" : "") + (p.tease ? " tease" : "");
+    e.who.textContent = p.cap ? "" : (p.who || "");
+    e.sub.textContent = ""; S.full = p.text; S.n = 0; e.txt.textContent = "";
+    e.box.classList.remove("in"); void e.box.offsetWidth; e.box.classList.add("in");
+    e.root.setAttribute("data-i", S.i + 1); e.root.setAttribute("data-n", S.panels.length);
+    if (S.onPanel) S.onPanel(p, S.i);
+    clearInterval(S.timer);
+    S.timer = setInterval(function () {
+      S.n += 1; e.txt.textContent = S.full.slice(0, S.n);
+      if (S.n >= S.full.length) { clearInterval(S.timer); S.timer = 0; if (p.sub) e.sub.textContent = p.sub; }
+    }, 34);
+  }
+  function finishTyping() {
+    var e = sEl(), p = S.panels[S.i];
+    clearInterval(S.timer); S.timer = 0; S.n = S.full.length; e.txt.textContent = S.full; if (p.sub) e.sub.textContent = p.sub;
+  }
+  function closeStory() {
+    clearInterval(S.timer); S.timer = 0; S.on = false; sEl().root.classList.remove("show");
+    var d = S.done; S.done = null; S.panels = null; if (d) d();
+  }
+  ui.story = {
+    isOpen: function () { return S.on; },
+    open: function (panels, done, onPanel) {
+      ui.hideAll(); S.panels = panels; S.i = 0; S.done = done; S.onPanel = onPanel; S.on = true;
+      var e = sEl(); e.root.classList.add("show");
+      if (!e.root.getAttribute("data-bound")) {
+        e.root.setAttribute("data-bound", "1");
+        e.root.addEventListener("pointerdown", function (ev) { ev.preventDefault(); if (B.sfx) B.sfx.unlock(); ui.story.advance(); });
+        e.skip.addEventListener("pointerdown", function (ev) { ev.preventDefault(); ev.stopPropagation(); ui.story.skip(); });
+      }
+      showPanel();
+    },
+    advance: function () {
+      if (!S.on) return;
+      if (S.timer) { finishTyping(); return; }
+      if (B.sfx) B.sfx.play("ui");
+      S.i++;
+      if (S.i >= S.panels.length) closeStory(); else showPanel();
+    },
+    skip: function () { if (S.on) closeStory(); }
   };
   ui.syncMute = function () {
     var m = B.sfx.isMuted();

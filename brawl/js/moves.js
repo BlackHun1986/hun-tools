@@ -1,4 +1,4 @@
-/* 골목 난투 - 자세(포즈), 기술(무브), 기술표 데이터 */
+/* 잠룡전설 - 자세(포즈), 기술(무브), 기술표 데이터 */
 (function (B) {
   "use strict";
   var STAND = { hy: 14, tor: 5, nk: 0, ox: 0, dy: 0, rot: 0, fh: [10, 21], bh: [5, 22], ff: [6, 0], bf: [-6, 0] };
@@ -65,6 +65,7 @@
   }
   M.tp = punchMove(16, 6, "light", "펀치", 1.8); M.tp.next = "tp2"; M.tp.nextP = 0.5;
   M.tp2 = punchMove(10, 7, "knock", "훅", 3.4, 2.1);
+  M.hook = punchMove(26, 12, "knock", "큰 훅", 4.4, 2.4); M.hook.hits[0].x1 = 33;   // 덩치의 느리고 묵직한 한 방
   M.kk = { len: 32, name: "킥", tell: [4, 10],
     keys: [K(0, {}), K(10, { tor: -4, ff: [6, 13], fh: [10, 22] }), K(13, { tor: -12, ox: -2, ff: [25, 18], fh: [4, 24] }, "out"), K(20, { tor: -12, ox: -2, ff: [25, 18], fh: [4, 24] }), K(32, {})],
     hits: [H({ f0: 13, f1: 16, x1: 33, dmg: 6, hs: 6, kind: "light", kb: 2.4, stun: 16, limb: "ff" })], vel: [{ f0: 10, f1: 14, vx: 1.4 }], sfx: [[9, "whoosh"]] };
@@ -79,7 +80,7 @@
     keys: [K(0, {}), K(18, { tor: -14, ox: -4, fh: [3, 45], bh: [7, 41] }), K(26, { tor: -16, ox: -5, fh: [2, 46], bh: [6, 42] }), K(30, { tor: 30, ox: 6, hy: 13, fh: [22, 17], bh: [15, 22], ff: [12, 0] }, "out"), K(40, { tor: 28, ox: 6, hy: 13, fh: [22, 17], bh: [15, 22], ff: [12, 0] }), K(60, {})],
     hits: [H({ f0: 28, f1: 33, x1: 40, dmg: 11, hs: 10, kind: "knock", kb: 4, kz: 2.4, sp: 3, sh: 5, limb: "fh" })], vel: [{ f0: 25, f1: 31, vx: 1.6 }], smear: { f0: 28, f1: 34, limb: "fh" }, sfx: [[24, "whooshHeavy"]] };
   /* 보스 */
-  M.bh1 = { len: 78, name: "불곰 강타", tell: [14, 30],
+  M.bh1 = { len: 78, name: "백상어 강타", tell: [14, 30],
     keys: [K(0, {}), K(24, { tor: -18, ox: -5, hy: 13, fh: [-6, 41], bh: [4, 37] }), K(32, { tor: -20, ox: -6, hy: 13, fh: [-7, 42], bh: [3, 38] }), K(36, { tor: 34, ox: 7, hy: 12, fh: [27, 16], bh: [19, 22], ff: [14, 0] }, "out"), K(48, { tor: 32, ox: 7, hy: 12, fh: [26, 16], bh: [19, 22], ff: [14, 0] }), K(78, {})],
     hits: [H({ f0: 34, f1: 40, x1: 42, dy: 12, dmg: 15, hs: 12, kind: "knock", kb: 5.4, kz: 2.8, sp: 3, sh: 8, limb: "fh" })], vel: [{ f0: 31, f1: 37, vx: 2 }], smear: { f0: 34, f1: 41, limb: "fh" }, sfx: [[28, "whooshHeavy"]] };
   M.bj = punchMove(14, 9, "light", "잽", 2.2); M.bj.next = "bj2"; M.bj.nextP = 1;
@@ -91,7 +92,7 @@
       K(57, { hy: 10, tor: 32, ox: 4, fh: [18, 8], bh: [15, 10], ff: [10, 0], bf: [-10, 0] }, "out"), K(72, { hy: 10, tor: 30, ox: 4, fh: [18, 8], bh: [15, 10], ff: [10, 0], bf: [-10, 0] }), K(100, {})],
     hits: [H({ f0: 56, f1: 61, both: true, x0: -60, x1: 60, dy: 22, z0: 0, z1: 14, dmg: 14, hs: 12, kind: "knock", kb: 4.4, kz: 2.8, sp: 3, sh: 10, limb: "fh", aoe: true })],
     sfx: [[22, "whooshHeavy"]], shock: 56 };
-  M.bch = { len: 118, name: "불곰 돌진", tell: [6, 30], tired: [66, 118],
+  M.bch = { len: 118, name: "백상어 돌진", tell: [6, 30], tired: [66, 118],
     keys: [K(0, {}), K(28, { hy: 10, tor: 30, ox: -4, fh: [10, 14], bh: [6, 16], ff: [10, 0], bf: [-10, 0] }), K(34, { hy: 12, tor: 44, ox: 6, fh: [24, 22], bh: [10, 20], ff: [17, 3], bf: [-15, 6] }, "out"), K(64, { hy: 12, tor: 42, ox: 6, fh: [24, 22], bh: [10, 20], ff: [12, 0], bf: [-13, 5] }),
       K(72, poses.tired), K(104, poses.tired), K(118, {})],
     hits: [H({ f0: 34, f1: 64, x0: 0, x1: 34, dy: 14, dmg: 14, hs: 12, kind: "knock", kb: 6, kz: 2.8, sp: 3, sh: 8, limb: "fh" })],
