@@ -269,11 +269,11 @@
     if (h.kind === "light" || h.kind) { t.move = null; t.state = "hurt"; t.sf = 0; t.stun = 9; t.vx = dir * 0.8; t.bl = 0; }
   }
   function hurt(t, dir, h) {
-    t.move = null; t.state = "hurt"; t.sf = 0; t.stun = h.stun || 14; t.vx = dir * (h.kb || 2); t.bl = 0; t.face = -dir; t.chain = ""; t.q = null; t.dashReq = null;
+    t.move = null; t.state = "hurt"; t.sf = 0; t.stun = h.stun || 14; t.vx = dir * (h.kb || 2); t.bl = 0; t.face = -dir; t.chain = ""; t.q = null; t.qn = null; t.dashReq = null;
   }
   function knockdown(t, dir, h) {
     t.move = null; t.state = "down"; t.ph = "air"; t.sf = 0; t.af = 0; t.vz = h.kz || 2.2; t.vx = dir * (h.kb || 3); t.face = -dir;
-    t.juggle = 0; t.bounced = false; t.launched = h.kind === "launch"; t.slam = h.kind === "slam"; t.bl = 0; t.chain = ""; t.q = null; t.dashReq = null;
+    t.juggle = 0; t.bounced = false; t.launched = h.kind === "launch"; t.slam = h.kind === "slam"; t.bl = 0; t.chain = ""; t.q = null; t.qn = null; t.dashReq = null;
     t.z = Math.max(t.z, 0.01); t.vy = 0;
     if (t.hp <= 0) { t.dying = true; sfx.play("ko"); }
   }
@@ -325,7 +325,7 @@
   }
   function startAttack(p) {
     var q = p.q, b = q.b, id;
-    p.q = null; p.dashReq = null;
+    p.q = p.qn || null; p.qn = null; p.dashReq = null;   // 눌러둔 다음 입력이 하나 더 있으면 이어서 꺼내요 (공격이 길어져도 빠르게 누른 연타가 안 사라짐)
     if (input.held.L && !input.held.R) p.face = -1; else if (input.held.R && !input.held.L) p.face = 1;
     var hd = HERO(), sps = hd.specials, si;
     for (si = 0; si < sps.length && !id; si++) if (b === sps[si].btn && matchTokens(q, sps[si].pattern === "DU" ? "JK" : sps[si].pattern === "UD" ? "UD" : "DP")) { id = sps[si].move; p.chain = ""; }
@@ -344,7 +344,7 @@
     startBlend(p, 2); sfx.play("dash"); dust(p.x, p.y, 7, 2); groundFx(p.x, p.y, d === "L" ? 1 : -1, "K", 4, false);
   }
   function startRoll(p) {
-    p.evReq = null; p.evCd = HERO().evade.cd; p.state = "roll"; p.sf = 0; p.move = null; p.chain = ""; p.q = null; p.dashReq = null;
+    p.evReq = null; p.evCd = HERO().evade.cd; p.state = "roll"; p.sf = 0; p.move = null; p.chain = ""; p.q = null; p.qn = null; p.dashReq = null;
     p.rd = -p.face; p.invuln = Math.max(p.invuln, HERO().evade.invuln); p.vy = 0; p.jumped = false;
     startBlend(p, 2); sfx.play("dash"); dust(p.x, p.y, 9, 2.2); groundFx(p.x, p.y, -p.rd, "K", 5, false);
     G.fx.push({ k: "ring", x: p.x, y: p.y - 4, r: 2, life: 8, max: 8, dr: 3 });
@@ -358,7 +358,7 @@
     if (p.dashCd > 0) p.dashCd--;
     if (p.evCd > 0) p.evCd--;
     if (p.evReq && G.tick - p.evReq.t > 12) p.evReq = null;
-    if (p.q && G.tick - p.q.t > 22) p.q = null;
+    if (p.q && G.tick - p.q.t > 38) p.q = null; if (p.qn && G.tick - p.qn.t > 38) p.qn = null;
     if (p.dashReq && G.tick - p.dashReq.t > 10) p.dashReq = null;
     p.moving = false;
     switch (p.state) {

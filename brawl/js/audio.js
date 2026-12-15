@@ -73,7 +73,7 @@
   }
 
   /* ---------- 실제 소리 파일 (CC0, assets/audio/) : 있으면 이걸 쓰고, 못 불러왔으면 위의 합성음으로 대신해요 ---------- */
-  var AV = "18", ADIR = "assets/audio/";
+  var AV = "19", ADIR = "assets/audio/";
   var POOLS = { punch: 3, kick: 3, heavy: 3, hurt: 2, ko: 1, whoosh: 3, heal: 1, powerup: 1, clear: 1, over: 1, click: 1, start: 1 };
   var bufs = {}, samplesState = 0, unlocked = false;
   /* 파일은 페이지가 열리자마자 받아 두고(소리 없이), 첫 탭 때 디코딩해요 */

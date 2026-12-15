@@ -135,6 +135,26 @@
   M.UC = cl(M.PPPP); M.UC.keys = UPKEYS; M.UC.spr = UPSPR; M.UC.name = "어퍼컷"; M.UC.hits[0].fin = false; M.UC.hits[0].kz = 5.4; M.UC.hits[0].g = 10; M.UC.hits[0].dmg = 11;
   M.RK = cl(M.KKK); M.RK.keys = RKKEYS; M.RK.spr = RKSPR; M.RK.name = "올려차기"; M.RK.hits[0].fin = false; M.RK.hits[0].kz = 5.4; M.RK.hits[0].g = 10; M.RK.hits[0].dmg = 11;
 
+
+  /* ===== 타격 속도 조절 (v20): 훈의 공격 동작을 SLOW배 느리게 =====
+     프레임 시간(자세 키·그림 프레임·타격 구간·이동·효과음·소리)과 전체 길이·캔슬 시점을 같은 비율로 늘려서,
+     맞는 순간이 눈에 보이는 접촉 그림에 그대로 맞아요. 이동 속도는 늘어난 시간만큼 나눠서 거리는 그대로,
+     적 경직(stun)도 같이 늘려서 콤보가 끊기지 않아요. 점프킥은 공중 시간이 물리라서 앞(도약·차기 준비)과 뒤(착지 후 회복)만 늘려요. */
+  var SLOW = 1.3, seenT = [];
+  function sc(f) { return f <= 0 ? f : Math.max(1, Math.round(f * SLOW)); }
+  function once(o) { if (seenT.indexOf(o) >= 0) return false; seenT.push(o); return true; }
+  Object.keys(M).forEach(function (id) {
+    var m = M[id], air = id === "JK", ft = sc, i;
+    if (air) { var d = sc(12) - 12; ft = function (f) { return f <= 12 ? sc(f) : f < 44 ? f + d : 44 + d + sc(f - 44); }; }
+    m.len = ft(m.len); if (m.cancel > 0) m.cancel = ft(m.cancel); if (m.land) m.land = ft(m.land); if (m.jump) m.jump.f = sc(m.jump.f);
+    if (m.keys && once(m.keys)) m.keys.forEach(function (k) { k.f = ft(k.f); });
+    if (m.spr && once(m.spr)) m.spr.frames.forEach(function (fr) { fr[0] = ft(fr[0]); });
+    (m.hits || []).forEach(function (h) { h.f0 = ft(h.f0); h.f1 = ft(h.f1); if (h.stun && !air) h.stun = Math.round(h.stun * SLOW); });
+    (m.vel || []).forEach(function (v) { v.f0 = ft(v.f0); v.f1 = ft(v.f1); v.vx = Math.round(v.vx / SLOW * 100) / 100; });
+    if (m.smear) { m.smear.f0 = ft(m.smear.f0); m.smear.f1 = ft(m.smear.f1); }
+    (m.sfx || []).forEach(function (s) { s[0] = ft(s[0]); });
+  });
+
   B.defineHero({
     id: "hun", name: "훈", look: "hero", spr: "hero",   // spr = assets/hero.png (PixelLab 스프라이트 시트)
     stats: { hp: 100, w: 7, size: 1 },

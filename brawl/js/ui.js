@@ -5,14 +5,22 @@
   var el = {};
   function $(id) { return document.getElementById(id); }
   var lastCombo = 0, lastCd = -1, lastLow = null, lastBuff = null;
+  /* 방향 화살표는 글꼴에 없으면 빈칸이 되는 폰이 있어서, 글자 대신 SVG로 그려요 (↓ 기준으로 돌림) */
+  var ARROT = { "↓": 0, "↑": 180, "←": 90, "→": -90 };
+  function arrowSvg(ch, cls) {
+    return '<svg class="ar ' + (cls || "") + '" viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(' + ARROT[ch] + 'deg)"><path d="M12 4v15M5.5 12.5L12 19l6.5-6.5"/></svg>';
+  }
+  function arrowsHtml(s) { return s.replace(/[↑↓←→]/g, function (c) { return arrowSvg(c, "tx"); }); }
+  ui.arrowsHtml = arrowsHtml;
   function keyChip(k) {
+    if (ARROT[k] !== undefined) return '<i class="k a" aria-label="' + k + '">' + arrowSvg(k) + "</i>";
     var cls = k === "손" ? "p" : k === "발" ? "f" : k === "회피" ? "e" : "a";
     return '<i class="k ' + cls + '">' + k + "</i>";
   }
   ui.recipes = function (container) {
     var h = "";
     B.hero.recipes.forEach(function (r) {
-      h += '<div class="rc"><span class="rk">' + r.keys.map(function (k, i) { var m = /^(.)×(\d)$/.exec(k); return (i ? '<b class="then">›</b>' : "") + (m ? keyChip(m[1]) + '<b class="rep">×' + m[2] + "</b>" : keyChip(k)); }).join("") + '</span><span class="rt"><strong>' + r.name + "</strong><small>" + r.desc + "</small></span></div>";
+      h += '<div class="rc"><span class="rk">' + r.keys.map(function (k, i) { var m = /^(.)×(\d)$/.exec(k); return (i ? '<b class="then">›</b>' : "") + (m ? keyChip(m[1]) + '<b class="rep">×' + m[2] + "</b>" : keyChip(k)); }).join("") + '</span><span class="rt"><strong>' + r.name + "</strong><small>" + arrowsHtml(r.desc) + "</small></span></div>";
     });
     container.innerHTML = h;
   };
@@ -21,6 +29,7 @@
     el.sec = el.bE.querySelector(".sec");
     el.bannerText = el.banner.querySelector("span");
     Array.prototype.forEach.call(document.querySelectorAll(".recipes"), ui.recipes);
+    Array.prototype.forEach.call(document.querySelectorAll(".arrs"), function (n) { n.innerHTML = arrowsHtml(n.textContent); });
     // 얼굴 그림 (도트)
     var c = $("face"), x = c.getContext("2d");
     B.gfx.setCtx(x);

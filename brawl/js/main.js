@@ -264,7 +264,7 @@
     input.on("btn", function (b) {
       sfx.unlock();
       if (G.mode === "story") { ui.story.advance(); return; }
-      if (G.mode === "play") G.player.q = { b: b, t: G.tick };
+      if (G.mode === "play") { if (G.player.q) G.player.qn = { b: b, t: G.tick }; else G.player.q = { b: b, t: G.tick }; }
       else if (G.mode === "title") start();
     });
     input.on("evade", function () {
