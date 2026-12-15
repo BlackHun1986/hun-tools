@@ -4,11 +4,7 @@
   "use strict";
   var BM = B.M, K = BM.K, P = BM.P, H = BM.H, poses = BM.poses;
   B.heroes = {};
-  B.defineHero = function (def) {
-    // look 이 객체면 겉모습(색·머리·코트)을 여기서 그대로 등록해요. 문자열이면 gfx.looks 의 기존 프리셋 이름.
-    if (def.look && typeof def.look === "object") { B.gfx.looks["hero_" + def.id] = def.look; def.look = "hero_" + def.id; }
-    B.heroes[def.id] = def; if (!B.hero) B.hero = def; return def;
-  };
+  B.defineHero = function (def) { B.heroes[def.id] = def; if (!B.hero) B.hero = def; return def; };
   B.setHero = function (id) { if (B.heroes[id]) B.hero = B.heroes[id]; return B.hero; };
 
   /* ===== 훈: 맨손 격투가 ===== */
@@ -111,16 +107,7 @@
   M.KKKKK.vel = [{ f0: 8, f1: 14, vx: 1.6 }]; M.KKKKK.smear = { f0: 11, f1: 20, limb: "ff" }; M.KKKKK.sfx = [[9, "whooshHeavy"], [13, "thud"]];
 
   B.defineHero({
-    id: "hun", name: "훈",
-    /* 겉모습: S=몸 크기(2 = 무대 높이 대비 2배), S0=예전 기준 크기. coat 를 빼면 코트 없는 영웅이 돼요. */
-    look: {
-      S: 2, S0: 1, hr: 4, tw: 7, aw: 3, lw: 4, sleeve: true,
-      skin: "#f1b98a", skinS: "#c98a63", hair: "#1b1620", hairStyle: "spiky", band: "#37c0ff",
-      shirt: "#e0612c", shirtS: "#9a2f2c",           // 소매·몸통 = 코트 색
-      inner: "#f4f1ea",                               // 코트 앞섶 사이 속옷
-      pants: "#27325e", pantsS: "#1a2144", shoe: "#5a3a26", fist: "#d63a3a", belt: "#7a1840",
-      coat: { col: "#e0612c", colS: "#9a2f2c", lining: "#8e1d48", n: 6, seg: 4, ax: 3, ay: 1, w: [5, 6, 7.5, 9, 10.5, 11.5] }   // 코트 자락: 마디 수·길이·너비
-    },
+    id: "hun", name: "훈", look: "hero",
     stats: { hp: 100, w: 7, size: 1 },
     moves: M,
     maxChain: 5,                     // 손/발 사슬 최대 길이 (id = 누른 순서 문자열: "PPPPP")

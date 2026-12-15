@@ -34,7 +34,7 @@
     if (jit) ctx.translate(jit, 0);
     var blink = e === G.player && e.invuln > 0 && e.state !== "dash" && (G.tick & 3) < 2;
     if (blink) ctx.globalAlpha = 0.45;
-    gfx.drawChar(e.look, e.J, { face: e.face, flash: e.flash > 0, t: e.t, tail: e === G.player, coat: e.coat, hurt: e.state === "hurt" || e.state === "down" });
+    gfx.drawChar(e.look, e.J, { face: e.face, flash: e.flash > 0, t: e.t, tail: e === G.player, hurt: e.state === "hurt" || e.state === "down" });
     ctx.globalAlpha = 1;
     // 궤적(스미어): 팔다리 길을 따라 뾰족한 호 (손=주황, 발=파랑)
     if (e.trail.length > 2) {
@@ -45,7 +45,7 @@
     // 공격 예고 느낌표
     var mv = e.move;
     if (mv && mv.tell && e.state === "attack" && e.mf >= mv.tell[0] && e.mf <= mv.tell[1] && e !== G.player && ((e.mf >> 1) & 1) === 0) {
-      var hx = e.J.head[0], hy = e.J.head[1] - Math.round(10 * e.look.S) - 4, bg = e.def.boss ? 3 : 2;
+      var hx = e.J.head[0], hy = e.J.head[1] - Math.round(10 * e.look.S) - 4, bg = e.def.boss ? 2 : 1;
       gfx.rect(hx - bg - 1, hy - 1, 2 * bg + 2, 7 * bg + 2, "#14101c");
       gfx.rect(hx - bg, hy, 2 * bg, 5 * bg, "#ff3b3b"); gfx.rect(hx - bg, hy + 6 * bg, 2 * bg, 2 * bg - 0, "#ff3b3b");
     }
@@ -55,7 +55,7 @@
   /* 뾰족한 초승달 호: 끝은 날카롭게, 가운데는 굵게. 바깥=테두리색 → 안쪽=밝은색 → 한가운데=흰색 */
   function drawSlash(pts, elem, heavy, alpha) {
     var n = pts.length; if (n < 3) return;
-    var c = ECOL[elem] || ECOL.P, W0 = (heavy ? 8 : 5.5) * 1.35, layers = [[1, c[0], 0.85], [0.64, c[1], 1], [0.3, c[2], 1]], li, i;
+    var c = ECOL[elem] || ECOL.P, W0 = heavy ? 8 : 5.5, layers = [[1, c[0], 0.85], [0.64, c[1], 1], [0.3, c[2], 1]], li, i;
     for (li = 0; li < layers.length; li++) {
       var L = layers[li], L1 = [], R1 = [];
       for (i = 0; i < n; i++) {
@@ -142,7 +142,7 @@
     if (G.mode === "title") {
       var th = core.getTitle();
       for (var q0 = 0; q0 < G.fx.length; q0++) drawFx(G.fx[q0], false);
-      th.forEach(function (e) { gfx.shadow(e.x, e.y, 0, e.look.S); gfx.drawChar(e.look, e.J, { face: e.face, flash: e.flash > 0, t: e.t, tail: e === th[0], coat: e.coat, hurt: e === th[1] && e.pose.tor < -10 }); });
+      th.forEach(function (e) { gfx.shadow(e.x, e.y, 0, e.look.S); gfx.drawChar(e.look, e.J, { face: e.face, flash: e.flash > 0, t: e.t, tail: e === th[0], hurt: e === th[1] && e.pose.tor < -10 }); });
       for (var q = 0; q < G.fx.length; q++) drawFx(G.fx[q], true);
     } else {
       var i, list = G.ents.slice(); list.push(G.player);
