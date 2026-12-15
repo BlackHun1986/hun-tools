@@ -634,7 +634,7 @@
     h.t++; f.t++;
     // 훈: 잽 동작(준비→맞히는 순간→거두기), 상대: 맞고 밀려났다 돌아오기
     var hf = ph < 20 ? -1 : ph < 34 ? Math.floor((ph - 20) / 14 * 5) : ph < 52 ? 7 : ph < 62 ? 8 : -1;
-    if (hf < 0) h.sp = B.spr.make("hero", "idle", (Math.floor(h.t / 6)) % 9, h.x, h.y, 1);
+    if (hf < 0) h.sp = B.spr.make("hero", "idle", [3, 4, 5, 4][Math.floor(h.t / 12) % 4], h.x, h.y, 1);
     else h.sp = B.spr.make("hero", "jab", hf < 5 ? [2, 3, 4, 5, 6][hf] : hf, h.x, h.y, 1);
     if (ph >= 36 && ph < 80) {
       var k = (ph - 36) / 44; f.x = 330 + 16 * M.ease(Math.min(1, k * 3), "out") - 16 * M.ease(Math.max(0, (k - 0.6) / 0.4), "io");

@@ -4,6 +4,8 @@
 (function (B) {
   "use strict";
   var CW = 78, CH = 65, AX = 39, V = "?v=8";
+  // 주인공 대기: 자세가 잡힌 3~5번 프레임만 천천히 왕복(발 들기 프레임은 걷는 것처럼 보여서 제외)
+  var IDLE_LOOP = [3, 4, 5, 4];
   var ROWS = { hero: ["idle", "walk", "jab", "kick"], thug: ["idle", "walk", "punch", "hit"], brute: ["idle", "walk", "punch", "hit"], boss: ["idle", "walk", "punch", "hit"] };
   var FXF = { punch: "fx-punch", kick: "fx-kick", heavy: "fx-heavy", finisher: "fx-finisher", ko: "fx-ko", dust: "fx-dust" };
   var IMG = {}, FL = {}, TN = {}, FX = {}, ready = false;
@@ -84,8 +86,8 @@
       if (e.ph === "air") { var rr = clamp(e.af * (e.launched ? 11 : 7), 0, 90); d.rot = -rr; d.dy = 16 * rr / 90; d.dx = -2; }
       else if (e.ph === "getup") { var g = clamp(e.sf / 24, 0, 1), ge = g * g * (3 - 2 * g); d.rot = -90 * (1 - ge); d.dy = 16 * (1 - ge); anim = "idle"; fr = 0; d.sy = 0.96 + 0.04 * ge; }
       else { d.rot = -90; d.dy = 16; }
-    } else if (e.moving) { anim = "walk"; fr = Math.floor(e.walkPh * 5) % 9; }
-    else { anim = "idle"; fr = (Math.floor(e.t / 6) + e.id * 3) % 9; }
+    } else if (e.moving) { anim = "walk"; fr = Math.floor(e.walkPh) % 9; }
+    else { anim = "idle"; fr = hero ? IDLE_LOOP[(Math.floor(e.t / 12) + e.id) % IDLE_LOOP.length] : (Math.floor(e.t / 9) + e.id * 3) % 9; }
     d.row = Math.max(0, rows.indexOf(anim)); d.col = fr;
     d.x = Math.round(e.x + d.dx * face); d.y = Math.round(e.y - e.z + d.dy);
     return d;
