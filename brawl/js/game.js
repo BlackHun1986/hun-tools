@@ -488,9 +488,19 @@
   }
 
   /* ---------- 웨이브 ---------- */
+  /* 똘마니 10종(능력치는 모두 같음): 10개를 섞은 주머니에서 하나씩 꺼내서, 화면에 늘 여러 종류가 섞여 나와요 */
+  function thugLook() {
+    if (!G.thugBag || !G.thugBag.length) {
+      var b = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], i, j, k;
+      for (i = b.length - 1; i > 0; i--) { j = (R() * (i + 1)) | 0; k = b[i]; b[i] = b[j]; b[j] = k; }
+      G.thugBag = b;
+    }
+    var n = G.thugBag.pop(); return n === 1 ? "thug" : "thug" + n;
+  }
   function spawnEnemy(type, side) {
     var e = mkEnt(type, side === "L" ? G.cam - 26 : G.cam + W + 26, rnd(Y0 + 6, Y1 - 6));
     e.side = side === "L" ? -1 : 1; e.face = side === "L" ? 1 : -1;
+    if (type === "thug") e.spr = thugLook();
     G.ents.push(e); finalize(e);
     if (type === "boss") { sfx.play("roar"); G.shake = 6; }
     return e;
