@@ -1,8 +1,8 @@
 /* 골목 난투 서비스 워커: 화면 파일은 네트워크 먼저(안 되면 캐시), 글꼴·아이콘은 캐시 먼저. 인터넷이 없어도 열려요. */
-const CACHE = "brawl-v1";
-const SHELL = ["./", "./index.html", "./styles.css?v=1", "./manifest.json",
-  "./js/audio.js?v=1", "./js/gfx.js?v=1", "./js/moves.js?v=1", "./js/input.js?v=1", "./js/game.js?v=1", "./js/ui.js?v=1", "./js/main.js?v=1",
-  "./icons/icon-192.png", "./icons/icon-512.png", "./icons/icon-maskable-512.png", "./icons/apple-touch-icon.png", "./fonts/Jua.woff"];
+const CACHE = "brawl-v2";
+const SHELL = ["./", "./index.html", "./styles.css?v=2", "./manifest.json",
+  "./js/audio.js?v=2", "./js/gfx.js?v=2", "./js/moves.js?v=2", "./js/input.js?v=2", "./js/game.js?v=2", "./js/ui.js?v=2", "./js/main.js?v=2",
+  "./icons/icon-192.png?v=2", "./icons/icon-512.png?v=2", "./icons/icon-maskable-512.png?v=2", "./icons/apple-touch-icon.png?v=2", "./fonts/Jua.woff"];
 self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE);

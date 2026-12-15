@@ -20,9 +20,9 @@
   {
     "id": "brawl",
     "name": "골목 난투",
-    "description": "한밤의 뒷골목 횡스크롤 격투. 손·발 두 버튼으로 콤보를 이어 붙여 불곰 대장까지 쓰러뜨려요. 폰·태블릿 가로 화면, 키보드 가능",
+    "description": "한밤의 뒷골목 횡스크롤 격투. 손·발 콤보에 뒤로 구르는 회피까지, 불곰 대장을 쓰러뜨려요. 폰·태블릿 가로 화면, 키보드 가능",
     "url": "./brawl/",
-    "icon": "./brawl/icons/icon-192.png",
+    "icon": "./brawl/icons/icon-192.png?v=2",
     "tag": "액션",
     "group": "game"
   },

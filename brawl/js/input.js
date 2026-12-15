@@ -20,12 +20,12 @@
     if (!!o[dir] === down) return;
     o[dir] = down; recompute(dir);
   }
-  function press(b) { push(b); if (handlers.btn) handlers.btn(b); }
+  function press(b) { if (b === "E") { if (handlers.evade) handlers.evade(); return; } push(b); if (handlers.btn) handlers.btn(b); }
   function releaseAll(source) { var o = src[source]; if (!o) return; for (var d in o) if (o[d]) { o[d] = false; recompute(d); } }
 
   /* 키보드 */
   var KEYS = { ArrowLeft: "L", ArrowRight: "R", ArrowUp: "U", ArrowDown: "D", KeyA: "L", KeyD: "R", KeyW: "U", KeyS: "D" };
-  var BTN = { KeyJ: "P", KeyZ: "P", KeyK: "K", KeyX: "K" };
+  var BTN = { KeyJ: "P", KeyZ: "P", KeyK: "K", KeyX: "K", KeyL: "E", KeyC: "E" };
   window.addEventListener("keydown", function (e) {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (handlers.any) handlers.any("key", e);
@@ -62,7 +62,7 @@
     dpad.addEventListener("pointermove", function (e) { if (ptrs[e.pointerId]) { e.preventDefault(); update(e); } });
     function end(e) { if (!ptrs[e.pointerId]) return; delete ptrs[e.pointerId]; applyDpad(); }
     dpad.addEventListener("pointerup", end); dpad.addEventListener("pointercancel", end); dpad.addEventListener("lostpointercapture", end);
-    [["bP", "P"], ["bK", "K"]].forEach(function (p) {
+    [["bP", "P"], ["bK", "K"], ["bE", "E"]].forEach(function (p) {
       var el = root.querySelector("#" + p[0]);
       el.addEventListener("pointerdown", function (e) { e.preventDefault(); if (handlers.any) handlers.any("touch", e); el.classList.add("on"); press(p[1]); try { el.setPointerCapture(e.pointerId); } catch (x) {} });
       var up = function (e) { el.classList.remove("on"); };
@@ -82,13 +82,14 @@
     var ax = pad.axes[0] || 0, ay = pad.axes[1] || 0, b = pad.buttons;
     function bt(i) { return !!(b[i] && b[i].pressed); }
     var cur = { L: ax < -0.5 || bt(14), R: ax > 0.5 || bt(15), U: ay < -0.5 || bt(12), D: ay > 0.5 || bt(13),
-      P: bt(2) || bt(3) || bt(5), K: bt(0) || bt(1) || bt(7), S: bt(9) };
+      P: bt(2) || bt(3) || bt(5), K: bt(0) || bt(7), E: bt(1) || bt(4) || bt(6), S: bt(9) };
     DIRS.forEach(function (d) { setDir("pad", d, cur[d]); });
     if (cur.P && !gpPrev.P) press("P");
     if (cur.K && !gpPrev.K) press("K");
+    if (cur.E && !gpPrev.E) press("E");
     if (cur.S && !gpPrev.S && handlers.pause) handlers.pause();
-    if ((cur.P || cur.K || cur.S) && handlers.any) handlers.any("pad");
-    gpPrev.P = cur.P; gpPrev.K = cur.K; gpPrev.S = cur.S;
+    if ((cur.P || cur.K || cur.E || cur.S) && handlers.any) handlers.any("pad");
+    gpPrev.P = cur.P; gpPrev.K = cur.K; gpPrev.E = cur.E; gpPrev.S = cur.S;
   }
   B.input = {
     held: held, buf: buf, setDir: setDir, press: press, bindTouch: bindTouch, pollPad: pollPad,

@@ -2,7 +2,7 @@
 (function (B) {
   "use strict";
   var gfx = B.gfx, M = B.M, MV = M.moves, sfx = B.sfx, input = B.input;
-  var W = 384, H = 216, GRAV = 0.22, Y0 = 132, Y1 = 204;
+  var W = 384, H = 216, GRAV = 0.22, Y0 = 132, Y1 = 204, EVADE_CD = 180, ROLL_LEN = 26;
   var LIMB = { fh: "hf", bh: "hb", ff: "ff", bf: "fb" };
   var STAGE = {
     W: 1536, locks: [0, 384, 768, 1152],
@@ -23,7 +23,7 @@
     mode: "title", tick: 0, hitstop: 0, shake: 0, shakeDir: 0, flashS: 0, cam: 0, camMin: 0, camMax: 0,
     ents: [], fx: [], ghosts: [], items: [], player: null, wave: 0, wst: "intro", wt: 0, queue: [], spawnT: 0,
     combo: 0, comboT: 0, maxCombo: 0, time: 0, mseq: 0, uid: 0, engaged: [], target: null, targetT: 0, slowT: 0,
-    god: false, manual: false, overT: 0, bossSpawned2: false, endT: 0, textN: 0
+    zoom: 0, god: false, manual: false, overT: 0, bossSpawned2: false, endT: 0, textN: 0
   };
   var canvas, ctx, layers, stageEl, u = 2, R = Math.random;
   function rnd(a, b) { return a + R() * (b - a); }
@@ -34,7 +34,7 @@
     var d = type === "hero" ? { look: "hero", name: "훈", hp: 100, w: 7, size: 1 } : DEFS[type];
     var e = { id: ++G.uid, type: type, def: d, look: gfx.looks[d.look], x: x, y: y, z: 0, vx: 0, vy: 0, vz: 0, face: 1, hp: d.hp, maxhp: d.hp,
       state: "idle", sf: 0, t: 0, move: null, mf: 0, mid: "", hits: {}, flash: 0, invuln: 0, shk: 0, trail: [], moving: false, walkPh: 0,
-      cool: 40, oy: rnd(-8, 8), side: 1, entered: type === "hero", chain: "", lastEnd: -99, q: null, dashReq: null, dashCd: 0,
+      evCd: 0, evReq: null, rd: -1, cool: 40, oy: rnd(-8, 8), side: 1, entered: type === "hero", chain: "", lastEnd: -99, q: null, dashReq: null, dashCd: 0,
       poise: 70, ph: "", af: 0, lieT: 0, jumped: false, juggle: 0, bounced: false, pose: null, bf: null, bl: 0, bt: 0, J: null, dying: false, stun: 0 };
     e.pose = M.poses.idle(0);
     return e;
@@ -43,17 +43,25 @@
   function dust(x, y, n, s) {
     for (var i = 0; i < n; i++) G.fx.push({ k: "dust", x: x + rnd(-6, 6), y: y - rnd(0, 3), vx: rnd(-0.8, 0.8) * (s || 1), vy: rnd(-0.6, -0.1), life: 16 + (R() * 8 | 0), max: 24, r: 1 + (R() * 2 | 0) });
   }
-  function spark(x, y, size, heavy) {
-    var rays = [], n = 6 + size * 2;
-    for (var i = 0; i < n; i++) rays.push([R() * Math.PI * 2, 0.6 + R() * 0.6]);
-    G.fx.push({ k: "spark", x: x, y: y, life: 7 + size * 2, max: 7 + size * 2, size: size, rays: rays });
-    if (size >= 2) for (i = 0; i < size * 3; i++) G.fx.push({ k: "deb", x: x, y: y, vx: rnd(-2.4, 2.4), vy: rnd(-3, 0.5), life: 18 + (R() * 10 | 0), col: R() < 0.5 ? "#ffd84a" : "#ff8a2b" });
-    if (heavy) G.fx.push({ k: "ring", x: x, y: y, r: 3, life: 10, max: 10, dr: 3.2 });
+  function spark(x, y, size, heavy, dir) {
+    var rays = [], n = 9 + size * 3, i;
+    for (i = 0; i < n; i++) rays.push([R() * Math.PI * 2, 0.55 + R() * 0.75]);
+    var life = 10 + size * 3;
+    G.fx.push({ k: "spark", x: x, y: y, life: life, max: life, size: size, rays: rays, heavy: heavy });
+    var cols = ["#ffd84a", "#ff8a2b", "#ffffff", "#ff4f6a"];
+    var nd = size >= 2 ? size * 7 + (heavy ? 12 : 0) : 5;
+    for (i = 0; i < nd; i++) G.fx.push({ k: "deb", x: x, y: y, vx: rnd(-3.8, 3.8) * (1 + size * 0.18) + (dir || 0) * size * 0.8, vy: rnd(-5, 0.6), life: 20 + (R() * 14 | 0), col: cols[(R() * 4) | 0], sz: R() < 0.35 ? 3 : 2 });
+    if (size >= 2) G.fx.push({ k: "streak", x: x, y: y, dir: dir || 1, life: 9, max: 9, len: size * 18 });
+    if (heavy) {
+      G.fx.push({ k: "ring", x: x, y: y, r: 4, life: 14, max: 14, dr: 5.2 });
+      G.fx.push({ k: "ring", x: x, y: y, r: 1, life: 18, max: 18, dr: 3.4 });
+      G.fx.push({ k: "lines", x: x, y: y, life: 9, max: 9 });
+    }
   }
-  function popText(wx, wy, txt, big) {
+  function popText(wx, wy, txt, lvl) {
     if (!stageEl) return;
     var el = document.createElement("div");
-    el.className = "ptxt" + (big ? " big" : "");
+    el.className = "ptxt" + (lvl === 2 ? " big" : lvl === 1 ? " mid" : "");
     el.textContent = txt;
     el.style.left = ((wx - G.cam) * u) + "px"; el.style.top = (wy * u) + "px";
     el.style.setProperty("--rot", (rnd(-14, 14) | 0) + "deg");
@@ -106,6 +114,7 @@
     switch (e.state) {
       case "attack": p = M.sample(e.move.keys, Math.min(e.mf, e.move.len)); break;
       case "dash": p = M.poses.dash; break;
+      case "roll": { p = M.P({ hy: 9.5, tor: 36, nk: 14, ff: [3, 10], bf: [-2, 9], fh: [5, 13], bh: [1, 11], dy: 7 }); p.rot = -360 * M.ease(Math.min(1, e.sf / (ROLL_LEN * 0.92)), "io"); break; }
       case "hurt": p = e.sf < 4 ? M.poses.hurt2 : M.poses.hurt; break;
       case "down":
         if (e.ph === "air") { p = M.P({}); var a = M.poses.air; for (var k in a) p[k] = a[k]; p.rot = -clamp(e.af * (e.launched ? 11 : 6), 0, e.launched ? 165 : 90); p.dy = 0; }
@@ -121,8 +130,8 @@
     e.pose = computePose(e);
     e.J = gfx.solve(e.look, e.pose, e.x, e.y, e.z, e.face);
     var mv = e.move, sm = mv && e.state === "attack" && mv.smear;
-    if (sm && e.mf >= sm.f0 && e.mf <= sm.f1) { var tip = e.J[LIMB[sm.limb]]; e.trail.push([tip[0], tip[1]]); if (e.trail.length > 6) e.trail.shift(); }
-    else if (e.trail.length) e.trail.shift();
+    if (sm && e.mf >= sm.f0 && e.mf <= sm.f1) { var tip = e.J[LIMB[sm.limb]]; e.trail.push([tip[0], tip[1]]); if (e.trail.length > 12) e.trail.shift(); }
+    else if (e.trail.length && (e.t & 1)) e.trail.shift();
   }
 
   /* ---------- 타격 ---------- */
@@ -167,16 +176,18 @@
     if (isP && G.god && t.hp <= 0) t.hp = 1;
     t.flash = 5; t.shk = h.hs;
     G.hitstop = Math.max(G.hitstop, h.hs + (killed ? 5 : 0));
-    G.shake = Math.max(G.shake, h.sh + (killed ? 3 : 0)); G.shakeDir = dir;
+    G.shake = Math.min(18, Math.max(G.shake, (h.sh + (killed ? 4 : 0)) * 1.7 + h.sp * 1.3)); G.shakeDir = dir;
     // 불꽃 위치
     var chest = [t.x - dir * 3, t.y - t.z - 20 * t.look.S];
     var tip = h.limb && a.J ? a.J[LIMB[h.limb]] : null, sx = chest[0], sy = chest[1];
     if (tip && !h.aoe && Math.abs(tip[0] - t.x) < 26) { sx = (tip[0] * 2 + chest[0]) / 3; sy = (tip[1] * 2 + chest[1]) / 3 + 2; }
     var size = Math.max(h.sp, killed ? 3 : 0);
-    spark(sx, sy, size, size >= 3);
+    spark(sx, sy, size, size >= 3 || killed, dir);
+    if (size >= 2) G.fx.push({ k: "shock", x: t.x, y: t.y, r: 4, dr: size >= 3 ? 5.4 : 3.6, life: size >= 3 ? 20 : 12, max: size >= 3 ? 20 : 12 });
+    if (size >= 3) { G.zoom = killed ? 0.08 : 0.045; dust(t.x, t.y, 8, 2); }
     sfx.play(size >= 3 ? "hitH" : size === 2 ? "hitM" : "hitL");
-    if (size >= 3) { G.flashS = 2; }
-    popText(sx, sy - 10, size >= 3 ? ["쾅!!", "콰직!", "퍼억!"][(R() * 3) | 0] : size === 2 ? ["빡!", "퍽!", "쿵!"][(R() * 3) | 0] : ["탁", "딱", "턱"][(R() * 3) | 0], size >= 3);
+    if (size >= 3) { G.flashS = killed ? 8 : 4; }
+    popText(sx, sy - 10, size >= 3 ? ["쾅!!", "콰직!!", "퍼억!!", "빠각!!"][(R() * 4) | 0] : size === 2 ? ["빡!", "퍽!", "쿵!"][(R() * 3) | 0] : ["탁", "딱", "턱"][(R() * 3) | 0], size >= 3 ? 2 : size === 2 ? 1 : 0);
     if (a === G.player) { G.combo++; G.comboT = 100; if (G.combo > G.maxCombo) G.maxCombo = G.combo; G.target = t; G.targetT = 200; }
     if (isP) { G.combo = 0; sfx.play("hurt"); a.hitPlayer = (a.hitPlayer || 0) + 1; }
     // 반응
@@ -222,6 +233,7 @@
           if (e.hp <= 0) e.dying = true;
         }
       }
+      if ((e.launched || Math.abs(e.vx) > 3) && (e.af & 1) === 0 && e.J) G.ghosts.push({ J: e.J, look: e.look, face: e.face, life: 8, max: 8 });
       e.x += e.vx; e.vx *= 0.985;
     } else if (e.ph === "lie") {
       e.vx *= 0.8; e.x += e.vx;
@@ -270,6 +282,12 @@
     if (d === "L") p.face = -1; if (d === "R") p.face = 1;
     startBlend(p, 2); sfx.play("dash"); dust(p.x, p.y, 4, 1.4);
   }
+  function startRoll(p) {
+    p.evReq = null; p.evCd = EVADE_CD; p.state = "roll"; p.sf = 0; p.move = null; p.chain = ""; p.q = null; p.dashReq = null;
+    p.rd = -p.face; p.invuln = Math.max(p.invuln, 22); p.vy = 0; p.jumped = false;
+    startBlend(p, 2); sfx.play("dash"); dust(p.x, p.y, 7, 1.8);
+    G.fx.push({ k: "ring", x: p.x, y: p.y - 4, r: 2, life: 8, max: 8, dr: 3 });
+  }
   function updPlayer(p) {
     var inp = input.held, i;
     p.t++; p.sf++;
@@ -277,6 +295,8 @@
     if (p.flash > 0) p.flash--;
     if (p.shk > 0) p.shk--;
     if (p.dashCd > 0) p.dashCd--;
+    if (p.evCd > 0) p.evCd--;
+    if (p.evReq && G.tick - p.evReq.t > 12) p.evReq = null;
     if (p.q && G.tick - p.q.t > 22) p.q = null;
     if (p.dashReq && G.tick - p.dashReq.t > 10) p.dashReq = null;
     p.moving = false;
@@ -287,7 +307,8 @@
         if (mx) p.face = mx;
         p.moving = !!(mx || my);
         if (p.moving) p.walkPh += 0.2;
-        if (p.dashReq && p.dashCd <= 0) startDash(p);
+        if (p.evReq && p.evCd <= 0) startRoll(p);
+        else if (p.dashReq && p.dashCd <= 0) startDash(p);
         else if (p.q) startAttack(p);
         break;
       }
@@ -295,6 +316,7 @@
         runMove(p);
         if (p.state !== "attack") break;
         var mv = p.move, cx = mv.cancel >= 0 ? mv.cancel : mv.len - 10;
+        if (p.evReq && p.evCd <= 0 && !mv.air && p.mf >= Math.min(cx, mv.len * 0.6)) { startRoll(p); break; }
         if (p.dashReq && p.dashCd <= 0 && !mv.air && p.mf >= Math.min(cx, mv.len * 0.6)) { startDash(p); break; }
         if (p.q && mv.cancel >= 0 && p.mf >= mv.cancel && !mv.air) startAttack(p);
         break;
@@ -305,8 +327,19 @@
         p.vy = p.dd === "U" ? -sp * k : p.dd === "D" ? sp * k : 0;
         if (p.sf % 3 === 0) G.ghosts.push({ J: p.J, look: p.look, face: p.face, life: 9, max: 9 });
         if (p.sf === 2 || p.sf === 8) dust(p.x, p.y, 1, 0.5);
+        if (p.evReq && p.evCd <= 0 && p.sf >= 4) { startRoll(p); break; }
         if (p.q && p.sf >= 2) { startAttack(p); break; }
         if (p.sf >= 17) { p.state = "idle"; p.sf = 0; p.lastEnd = G.tick; startBlend(p, 3); }
+        break;
+      }
+      case "roll": {
+        var rk = p.sf / ROLL_LEN, rs = 4.9 * Math.pow(Math.max(0, 1 - rk), 0.85);
+        p.vx = p.rd * rs; p.vy = 0;
+        p.z = Math.sin(Math.PI * Math.min(1, rk * 1.15)) * 6;
+        if (p.sf % 3 === 0) G.ghosts.push({ J: p.J, look: p.look, face: p.face, life: 10, max: 10 });
+        if (p.sf === 4 || p.sf === 12) dust(p.x, p.y, 1, 0.6);
+        if (p.sf >= ROLL_LEN - 8 && p.q) { p.z = 0; startAttack(p); break; }
+        if (p.sf >= ROLL_LEN) { p.state = "idle"; p.sf = 0; p.z = 0; p.lastEnd = G.tick; startBlend(p, 3); dust(p.x, p.y, 4, 1.2); }
         break;
       }
       case "hurt":
@@ -464,6 +497,19 @@
     }
   }
 
+  function updFx() {
+    var i;
+    for (i = G.fx.length - 1; i >= 0; i--) {
+      var f = G.fx[i]; f.life--;
+      if (f.k === "dust") { f.x += f.vx; f.y += f.vy; f.vx *= 0.95; }
+      else if (f.k === "deb") { f.x += f.vx; f.y += f.vy; f.vy += 0.25; }
+      else if (f.k === "ring") f.r += f.dr;
+      else if (f.k === "shock") f.r += f.dr || 4.2;
+      else if (f.k === "heal") f.y -= 0.5;
+      if (f.life <= 0) G.fx.splice(i, 1);
+    }
+    for (i = G.ghosts.length - 1; i >= 0; i--) { G.ghosts[i].life--; if (G.ghosts[i].life <= 0) G.ghosts.splice(i, 1); }
+  }
   /* ---------- 한 프레임 ---------- */
   function step() {
     G.tick++;
@@ -493,21 +539,12 @@
         G.fx.push({ k: "heal", x: p.x, y: p.y - 30, life: 30, max: 30 });
       }
     }
-    // 이펙트
-    for (i = G.fx.length - 1; i >= 0; i--) {
-      var f = G.fx[i]; f.life--;
-      if (f.k === "dust") { f.x += f.vx; f.y += f.vy; f.vx *= 0.95; }
-      else if (f.k === "deb") { f.x += f.vx; f.y += f.vy; f.vy += 0.25; }
-      else if (f.k === "ring") f.r += f.dr;
-      else if (f.k === "shock") f.r += 4.2;
-      else if (f.k === "heal") f.y -= 0.5;
-      if (f.life <= 0) G.fx.splice(i, 1);
-    }
-    for (i = G.ghosts.length - 1; i >= 0; i--) { G.ghosts[i].life--; if (G.ghosts[i].life <= 0) G.ghosts.splice(i, 1); }
+    updFx();
     if (G.comboT > 0) { G.comboT--; if (G.comboT === 0) G.combo = 0; }
     if (G.targetT > 0) G.targetT--;
     if (G.shake > 0) G.shake *= 0.86; if (G.shake < 0.3) G.shake = 0;
     if (G.flashS > 0) G.flashS--;
+    if (G.zoom > 0.002) G.zoom *= 0.74; else G.zoom = 0;
     updWave();
     updCamera();
     // 승리 / 패배
@@ -517,10 +554,22 @@
   }
   var titleHero, titleFoe;
   function titleStep() {
-    titleHero.t++; titleFoe.t++;
-    titleHero.pose = M.poses.idle(titleHero.t); titleFoe.pose = M.poses.idle(titleFoe.t + 20);
-    titleHero.J = gfx.solve(titleHero.look, titleHero.pose, 96, 176, 0, 1);
-    titleFoe.J = gfx.solve(titleFoe.look, titleFoe.pose, 292, 168, 0, -1);
+    var h = titleHero, f = titleFoe, ph = G.tick % 150;
+    h.t++; f.t++;
+    h.pose = ph >= 20 && ph < 62 ? M.sample(MV.PPP.keys, ph - 20) : M.poses.idle(h.t);
+    if (ph >= 36 && ph < 80) {
+      var k = (ph - 36) / 44; f.x = 128 + 10 * M.ease(Math.min(1, k * 3), "out") - 10 * M.ease(Math.max(0, (k - 0.6) / 0.4), "io");
+      f.pose = ph < 52 ? M.poses.hurt2 : M.poses.hurt;
+    } else { f.x = 128; f.pose = M.poses.idle(f.t + 20); }
+    if (ph === 33) {
+      spark(110, 152, 3, true, 1); G.shake = 9; G.flashS = 3; G.fx.push({ k: "shock", x: 128, y: 188, r: 4, dr: 5, life: 18, max: 18 });
+    }
+    f.flash = ph >= 33 && ph < 37 ? 1 : 0;
+    h.J = gfx.solve(h.look, h.pose, h.x, h.y, 0, 1);
+    f.J = gfx.solve(f.look, f.pose, f.x, f.y, 0, -1);
+    updFx();
+    if (G.shake > 0) G.shake *= 0.86; if (G.shake < 0.3) G.shake = 0;
+    if (G.flashS > 0) G.flashS--;
   }
   function endGame(win) {
     G.mode = win ? "clear" : "over";
@@ -543,7 +592,7 @@
     finalize(G.player);
   }
   B.G = G; B.STAGE = STAGE;
-  B.core = { step: step, newGame: newGame, mkEnt: mkEnt, finalize: finalize, spawnEnemy: spawnEnemy, setup: function (o) { canvas = o.canvas; ctx = o.ctx; layers = o.layers; stageEl = o.stage; titleHero = mkEnt("hero", 96, 176); titleFoe = mkEnt("thug", 292, 168); titleStep(); }, setU: function (v) { u = v; },
-    startAttack: startAttack, startDash: startDash, endGame: endGame, DEFS: DEFS, LIMB: LIMB, rnd: rnd, clamp: clamp, getTitle: function () { return [titleHero, titleFoe]; } };
+  B.core = { step: step, newGame: newGame, mkEnt: mkEnt, finalize: finalize, spawnEnemy: spawnEnemy, setup: function (o) { canvas = o.canvas; ctx = o.ctx; layers = o.layers; stageEl = o.stage; titleHero = mkEnt("hero", 60, 190); titleFoe = mkEnt("thug", 128, 188); titleHero.look = Object.assign({}, titleHero.look, { S: 1.7 }); titleFoe.look = Object.assign({}, titleFoe.look, { S: 1.7 }); titleHero.face = 1; titleFoe.face = -1; titleStep(); }, setU: function (v) { u = v; },
+    startAttack: startAttack, startDash: startDash, EVADE_CD: EVADE_CD,  endGame: endGame, DEFS: DEFS, LIMB: LIMB, rnd: rnd, clamp: clamp, getTitle: function () { return [titleHero, titleFoe]; } };
   var ui = B.ui = B.ui || {};
 })(window.B = window.B || {});

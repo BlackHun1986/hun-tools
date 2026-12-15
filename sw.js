@@ -1,6 +1,6 @@
 /* Hun's Games & Tools 런처 서비스 워커: 화면 파일은 네트워크 먼저, 아이콘은 캐시 먼저.
  * 런처 파일만 다뤄요. projmap 같은 앱은 자기 서비스 워커가 맡아요. */
-const CACHE = "hun-tools-v6";
+const CACHE = "hun-tools-v7";
 const SHELL = ["./", "./index.html", "./styles.css?v=2", "./apps.json", "./manifest.json",
   "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png", "./icons/holdem-192.png", "./fonts/bricolage-700.woff2"];
 const BASE = new URL("./", self.location.href).pathname;

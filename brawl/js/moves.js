@@ -170,9 +170,10 @@
     { keys: ["손", "손", "발"], name: "어퍼컷", desc: "상대를 공중으로 띄워요" },
     { keys: ["발", "발", "손"], name: "내려찍기", desc: "땅에 꽂는 가장 묵직한 한 방" },
     { keys: ["손", "발", "손"], name: "회전 연타", desc: "앞뒤로 때리고 마무리 강타" },
-    { keys: ["→", "→"], name: "대시", desc: "휙 피해요. 달리는 동안은 안 맞아요 (↑ ↓ ←도 가능)" },
+    { keys: ["→", "→"], name: "대시", desc: "휙 앞으로 달려요. 달리는 동안은 안 맞아요 (↑ ↓ ←도 가능)" },
     { keys: ["→", "→", "손"], name: "돌진 펀치", desc: "대시하면서 강하게 박아요" },
-    { keys: ["↓", "↑", "발"], name: "점프킥", desc: "뛰어올라 날아차기. 공중 공격을 피해요" }
+    { keys: ["↓", "↑", "발"], name: "점프킥", desc: "뛰어올라 날아차기. 공중 공격을 피해요" },
+    { keys: ["회피"], name: "뒤로 구르기", desc: "바라보는 반대쪽으로 굴러요. 구르는 동안 안 맞아요 (다시 쓰려면 3초)" }
   ];
   B.M = { STAND: STAND, P: P, K: K, mix: mix, ease: ease, sample: sample, poses: poses, getup: getup, moves: M, RECIPES: RECIPES };
 })(window.B = window.B || {});

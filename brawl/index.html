@@ -3,94 +3,124 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#14101c">
+<meta name="theme-color" content="#0d0a15">
 <meta name="mobile-web-app-capable" content="yes">
 <title>골목 난투</title>
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="icons/icon-192.png">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="stylesheet" href="styles.css?v=1">
+<link rel="icon" href="icons/icon-192.png?v=2">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=2">
+<link rel="stylesheet" href="styles.css?v=2">
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="3.2"/></symbol>
+    <symbol id="i-restart" viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 0 2.6-5.7M4.5 4v4.6h4.6"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3.5 11.5 12 4l8.5 7.5M6 10v9.5h12V10"/></symbol>
+    <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9.5h3.8L13 5v14l-5.2-4.5H4zM16.4 9a4.2 4.2 0 0 1 0 6M19.2 6.4a8 8 0 0 1 0 11.2"/></symbol>
+    <symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9.5h3.8L13 5v14l-5.2-4.5H4zM17 9.5l5 5M22 9.5l-5 5"/></symbol>
+    <symbol id="i-full" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="M5.5 15.5 12 9l6.5 6.5" stroke-width="3"/></symbol>
+    <symbol id="i-fist" viewBox="0 0 24 24"><path d="M6 10.5A2.5 2.5 0 0 1 8.5 8h8A3.5 3.5 0 0 1 20 11.5V14a6.5 6.5 0 0 1-6.5 6.5h-1A6.5 6.5 0 0 1 6 14z"/><path d="M10.2 8v4M14 8v4M17.6 9.6V12"/></symbol>
+    <symbol id="i-kick" viewBox="0 0 24 24"><path d="M7 3.5h6.2v8.2l6.6 3.2a2 2 0 0 1 1.1 1.8V20H5.5z"/><path d="M5.5 16.5h15.4M9 3.5v6"/></symbol>
+    <symbol id="i-roll" viewBox="0 0 24 24"><path d="M19.5 12.5a7.5 7.5 0 1 1-2.4-5.5"/><path d="M19.6 3.8V8.6h-4.8"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="M6 3.5 15 12l-9 8.5" stroke-width="3.4"/></symbol>
+  </defs>
+</svg>
+
 <div id="stage">
   <canvas id="cv" width="384" height="216"></canvas>
   <div id="hud" class="layer">
-    <div id="pbox"><canvas id="face" width="20" height="20"></canvas><div class="hb"><div class="nm">훈</div><div class="bar"><i id="hpPg" class="gh"></i><i id="hpP" class="fg"></i></div></div></div>
-    <div id="ebox"><div id="ename" class="nm"></div><div class="bar"><i id="hpEg" class="gh"></i><i id="hpE" class="fg"></i></div></div>
-    <div id="combo"></div>
-    <div id="go">GO<span>➜</span></div>
-    <div id="banner"></div>
+    <div id="pbox" class="plate">
+      <div class="facebox"><canvas id="face" width="20" height="20"></canvas></div>
+      <div class="hb"><div class="nm">훈</div><div class="bar"><i id="hpPg" class="gh"></i><i id="hpP" class="fg"></i><b class="ticks"></b></div>
+        <div id="evhud" class="evhud"><i class="fill"></i><span>회피 <kbd>L</kbd></span></div>
+      </div>
+    </div>
+    <div id="ebox" class="plate">
+      <div class="hb"><div id="ename" class="nm"></div><div class="bar"><i id="hpEg" class="gh"></i><i id="hpE" class="fg"></i><b class="ticks"></b></div></div>
+    </div>
+    <div id="combo"><b></b><span>연타</span><em></em></div>
+    <div id="go"><span>GO</span><svg viewBox="0 0 66 24" aria-hidden="true"><use href="#i-chev" x="0" width="24" height="24"/><use href="#i-chev" x="20" width="24" height="24"/><use href="#i-chev" x="40" width="24" height="24"/></svg></div>
+    <div id="banner"><span></span></div>
     <div id="fxtext"></div>
   </div>
 
-  <section id="title" class="screen">
-    <div class="tcol">
-      <div class="logo"><small>Hun's Games</small><h1>골목 난투</h1><p>한밤의 뒷골목, 횡스크롤 격투</p></div>
-      <button id="btnStart" class="big">▶ 시작하기</button>
-      <ul class="guide">
-        <li><b>이동</b> 방향키 ←↑↓→ 또는 WASD · 화면 십자 버튼</li>
-        <li><b class="cp">손</b> J 키 <b class="cf">발</b> K 키 · 연달아 누르면 콤보</li>
-        <li><b>대시</b> 같은 방향을 빠르게 두 번</li>
-        <li><b>일시정지</b> Esc 또는 ⏸ (기술표도 볼 수 있어요)</li>
-      </ul>
-      <button class="muteBtn small"></button>
+  <section id="title" class="screen title">
+    <div class="tleft">
+      <h1 class="logo"><span>골목</span> <span>난투</span></h1>
+      <p class="tag">한밤의 뒷골목, 횡스크롤 격투</p>
+      <div class="cta">
+        <button id="btnStart" class="btn primary"><svg class="i"><use href="#i-play"/></svg>시작하기</button>
+        <button class="btn ghost muteBtn" aria-label="소리"></button>
+      </div>
     </div>
-    <div class="rcol">
-      <h2>기술표 <small>순서대로 눌러요</small></h2>
-      <div class="recipes"></div>
-    </div>
-  </section>
-
-  <section id="pause" class="screen">
-    <div class="tcol">
-      <div class="logo"><h1 class="sm">일시정지</h1></div>
-      <button id="btnResume" class="big">▶ 계속하기</button>
-      <button id="btnRestart" class="small">↺ 처음부터 다시</button>
-      <button id="btnTitle" class="small">⌂ 제목 화면</button>
-      <button class="muteBtn small"></button>
-      <button id="btnFs" class="small">⛶ 전체화면</button>
-    </div>
-    <div class="rcol">
-      <h2>기술표 <small>순서대로 눌러요</small></h2>
-      <div class="recipes"></div>
+    <div class="tright">
+      <div class="sheet">
+        <header><h2>기술표</h2><p>순서대로 눌러요</p></header>
+        <div class="recipes"></div>
+        <footer class="keys">
+          <span><b>이동</b> ←↑↓→ · WASD</span><span><i class="k p">손</i> J</span><span><i class="k f">발</i> K</span><span><i class="k e">회피</i> L</span><span><b>멈춤</b> Esc</span>
+        </footer>
+      </div>
     </div>
   </section>
 
-  <section id="over" class="screen center">
-    <h1 class="bad">쓰러졌어요…</h1>
+  <section id="pause" class="screen title">
+    <div class="tleft">
+      <h1 class="logo small">일시정지</h1>
+      <div class="stack">
+        <button id="btnResume" class="btn primary"><svg class="i"><use href="#i-play"/></svg>계속하기</button>
+        <button id="btnRestart" class="btn ghost"><svg class="i"><use href="#i-restart"/></svg>처음부터 다시</button>
+        <button id="btnTitle" class="btn ghost"><svg class="i"><use href="#i-home"/></svg>제목 화면</button>
+        <div class="duo"><button class="btn ghost muteBtn" aria-label="소리"></button><button id="btnFs" class="btn ghost"><svg class="i"><use href="#i-full"/></svg>전체화면</button></div>
+      </div>
+    </div>
+    <div class="tright">
+      <div class="sheet">
+        <header><h2>기술표</h2><p>순서대로 눌러요</p></header>
+        <div class="recipes"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="over" class="screen end bad">
+    <div class="band"><h1>쓰러졌어요</h1><p>숨 고르고 다시 도전해요</p></div>
     <div id="overStats" class="stats"></div>
-    <div class="row"><button id="btnRetry" class="big">↺ 다시 도전</button><button id="btnTitle2" class="small">⌂ 제목 화면</button></div>
+    <div class="row"><button id="btnRetry" class="btn primary"><svg class="i"><use href="#i-restart"/></svg>다시 도전</button><button id="btnTitle2" class="btn ghost"><svg class="i"><use href="#i-home"/></svg>제목 화면</button></div>
   </section>
 
-  <section id="clear" class="screen center">
-    <h1 class="good">스테이지 클리어!</h1>
-    <p class="sub">불곰 대장을 쓰러뜨렸어요</p>
+  <section id="clear" class="screen end good">
+    <div class="band"><h1>스테이지 클리어!</h1><p>불곰 대장을 쓰러뜨렸어요</p></div>
     <div id="clearStats" class="stats"></div>
-    <div class="row"><button id="btnRetry2" class="big">↺ 다시 하기</button><button id="btnTitle3" class="small">⌂ 제목 화면</button></div>
+    <div class="row"><button id="btnRetry2" class="btn primary"><svg class="i"><use href="#i-restart"/></svg>다시 하기</button><button id="btnTitle3" class="btn ghost"><svg class="i"><use href="#i-home"/></svg>제목 화면</button></div>
   </section>
 </div>
 
-<button id="pauseBtn" aria-label="일시정지">⏸</button>
+<button id="pauseBtn" aria-label="일시정지"><svg class="i"><use href="#i-pause"/></svg></button>
 
 <div id="touch">
   <div id="dpad">
-    <button data-d="U" tabindex="-1" aria-label="위">▲</button>
-    <button data-d="L" tabindex="-1" aria-label="왼쪽">◀</button>
-    <button data-d="R" tabindex="-1" aria-label="오른쪽">▶</button>
-    <button data-d="D" tabindex="-1" aria-label="아래">▼</button>
+    <svg class="plus" viewBox="0 0 100 100" aria-hidden="true"><path d="M36 8h28v28h28v28H64v28H36V64H8V36h28z" /></svg>
+    <button data-d="U" tabindex="-1" aria-label="위"><svg class="i"><use href="#i-up"/></svg></button>
+    <button data-d="L" tabindex="-1" aria-label="왼쪽"><svg class="i"><use href="#i-up"/></svg></button>
+    <button data-d="R" tabindex="-1" aria-label="오른쪽"><svg class="i"><use href="#i-up"/></svg></button>
+    <button data-d="D" tabindex="-1" aria-label="아래"><svg class="i"><use href="#i-up"/></svg></button>
   </div>
-  <button id="bK" class="act f" tabindex="-1">발</button>
-  <button id="bP" class="act p" tabindex="-1">손</button>
+  <button id="bE" class="act e" tabindex="-1" aria-label="회피"><svg class="i"><use href="#i-roll"/></svg><b>회피</b><i class="cd"></i><u class="sec"></u></button>
+  <button id="bK" class="act f" tabindex="-1" aria-label="발"><svg class="i"><use href="#i-kick"/></svg><b>발</b></button>
+  <button id="bP" class="act p" tabindex="-1" aria-label="손"><svg class="i"><use href="#i-fist"/></svg><b>손</b></button>
 </div>
 
-<div id="rotate"><div><span class="ic">⟳</span><p>가로로 돌려 주세요</p><small>가로 화면에서 더 잘 보여요</small></div></div>
+<div id="rotate"><div><svg class="i big"><use href="#i-roll"/></svg><p>가로로 돌려 주세요</p><small>가로 화면에서 더 잘 보여요</small></div></div>
 
-<script src="js/audio.js?v=1"></script>
-<script src="js/gfx.js?v=1"></script>
-<script src="js/moves.js?v=1"></script>
-<script src="js/input.js?v=1"></script>
-<script src="js/game.js?v=1"></script>
-<script src="js/ui.js?v=1"></script>
-<script src="js/main.js?v=1"></script>
+<script src="js/audio.js?v=2"></script>
+<script src="js/gfx.js?v=2"></script>
+<script src="js/moves.js?v=2"></script>
+<script src="js/input.js?v=2"></script>
+<script src="js/game.js?v=2"></script>
+<script src="js/ui.js?v=2"></script>
+<script src="js/main.js?v=2"></script>
 </body>
 </html>

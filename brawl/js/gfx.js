@@ -26,6 +26,12 @@
     ctx.fillStyle = c; ry = Math.max(1, ry);
     for (var dy = -Math.round(ry); dy <= Math.round(ry); dy++) { var hw = Math.round(rx * Math.sqrt(Math.max(0, 1 - (dy * dy) / (ry * ry)))); ctx.fillRect(Math.round(cx) - hw, Math.round(cy) + dy, hw * 2 + 1, 1); }
   }
+  var liteCache = {};
+  function lite(c, p) {
+    var k = c + p; if (liteCache[k]) return liteCache[k];
+    var n = [1, 3, 5].map(function (i) { return parseInt(c.substr(i, 2), 16); });
+    return (liteCache[k] = "#" + n.map(function (v) { return ("0" + Math.min(255, Math.round(v + (255 - v) * p)).toString(16)).slice(-2); }).join(""));
+  }
   function rng(seed) { var s = seed >>> 0; return function () { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
   function mk(w, h) { var c = document.createElement("canvas"); c.width = w; c.height = h; return c; }
 
@@ -94,6 +100,8 @@
       rect(h[0] - (fs >> 1) - 1, h[1] - (fs >> 1) - 1, fs + 2, fs + 2, OUT);
       rect(h[0] - (fs >> 1), h[1] - (fs >> 1), fs, fs, C(look.fist));
     }
+    // 달빛(오른쪽 위)에서 오는 밝은 선: 입체감
+    function hl(a, b, col, p) { if (!fl) line([a[0] + 1, a[1] - 1], [b[0] + 1, b[1] - 1], 1, lite(col, p || 0.32)); }
     // 뒤쪽 다리, 뒤쪽 팔
     leg(J.hip, J.kb, J.fb); legFill(J.hip, J.kb, J.fb, true);
     arm(J.sh, J.eb, J.hb); armFill(J.sh, J.eb, J.hb, true);
@@ -106,6 +114,8 @@
     line([J.hip[0] - 1, J.hip[1] + 1], [J.hip[0] + 1, J.hip[1] + 1], Math.round(wt * 0.9), C(look.belt));
     // 앞쪽 다리
     leg(J.hip, J.kf, J.ff); legFill(J.hip, J.kf, J.ff, false);
+    hl(J.hip, J.kf, look.pants); hl(J.kf, J.ff, look.pants);
+    hl([J.hip[0], J.hip[1] + 1], [J.sh[0], J.sh[1]], look.shirt, 0.3);
     // 머리
     var hx = J.head[0], hy = J.head[1], r = Math.round(look.hr * S);
     var st = look.hairStyle;
@@ -161,6 +171,7 @@
     }
     // 앞쪽 팔
     arm(J.sh, J.ef, J.hf); armFill(J.sh, J.ef, J.hf, false);
+    hl(J.sh, J.ef, look.sleeve ? look.shirt : look.skin, 0.38); hl(J.ef, J.hf, look.skin, 0.4);
     if (look.weapon === "pipe") {
       var dx = J.hf[0] - J.sh[0], dy = J.hf[1] - J.sh[1], d = Math.hypot(dx, dy) || 1;
       var ux = dx / d, uy = dy / d;
@@ -185,6 +196,7 @@
     var pb = [parseInt(b.substr(1, 2), 16), parseInt(b.substr(3, 2), 16), parseInt(b.substr(5, 2), 16)];
     return "rgb(" + Math.round(pa[0] + (pb[0] - pa[0]) * t) + "," + Math.round(pa[1] + (pb[1] - pa[1]) * t) + "," + Math.round(pa[2] + (pb[2] - pa[2]) * t) + ")";
   }
+  var signs = [], fogC = null, rain = null;
   function makeBackground(stageW) {
     var layers = [];
     var prev = ctx;
@@ -249,6 +261,14 @@
         for (q = 0; q < 26; q++) { var nx = gx + (r() < 0.5 ? 2 : 1), ny = gy + Math.floor(r() * 7) - 3; line([gx, gy], [nx, Math.max(80, Math.min(112, ny))], 2, gc); gx = nx; gy = Math.max(80, Math.min(112, ny)); }
       }
     }
+    signs = []; var ncol = ["#ff3d8b", "#3fe0ff", "#ffc23a", "#5cf2bd"];
+    for (bx = 118, q = 0; bx < gw - 40; bx += 176 + Math.floor(r() * 60), q++) {
+      var sc = ncol[q % 4], sw = 9, sh = 30 + Math.floor(r() * 8), sy = 76;
+      rect(bx - 1, sy - 1, sw + 2, sh + 2, OUT); rect(bx, sy, sw, sh, "#1a1424"); rect(bx + 3, sy - 6, 1, 6, "#4a4a62");
+      var blocks = [];
+      for (var bi = 0; bi < 4; bi++) { var by = sy + 3 + bi * 7; blocks.push([bx + 2, by, 5 + Math.floor(r() * 3), 4]); rect(bx + 2, by, blocks[bi][2], 4, lite(sc, 0.0)); }
+      signs.push({ x: bx, y: sy, w: sw, h: sh, col: sc, blocks: blocks });
+    }
     for (bx = 60; bx < gw; bx += 170 + Math.floor(r() * 80)) { rect(bx, 72, 3, 46, "#5a5a6e"); rect(bx, 72, 1, 46, "#7c7c92"); rect(bx - 1, 100, 5, 2, "#3e3e50"); }
     // 바닥
     rect(0, 120, gw, H - 120, "#2b2c3d");
@@ -268,7 +288,8 @@
     }
     // 가로등
     for (bx = 150; bx < gw - 50; bx += 340) {
-      ctx.globalAlpha = 0.045; for (q = 0; q < 8; q++) ell(bx + 14, 130, 46 - q * 5, 12 - q * 1.2, "#ffd88a"); ctx.globalAlpha = 1;
+      ctx.globalAlpha = 0.035; for (q = 0; q < 3; q++) for (yy = 62; yy < 128; yy++) { var cw = 3 + (yy - 62) * (0.34 + q * 0.13); rect(bx + 17 - cw, yy, Math.round(cw * 2), 1, "#ffd88a"); }
+      ctx.globalAlpha = 0.05; for (q = 0; q < 8; q++) ell(bx + 14, 130, 46 - q * 5, 12 - q * 1.2, "#ffd88a"); ctx.globalAlpha = 1;
       rect(bx, 58, 4, 64, OUT); rect(bx + 1, 58, 2, 64, "#3b3b50"); rect(bx, 118, 8, 6, "#2a2a3a");
       rect(bx - 2, 54, 22, 5, OUT); rect(bx - 1, 55, 20, 3, "#4a4a62"); rect(bx + 12, 59, 8, 3, "#fff1b8");
       ctx.globalAlpha = 0.18; disc(bx + 16, 66, 9, "#ffd88a"); ctx.globalAlpha = 0.12; disc(bx + 16, 66, 14, "#ffd88a"); ctx.globalAlpha = 1;
@@ -299,5 +320,38 @@
     rect(x + 6, cy + 1, 7, 4, OUT); rect(x + 7, cy + 2, 5, 2, "#f4f1ea"); rect(x + 11, cy, 3, 2, "#f4f1ea"); rect(x + 11, cy + 4, 3, 2, "#f4f1ea");
     ctx.globalAlpha = 0.5 + 0.4 * Math.sin(t * 0.2); rect(x - 9, cy - 4, 1, 3, "#fff"); rect(x - 10, cy - 3, 3, 1, "#fff"); ctx.globalAlpha = 1;
   }
-  B.gfx = { W: W, H: H, OUT: OUT, setCtx: setCtx, rect: rect, line: line, disc: disc, solve: solve, drawChar: drawChar, shadow: shadow, looks: looks, makeBackground: makeBackground, drawBackground: drawBackground, drawChicken: drawChicken, rng: rng, mk: mk };
+  function drawNeon(cam, t) {
+    for (var i = 0; i < signs.length; i++) {
+      var s = signs[i], sx = s.x - cam;
+      if (sx < -20 || sx > W + 20) continue;
+      var drop = ((Math.floor(t / (20 + i * 9)) + i) % 11 === 0) && (t % 6 < 3);
+      var f = drop ? 0.35 : 0.85 + 0.15 * Math.sin(t * 0.21 + i);
+      ctx.globalAlpha = 0.11 * f; rect(sx - 8, s.y - 6, s.w + 16, s.h + 12, s.col);
+      ctx.globalAlpha = 0.16 * f; rect(sx - 4, s.y - 3, s.w + 8, s.h + 6, s.col);
+      ctx.globalAlpha = 0.9 * f;
+      for (var k = 0; k < s.blocks.length; k++) { var b = s.blocks[k]; rect(b[0] - s.x + sx, b[1], b[2], b[3], lite(s.col, 0.35)); }
+      ctx.globalAlpha = 0.07 * f; ell(sx + s.w / 2, 132, 20, 5, s.col); // 바닥에 비친 빛
+    }
+    ctx.globalAlpha = 1;
+  }
+  function drawFog(cam, t) {
+    if (!fogC) {
+      fogC = mk(768, 44); var pc = ctx; ctx = fogC.getContext("2d"); var rr = rng(5);
+      for (var i = 0; i < 46; i++) { ctx.globalAlpha = 0.07; ell(rr() * 768, 14 + rr() * 22, 30 + rr() * 50, 5 + rr() * 8, "#c9b8f0"); }
+      ctx.globalAlpha = 1; ctx = pc;
+    }
+    var ox = -((cam * 1.15 + t * 0.18) % 768);
+    ctx.globalAlpha = 0.5; ctx.drawImage(fogC, Math.round(ox), 104); ctx.drawImage(fogC, Math.round(ox + 768), 104); ctx.globalAlpha = 1;
+  }
+  function drawRain(t) {
+    if (!rain) { var rr = rng(21); rain = []; for (var i = 0; i < 70; i++) rain.push({ x: rr() * (W + 40), y: rr() * H, v: 4 + rr() * 3 }); }
+    ctx.fillStyle = "#b4c2ff";
+    for (var i = 0; i < rain.length; i++) {
+      var d = rain[i]; d.y += d.v; d.x -= 1.4;
+      if (d.y > H + 6) { d.y = -6; d.x = Math.random() * (W + 40); }
+      ctx.globalAlpha = 0.26; ctx.fillRect(Math.round(d.x), Math.round(d.y), 1, 4); ctx.fillRect(Math.round(d.x) + 1, Math.round(d.y) + 4, 1, 2);
+    }
+    ctx.globalAlpha = 1;
+  }
+  B.gfx = { drawNeon: drawNeon, drawFog: drawFog, drawRain: drawRain, lite: lite, ell: ell, W: W, H: H, OUT: OUT, setCtx: setCtx, rect: rect, line: line, disc: disc, solve: solve, drawChar: drawChar, shadow: shadow, looks: looks, makeBackground: makeBackground, drawBackground: drawBackground, drawChicken: drawChicken, rng: rng, mk: mk };
 })(window.B = window.B || {});
