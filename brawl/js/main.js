@@ -65,7 +65,16 @@
   var sqc = null;
   function drawEntBody(e, o) {
     var sq = e.sq, sx = 1, sy = 1;
-    if (e.sp) { if (sq) { var pp = Math.min(1, sq.f / sq.len), kq = (1 - pp) * (1 - pp); B.spr.draw(ctx, e.sp, { flash: o.flash, scale: e.def && e.def.scale, sq: { sx: 1 + (sq.sx - 1) * kq, sy: 1 + (sq.sy - 1) * kq } }); } else B.spr.draw(ctx, e.sp, { flash: o.flash, scale: e.def && e.def.scale }); return; }
+    if (e.sp) {
+      var so = { flash: o.flash, scale: e.def && e.def.scale };
+      if (sq) { var pp = Math.min(1, sq.f / sq.len), kq = (1 - pp) * (1 - pp); so.sq = { sx: 1 + (sq.sx - 1) * kq, sy: 1 + (sq.sy - 1) * kq }; }
+      B.spr.draw(ctx, e.sp, so);
+      if (e === G.player && G.buff > 0 && !o.flash) {   // 공격 UP 중: 금빛이 은은하게 맥박처럼 (끝나기 3초 전엔 빨라져요)
+        var pa = 0.05 + 0.13 * (0.5 + 0.5 * Math.sin(G.tick * (G.buff < 180 ? 0.55 : 0.22)));
+        B.spr.draw(ctx, e.sp, { tint: "#ffcf3a", scale: so.scale, sq: so.sq, alpha: pa });
+      }
+      return;
+    }
     if (sq) { var p = Math.min(1, sq.f / sq.len), kk = (1 - p) * (1 - p); sx = 1 + (sq.sx - 1) * kk; sy = 1 + (sq.sy - 1) * kk; }
     if (!sq || (Math.abs(sx - 1) < 0.02 && Math.abs(sy - 1) < 0.02)) { gfx.drawChar(e.look, e.J, o); return; }
     if (!sqc) sqc = gfx.mk(200, 170);

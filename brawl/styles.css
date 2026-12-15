@@ -30,6 +30,16 @@ button { font-family: inherit; color: inherit; }
 #pbox.low .bar .fg { background: linear-gradient(#ff8a96 0 45%, #ff3b54 45% 100%); animation: lowp 0.5s steps(2) infinite; }
 #pbox.low .facebox { border-color: var(--hot); }
 @keyframes lowp { 50% { filter: brightness(1.5); } }
+.gauge { display: flex; align-items: center; gap: calc(var(--u) * 2.6); margin-top: calc(var(--u) * 1.4); }
+.gauge span { font-size: calc(var(--u) * 5.8); line-height: 1; color: #f2b01e; -webkit-text-stroke: calc(var(--u) * 2.6) #1a0f00; paint-order: stroke fill; white-space: nowrap; }
+.gbar { position: relative; width: calc(var(--u) * 62); height: calc(var(--u) * 5.4); background: #05030a; transform: skewX(-18deg); box-shadow: 0 0 0 calc(var(--u) * 0.9) #f2b01e, 0 0 0 calc(var(--u) * 1.8) #1a0f00; overflow: hidden; }
+.gbar i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: linear-gradient(#ffe27a 0 45%, #f2901e 45% 100%); }
+.gbar .gt { position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 calc(25% - 1px), rgba(5, 3, 10, 0.8) calc(25% - 1px) 25%); }
+.gauge.buff span { color: #fff2a8; filter: drop-shadow(0 0 calc(var(--u) * 3) rgba(255, 170, 30, 0.9)); animation: gbuff 0.5s ease-in-out infinite alternate; }
+.gauge.buff .gbar { box-shadow: 0 0 0 calc(var(--u) * 0.9) #fff2a8, 0 0 0 calc(var(--u) * 1.8) #1a0f00, 0 0 calc(var(--u) * 6) rgba(255, 170, 30, 0.85); }
+.gauge.buff .gbar i { background: linear-gradient(#fff6c0 0 45%, #ffb41e 45% 100%); }
+.gauge.warn .gbar i { animation: lowp 0.25s steps(2) infinite; }
+@keyframes gbuff { from { transform: scale(1); } to { transform: scale(1.1); } }
 .evhud { position: relative; align-self: flex-start; margin-top: calc(var(--u) * 1); padding: calc(var(--u) * 1.4) calc(var(--u) * 4); font-size: calc(var(--u) * 5); line-height: 1; border-radius: calc(var(--u) * 6); background: rgba(67, 230, 184, 0.16); border: calc(var(--u) * 0.8) solid var(--e); color: var(--e); overflow: hidden; }
 .evhud .fill { position: absolute; inset: 0; background: rgba(13, 10, 21, 0.8); transform-origin: left; transform: scaleX(var(--cd, 0)); }
 .evhud span { position: relative; display: inline-flex; gap: calc(var(--u) * 2); align-items: center; }

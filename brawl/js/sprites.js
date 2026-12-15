@@ -3,10 +3,10 @@
    엔진은 e.sp(그릴 때 필요한 값 한 묶음)만 만들고, 실제 그림은 B.spr.draw 가 그려요. 피격·구르기·쓰러짐은 같은 프레임을 기울이고 찌그러뜨리는 코드 트윈이에요. */
 (function (B) {
   "use strict";
-  var CW = 78, CH = 65, AX = 39, V = "?v=16";
+  var CW = 78, CH = 65, AX = 39, V = "?v=17";
   // 주인공 대기: 자세가 잡힌 3~5번 프레임만 천천히 왕복(발 들기 프레임은 걷는 것처럼 보여서 제외)
   var IDLE_LOOP = [3, 4, 5, 4];
-  var ROWS = { hero: ["idle", "walk", "jab", "kick", "roll"], thug: ["idle", "walk", "punch", "hit"], brute: ["idle", "walk", "punch", "hit"], boss: ["idle", "walk", "punch", "hit"] };
+  var ROWS = { hero: ["idle", "walk", "jab", "kick", "roll", "uppercut", "rkick"], thug: ["idle", "walk", "punch", "hit"], brute: ["idle", "walk", "punch", "hit"], boss: ["idle", "walk", "punch", "hit"] };
   for (var tv = 2; tv <= 10; tv++) ROWS["thug" + tv] = ROWS.thug;      // 똘마니 10종: thug(원본), thug2~5(PixelLab 신규), thug6~10(옷 색 바꾼 변형)
   var FXF = { punch: "fx-punch", kick: "fx-kick", heavy: "fx-heavy", finisher: "fx-finisher", ko: "fx-ko", dust: "fx-dust" };
   var IMG = {}, FL = {}, TN = {}, FX = {}, ready = false;
@@ -46,11 +46,11 @@
     d.sx = Math.max(0.22, Math.abs(Math.cos((mf - a) * 0.5)));
   }
   /* 기술 id 별 코드 트윈 (프레임은 그대로, 몸을 기울이고 띄워서 다른 기술처럼 보이게) */
+  /* 어퍼컷(점프 어퍼컷 그림: 발이 땅에서 떠 있어서 코드로는 아주 조금만 띄움) / 올려차기 */
+  function upT(e, d, f0, f1) { var m = e.mf; if (m >= 4 && m < f0 - 1) d.sy = 0.97; if (m >= f0 - 1 && m <= f1 + 3) { d.dy = -2; d.dx = 2; } }
+  function rkT(e, d, f0, f1) { var m = e.mf; if (m >= f0 - 2 && m <= f1 + 3) d.dx = 1; }
   var TW = {
-    PPPPP: function (e, d, f0, f1) { var m = e.mf; if (m >= f0 - 4 && m < f0) d.sy = 0.94; if (m >= f0 - 1 && m <= f1 + 3) { d.rot = 9; d.dx = 3; d.sx = 1.06; } },
-    KKKKK: function (e, d, f0, f1) { var m = e.mf; spin(m, 2, f0 + 8, d); if (m >= f0 - 2 && m <= f1 + 2) { d.rot = -8; d.dx = 2; } },
-    KKK: function (e, d, f0, f1) { spin(e.mf, 3, f0 + 2, d); },
-    PPK: function (e, d, f0, f1) { var m = e.mf; if (m >= 8 && m <= 34) { var k = Math.sin(clamp((m - 8) / 26, 0, 1) * Math.PI); d.dy = -12 * k; d.rot = -20 * k; } if (m >= 11 && m < f0) d.sy = 0.93; },
+    PPPP: upT, UC: upT, KKK: rkT, PPK: rkT, RK: rkT,
     KKP: function (e, d, f0, f1) { var m = e.mf; if (m < f0) { d.rot = -22 * clamp(m / 12, 0, 1); d.dy = -6 * clamp(m / 12, 0, 1); } else if (m <= f1 + 8) { d.rot = 26; d.sy = 0.93; d.dx = 3; } },
     PKP: function (e, d, f0, f1) { spin(e.mf, 4, f1 + 4, d); },
     DP: function (e, d, f0, f1) { d.rot = 14; d.sx = 1.08; d.dx = 3; },
@@ -71,6 +71,8 @@
       anim = hero ? limbAnim(cur) : "punch";
       if (mf < f0) fr = WIND[Math.min(WIND.length - 1, Math.floor(mf / Math.max(1, f0) * WIND.length))];
       else if (mf <= f1 + 1) fr = 7; else fr = 8;
+      var sp0 = hero && e.move.spr;   // 기술이 쓰는 줄/프레임을 직접 지정: spr = { anim, frames: [[기술프레임, 그림프레임], ...] }
+      if (sp0) { anim = sp0.anim; for (i = 0; i < sp0.frames.length; i++) if (mf >= sp0.frames[i][0] || i === 0) fr = sp0.frames[i][1]; }
       var tw = TW[e.mid]; if (tw) tw(e, d, f0, f1);
       if (e.move.tired && mf >= e.move.tired[0]) { anim = hero ? "idle" : "hit"; fr = hero ? 0 : 3; d.rot = 9 + Math.sin(mf * 0.5) * 2; d.sy = 0.96; d.sx = 1; d.dx = 0; }
       else if (e.jumped && !hero) { fr = Math.min(fr, 6); }

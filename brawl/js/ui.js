@@ -4,7 +4,7 @@
   var ui = B.ui = B.ui || {};
   var el = {};
   function $(id) { return document.getElementById(id); }
-  var lastCombo = 0, lastCd = -1, lastLow = null;
+  var lastCombo = 0, lastCd = -1, lastLow = null, lastBuff = null;
   function keyChip(k) {
     var cls = k === "손" ? "p" : k === "발" ? "f" : k === "회피" ? "e" : "a";
     return '<i class="k ' + cls + '">' + k + "</i>";
@@ -17,7 +17,7 @@
     container.innerHTML = h;
   };
   ui.init = function () {
-    ["hpP", "hpPg", "ename", "hpE", "hpEg", "ebox", "pbox", "combo", "go", "banner", "title", "pause", "over", "clear", "overStats", "clearStats", "bE", "evhud"].forEach(function (id) { el[id] = $(id); });
+    ["hpP", "hpPg", "ename", "hpE", "hpEg", "ebox", "pbox", "combo", "go", "banner", "title", "pause", "over", "clear", "overStats", "clearStats", "bE", "evhud", "gauge", "gaugeFill"].forEach(function (id) { el[id] = $(id); });
     el.sec = el.bE.querySelector(".sec");
     el.bannerText = el.banner.querySelector("span");
     Array.prototype.forEach.call(document.querySelectorAll(".recipes"), ui.recipes);
@@ -52,6 +52,9 @@
   ui.hud = function () {
     var G = B.G, p = G.player; if (!p) return;
     el.hpP.style.width = pct(p.hp, p.maxhp); el.hpPg.style.width = pct(p.hp, p.maxhp);
+    el.gaugeFill.style.width = pct(G.gauge, 100);
+    var ub = G.buff > 0; if (ub !== lastBuff) { lastBuff = ub; el.gauge.classList.toggle("buff", ub); }
+    el.gauge.classList.toggle("warn", ub && G.buff < 180);
     var low = p.hp / p.maxhp < 0.3; if (low !== lastLow) { lastLow = low; el.pbox.classList.toggle("low", low); }
     var t = G.target;
     if (t && G.targetT > 0) {

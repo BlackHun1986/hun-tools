@@ -25,7 +25,7 @@
   var G = {
     mode: "title", tick: 0, hitstop: 0, shake: 0, shakeDir: 0, flashS: 0, inv: 0, cam: 0, camMin: 0, camMax: 0,
     ents: [], fx: [], ghosts: [], items: [], player: null, wave: 0, wst: "intro", wt: 0, queue: [], spawnT: 0,
-    combo: 0, comboT: 0, maxCombo: 0, time: 0, mseq: 0, uid: 0, engaged: [], target: null, targetT: 0, slowT: 0,
+    combo: 0, comboT: 0, maxCombo: 0, gauge: 0, buff: 0, buffMax: 1200, time: 0, mseq: 0, uid: 0, engaged: [], target: null, targetT: 0, slowT: 0,
     zoom: 0, zoomAt: null, fxGy: undefined, god: false, manual: false, overT: 0, bossSpawned2: false, endT: 0, textN: 0
   };
   var canvas, ctx, layers, stageEl, u = 2, R = Math.random;
@@ -85,6 +85,18 @@
   function speedFx(p, dirv) {
     var col = ELEM_COL.K, i;
     for (i = 0; i < 2; i++) G.fx.push({ k: "wisp", x: p.x - dirv * rnd(0, 6), y: p.y - rnd(2, 26), vx: -dirv * rnd(1.5, 3), len: 12 + (R() * 12 | 0), life: 8, max: 8, col: i ? "#ffffff" : col[1] });
+  }
+  /* 콤보 게이지: 맞힐 때마다 차요(마무리는 많이). 가득 차면 20초(1200틱) 공격 UP, 그동안 게이지가 줄어들고 끝나면 0부터 다시. 버프 중엔 안 차요 */
+  function gaugeAdd(h) {
+    if (G.buff > 0 || !G.player) return;
+    var g = h.g !== undefined ? h.g : (h.kind && h.kind !== "light" ? 7 : 5);
+    G.gauge = Math.min(100, G.gauge + g);
+    if (G.gauge >= 100) startBuff();
+  }
+  function startBuff() {
+    var p = G.player; G.buff = G.buffMax = 1200; G.gauge = 100;
+    popText(p.x, p.y - 74, "공격 UP!", 2); sfx.play("pickup");
+    G.fx.push({ k: "ring", x: p.x, y: p.y - 4, r: 3, life: 14, max: 14, dr: 4 });
   }
   function popText(wx, wy, txt, lvl) {
     if (!stageEl) return;
@@ -202,7 +214,8 @@
   }
   function applyHit(a, t, h) {
     var isP = t === G.player, dir = h.both ? (t.x >= a.x ? 1 : -1) : (h.back ? -a.face : a.face);
-    var dmg = (isP && G.god) ? 0 : h.dmg;
+    var hdm = (a === G.player && G.buff > 0) ? Math.round(h.dmg * 1.5) : h.dmg;   // 공격 UP: 피해 x1.5
+    var dmg = (isP && G.god) ? 0 : hdm;
     t.hp = Math.max(0, t.hp - dmg);
     var killed = t.hp <= 0 && !(isP && G.god);
     if (isP && G.god && t.hp <= 0) t.hp = 1;
@@ -233,8 +246,8 @@
     sfx.hit(ls, elem, fin, killed);
     if (fin) popText(sx, sy - 66, "피니시!", 2); else if (killed && boss) popText(sx, sy - 66, "KO!", 2);
     var nsc = fin ? 3 : ls >= 3 ? 3 : 2 + Math.min(0.9, G.combo * 0.08); if (isP) nsc = 2.4;
-    addNum(Math.round(t.x), Math.round(t.y - t.z - bodyH(t) - (G.combo & 1) * 9), h.dmg, elem === "E" ? "E" : elem, nsc, fin);
-    if (a === G.player) { G.combo++; G.comboT = 100; if (G.combo > G.maxCombo) G.maxCombo = G.combo; G.target = t; G.targetT = 200; }
+    addNum(Math.round(t.x), Math.round(t.y - t.z - bodyH(t) - (G.combo & 1) * 9), hdm, elem === "E" ? "E" : elem, nsc, fin);
+    if (a === G.player) { gaugeAdd(h); G.combo++; G.comboT = 100; if (G.combo > G.maxCombo) G.maxCombo = G.combo; G.target = t; G.targetT = 200; }
     if (isP) { G.combo = 0; sfx.play("hurt"); a.hitPlayer = (a.hitPlayer || 0) + 1; }
     // 반응
     if (t.def.boss) { bossReact(t, dir, h, killed); return; }
@@ -295,13 +308,16 @@
     var buf = input.buf, i, arr = [];
     for (i = 0; i < buf.length; i++) {
       var k = buf[i].k;
-      if (kind === "JK" && (k === "L" || k === "R")) continue;
+      if ((kind === "JK" || kind === "UD") && (k === "L" || k === "R")) continue;
       if (kind === "DP" && (k === "U" || k === "D")) continue;
       if (buf[i].t <= q.t) arr.push(buf[i]);
     }
     var n = arr.length - 1;
     while (n >= 0 && !(arr[n].t === q.t && arr[n].k === q.b)) n--;
     if (n < 0) return false;
+    if (kind === "UD") {
+      return n >= 2 && arr[n - 1].k === "D" && arr[n - 2].k === "U" && q.t - arr[n - 1].t <= 30 && arr[n - 1].t - arr[n - 2].t <= 30;
+    }
     if (kind === "JK") {
       return n >= 2 && arr[n - 1].k === "U" && arr[n - 2].k === "D" && q.t - arr[n - 1].t <= 30 && arr[n - 1].t - arr[n - 2].t <= 30;
     }
@@ -312,9 +328,9 @@
     p.q = null; p.dashReq = null;
     if (input.held.L && !input.held.R) p.face = -1; else if (input.held.R && !input.held.L) p.face = 1;
     var hd = HERO(), sps = hd.specials, si;
-    for (si = 0; si < sps.length && !id; si++) if (b === sps[si].btn && matchTokens(q, sps[si].pattern === "DU" ? "JK" : "DP")) { id = sps[si].move; p.chain = ""; }
+    for (si = 0; si < sps.length && !id; si++) if (b === sps[si].btn && matchTokens(q, sps[si].pattern === "DU" ? "JK" : sps[si].pattern === "UD" ? "UD" : "DP")) { id = sps[si].move; p.chain = ""; }
     if (!id) {
-      var cont = (p.state === "attack" || G.tick - p.lastEnd <= 18) && p.chain.length > 0 && p.chain.length < hd.maxChain, c = cont ? p.chain + b : b;
+      var cont = (p.state === "attack" || G.tick - p.lastEnd <= 27) && p.chain.length > 0 && p.chain.length < hd.maxChain, c = cont ? p.chain + b : b;
       if (cont && !hd.moves[c]) c = b;   // 이어지는 기술이 없으면 새로 시작
       p.chain = c; id = c;
     }
@@ -580,6 +596,7 @@
     if (G.slowT > 0) G.slowT--;
     if (G.hitstop > 0) { G.hitstop--; if (G.shake > 0) G.shake *= 0.9; return; }
     G.time++;
+    if (G.buff > 0) { G.buff--; G.gauge = G.buff / G.buffMax * 100; if (G.buff === 0) G.gauge = 0; }
     var p = G.player, qi;
     for (qi = 0; qi < G.ents.length; qi++) { var qe = G.ents[qi]; if (qe.sq && ++qe.sq.f >= qe.sq.len) qe.sq = null; }
     if (p.sq && ++p.sq.f >= p.sq.len) p.sq = null;
@@ -668,7 +685,7 @@
   function newGame(startWaveIdx, chapterId) {
     setChapter(chapterId || STAGE.id || 1);
     G.ents = []; G.fx = []; G.ghosts = []; G.items = []; G.hitstop = 0; G.shake = 0; G.flashS = 0; G.slowT = 0;
-    G.combo = 0; G.maxCombo = 0; G.comboT = 0; G.time = 0; G.overT = 0; G.endT = 0; G.target = null; G.targetT = 0; G.engaged = [];
+    G.combo = 0; G.maxCombo = 0; G.comboT = 0; G.gauge = 0; G.buff = 0; G.time = 0; G.overT = 0; G.endT = 0; G.target = null; G.targetT = 0; G.engaged = [];
     var s = startWaveIdx || 0;
     G.cam = STAGE.locks[s]; G.camMin = G.camMax = G.cam;
     G.player = mkEnt("hero", G.cam + 80, 170);

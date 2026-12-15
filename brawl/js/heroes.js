@@ -106,28 +106,62 @@
   M.KKKKK.hits = [H({ f0: 13, f1: 19, x0: -4, x1: 41, dmg: 17, hs: 15, kind: "knock", kb: 6.4, kz: 3.3, sp: 4, sh: 12, limb: "ff", fin: true })];
   M.KKKKK.vel = [{ f0: 8, f1: 14, vx: 1.6 }]; M.KKKKK.smear = { f0: 11, f1: 20, limb: "ff" }; M.KKKKK.sfx = [[9, "whooshHeavy"], [13, "thud"]];
 
+  /* ===== 콤보 개편 (v17): 손 연타 = 잽→잽→스트레이트→어퍼컷, 발 연타 = 킥→킥→올려차기, 손손발 = 올려차기 =====
+     g = 맞힐 때 차는 콤보 게이지(0~100). 마무리는 많이 차요. 안 적으면 일반 5, 센 기술 7. */
+  function cl(o) { return JSON.parse(JSON.stringify(o)); }
+  var jabM = cl(M.P), straightM = cl(M.PP);
+  delete M.PPPPP; delete M.KKKKK; delete M.KKKK;
+  M.P.hits[0].g = 5;
+  M.PP = jabM; M.PP.name = "잽"; M.PP.cancel = 11; M.PP.hits[0].dmg = 5; M.PP.hits[0].kb = 1.4; M.PP.hits[0].g = 5;
+  M.PPP = straightM; M.PPP.name = "스트레이트"; M.PPP.len = 28; M.PPP.cancel = 14;
+  M.PPP.hits[0].dmg = 8; M.PPP.hits[0].hs = 8; M.PPP.hits[0].kb = 2.2; M.PPP.hits[0].stun = 18; M.PPP.hits[0].sp = 2; M.PPP.hits[0].g = 7;
+  M.K.hits[0].g = 6; M.KK.hits[0].g = 6;
+  var UPKEYS = [K(0, { tor: 20, ox: 5, bh: [23, 25], fh: [3, 22], ff: [13, 0] }), K(6, { hy: 11, tor: 22, ox: -2, bh: [-3, 8], fh: [8, 18], ff: [8, 0], bf: [-8, 0] }), K(11, { hy: 10.5, tor: 26, ox: -2, bh: [2, 5], fh: [8, 18], ff: [8, 0], bf: [-8, 0] }),
+    K(14, { hy: 17, tor: 6, ox: 4, bh: [14, 41], fh: [3, 22], ff: [8, 3], bf: [-8, 0], dy: 5 }, "out"), K(21, { hy: 17, tor: 6, ox: 4, bh: [14, 41], fh: [3, 22], ff: [8, 3], bf: [-8, 2], dy: 6 }), K(30, { hy: 15, tor: 12, ox: 2, dy: 1 }), K(46, {})];
+  // 점프 어퍼컷 그림: 1~4 웅크림, 5 도약, 6 팔 치켜올림(타격·띄우기 순간, 2틱 더 붙잡음), 7 공중, 8 착지
+  var UPSPR = { anim: "uppercut", frames: [[0, 1], [4, 2], [8, 3], [11, 4], [13, 5], [14, 6], [20, 7], [24, 8]] };
+  M.PPPP = { len: 40, cancel: -1, name: "어퍼컷", keys: UPKEYS, spr: UPSPR,
+    hits: [H({ f0: 14, f1: 17, x0: 0, x1: 38, dy: 15, z1: 58, dmg: 12, hs: 11, kind: "launch", kb: 1.4, kz: 4.4, sp: 3, sh: 7, limb: "bh", fin: true, g: 12 })],
+    vel: [{ f0: 7, f1: 16, vx: 2 }], sfx: [[10, "whooshHeavy"]] };
+  var RKKEYS = [K(0, {}), K(5, { tor: 4, hy: 13, ff: [6, 6], fh: [8, 22], bh: [4, 22] }), K(9, { tor: -10, ox: -2, hy: 14, ff: [14, 24], bf: [-6, 0], fh: [4, 24], bh: [0, 22] }),
+    K(12, { tor: -26, ox: -4, hy: 14, ff: [22, 44], bf: [-8, 0], fh: [-4, 28], bh: [10, 21] }, "out"), K(20, { tor: -26, ox: -4, hy: 14, ff: [22, 44], bf: [-8, 0], fh: [-4, 28], bh: [10, 21] }), K(38, {})];
+  // 올려차기 그림: 1~5 다리를 끌어올림, 6 다리가 위로 쭉(타격·띄우기), 7 유지, 8 거두기
+  var RKSPR = { anim: "rkick", frames: [[0, 1], [4, 2], [7, 3], [9, 4], [11, 5], [12, 6], [19, 7], [25, 8]] };
+  M.KKK = { len: 38, cancel: -1, name: "올려차기", keys: RKKEYS, spr: RKSPR,
+    hits: [H({ f0: 12, f1: 16, x0: 2, x1: 36, dy: 15, z1: 62, dmg: 12, hs: 11, kind: "launch", kb: 1.8, kz: 4.4, sp: 3, sh: 7, limb: "ff", fin: true, g: 14 })],
+    vel: [{ f0: 7, f1: 12, vx: 1.2 }], sfx: [[8, "whooshHeavy"]] };
+  M.PPK = cl(M.KKK); M.PPK.keys = RKKEYS; M.PPK.spr = RKSPR; M.PPK.name = "올려차기";
+  // 처음부터 바로 쓰는 단독 기술 (피니시 연출 없이, 게이지는 조금 적게)
+  M.UC = cl(M.PPPP); M.UC.keys = UPKEYS; M.UC.spr = UPSPR; M.UC.name = "어퍼컷"; M.UC.hits[0].fin = false; M.UC.hits[0].kz = 5.4; M.UC.hits[0].g = 10; M.UC.hits[0].dmg = 11;
+  M.RK = cl(M.KKK); M.RK.keys = RKKEYS; M.RK.spr = RKSPR; M.RK.name = "올려차기"; M.RK.hits[0].fin = false; M.RK.hits[0].kz = 5.4; M.RK.hits[0].g = 10; M.RK.hits[0].dmg = 11;
+
   B.defineHero({
     id: "hun", name: "훈", look: "hero", spr: "hero",   // spr = assets/hero.png (PixelLab 스프라이트 시트)
     stats: { hp: 100, w: 7, size: 1 },
     moves: M,
-    maxChain: 5,                     // 손/발 사슬 최대 길이 (id = 누른 순서 문자열: "PPPPP")
+    maxChain: 4,                     // 손/발 사슬 최대 길이 (id = 누른 순서 문자열: "PPPP")
     specials: [                      // 방향 입력 + 버튼으로 나가는 기술
-      { move: "JK", btn: "K", pattern: "DU" },   // ↓↑ + 발
+      { move: "JK", btn: "K", pattern: "DU" },   // ↓↑ + 발 = 점프킥
+      { move: "RK", btn: "K", pattern: "UD" },   // ↑↓ + 발 = 올려차기 (↓↑는 점프킥이라 겹치지 않게 반대 순서)
+      { move: "UC", btn: "P", pattern: "DU" },   // ↓↑ + 손 = 어퍼컷
       { move: "DP", btn: "P", pattern: "DASH" }  // →→ + 손
     ],
     evade: { cd: 180, len: 26, speed: 4.9, invuln: 22 },
     fx: { P: "#ffa43a", K: "#4fc3ff" },           // 손=따뜻한 주황, 발=전기 파랑 (궤적·타격 색)
-    title: { move: "PPPPP", at: 20 },
+    title: { move: "PPPP", at: 20 },
     recipes: [
-      { keys: ["손×5"], name: "5연타", desc: "한 대씩 점점 세져요. 5타째가 크게 터져요" },
-      { keys: ["발×5"], name: "5연 킥", desc: "4타까지 이어 차고 5타째 회전차기로 날려요" },
-      { keys: ["손", "손", "발"], name: "어퍼컷", desc: "상대를 공중으로 띄워요" },
+      { keys: ["손×4"], name: "어퍼컷 콤보", desc: "잽 → 잽 → 스트레이트 → 어퍼컷. 마지막에 적이 떠올라요" },
+      { keys: ["발×3"], name: "올려차기 콤보", desc: "킥 → 킥 → 올려차기. 마지막에 적이 떠올라요" },
+      { keys: ["손", "손", "발"], name: "올려차기", desc: "잽 두 번 뒤에 발로 위로 차올려요" },
       { keys: ["발", "발", "손"], name: "내려찍기", desc: "땅에 꽂는 가장 묵직한 한 방" },
       { keys: ["손", "발", "손"], name: "회전 연타", desc: "앞뒤로 때리고 마무리 강타" },
+      { keys: ["↓", "↑", "손"], name: "어퍼컷", desc: "처음부터 바로 어퍼컷으로 띄워요" },
+      { keys: ["↑", "↓", "발"], name: "올려차기", desc: "처음부터 바로 올려차요 (↓↑ 발은 점프킥)" },
+      { keys: ["↓", "↑", "발"], name: "점프킥", desc: "뛰어올라 날아차기. 공중 공격을 피해요" },
       { keys: ["→", "→"], name: "대시", desc: "휙 앞으로 달려요. 달리는 동안은 안 맞아요 (↑ ↓ ←도 가능)" },
       { keys: ["→", "→", "손"], name: "돌진 펀치", desc: "대시하면서 강하게 박아요" },
-      { keys: ["↓", "↑", "발"], name: "점프킥", desc: "뛰어올라 날아차기. 공중 공격을 피해요" },
-      { keys: ["회피"], name: "뒤로 구르기", desc: "바라보는 반대쪽으로 굴러요. 구르는 동안 안 맞아요 (다시 쓰려면 3초)" }
+      { keys: ["회피"], name: "뒤로 구르기", desc: "바라보는 반대쪽으로 굴러요. 구르는 동안 안 맞아요 (다시 쓰려면 3초)" },
+      { keys: ["게이지"], name: "공격 UP", desc: "때릴수록 왼쪽 위 게이지가 차요. 가득 차면 20초 동안 공격력 1.5배!" }
     ]
   });
 })(window.B = window.B || {});
