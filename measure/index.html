@@ -11,7 +11,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="stylesheet" href="styles.css?v=1">
+<link rel="stylesheet" href="styles.css?v=2">
 </head>
 <body>
 <header id="top">
@@ -77,6 +77,11 @@
         <button data-tool="line" class="on">📏 선</button>
         <button data-tool="path">〰 꺾은선</button>
         <button data-tool="area">⬠ 면적</button>
+        <button data-tool="shape">◯▭ 도형 자동</button>
+      </div>
+      <div class="row" id="shapeRow" hidden>
+        <span class="dim">모양:</span>
+        <div class="seg small" id="shapeSeg"><button data-st="auto" class="on">자동</button><button data-st="circle">◯ 원</button><button data-st="rect">▭ 사각형</button></div>
       </div>
       <div class="row">
         <button id="btnDone">✔ 완료</button>
@@ -136,6 +141,6 @@
   <div class="rbody"><canvas id="rectCv"></canvas></div>
 </div>
 
-<script type="module" src="js/app.js?v=1"></script>
+<script type="module" src="js/app.js?v=2"></script>
 </body>
 </html>

@@ -2,10 +2,10 @@
  * - 화면 파일: 네트워크 먼저, 안 되면 캐시 (인터넷이 없어도 열려요)
  * - 아이콘: 캐시 먼저. 사진은 여기에 저장하지 않아요 (IndexedDB에만 있어요).
  */
-const CACHE = "measure-v2";
+const CACHE = "measure-v3";
 const SHELL = [
-  "./", "./index.html", "./styles.css?v=1", "./manifest.json",
-  "./js/app.js?v=1", "./js/geom.js", "./js/camera.js",
+  "./", "./index.html", "./styles.css?v=2", "./manifest.json",
+  "./js/app.js?v=2", "./js/geom.js", "./js/camera.js", "./js/ticks.js", "./js/shapes.js",
   "./icons/icon-192.png", "./icons/icon-512.png", "./icons/icon-maskable-512.png", "./icons/apple-touch-icon.png",
 ];
 self.addEventListener("install", (event) => {
