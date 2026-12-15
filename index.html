@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0f1115">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Hun's Tools">
+<title>Hun's Tools</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="styles.css?v=1">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <img src="icons/icon-192.png" alt="" width="44" height="44">
+    <div>
+      <h1>Hun's Tools</h1>
+      <p>아빠용 도구 모음</p>
+    </div>
+  </div>
+</header>
+<main>
+  <div id="grid" class="grid" aria-live="polite"></div>
+  <p id="empty" class="empty" hidden>표시할 앱이 없어요.</p>
+</main>
+<footer>Hun's Tools · 우리 아이 앱과 분리된 공간</footer>
+<script>
+(function () {
+  var grid = document.getElementById("grid");
+  var empty = document.getElementById("empty");
+  function tile(app) {
+    var a = document.createElement("a");
+    a.className = "tile";
+    a.href = app.url;
+    a.dataset.id = app.id || "";
+    var img = document.createElement("img");
+    img.className = "icon";
+    img.src = app.icon || "";
+    img.alt = "";
+    img.loading = "lazy";
+    var body = document.createElement("div");
+    body.className = "body";
+    var h = document.createElement("h2");
+    h.textContent = app.name || app.id;
+    if (app.tag) {
+      var t = document.createElement("span");
+      t.className = "tag";
+      t.textContent = app.tag;
+      h.appendChild(t);
+    }
+    var p = document.createElement("p");
+    p.textContent = app.description || "";
+    body.appendChild(h);
+    body.appendChild(p);
+    var go = document.createElement("span");
+    go.className = "go";
+    go.textContent = "열기 →";
+    a.appendChild(img);
+    a.appendChild(body);
+    a.appendChild(go);
+    return a;
+  }
+  fetch("apps.json", { cache: "no-cache" })
+    .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(function (apps) {
+      apps = (apps || []).filter(function (x) { return x && !x.hidden; });
+      apps.forEach(function (app) { grid.appendChild(tile(app)); });
+      empty.hidden = apps.length > 0;
+    })
+    .catch(function () { empty.hidden = false; empty.textContent = "앱 목록을 불러오지 못했어요."; });
+})();
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", function () {
+    navigator.serviceWorker.register("sw.js").catch(function () {});
+  });
+}
+</script>
+</body>
+</html>

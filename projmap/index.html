@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>빔 영역 맞추기</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="styles.css?v=1">
+</head>
+<body class="edit">
+<div id="stage"></div>
+<div id="screengrid"></div>
+<svg id="outline" xmlns="http://www.w3.org/2000/svg"></svg>
+<div id="hit"></div>
+<div id="handles"></div>
+
+<header id="topbar">
+  <button id="btnPlay" class="big" title="재생 모드로 바꾸기 (E 또는 Tab)">▶ 재생 모드 <small>E</small></button>
+  <div id="chips"></div>
+  <button id="btnAdd" title="영역 추가 (N)">＋ 영역</button>
+  <span class="sp"></span>
+  <button id="btnFs" title="전체 화면 (F)">⛶ 전체화면 <small>F</small></button>
+  <button id="btnHelp" title="도움말 (H)">❓ 도움말</button>
+  <button id="btnReset" class="danger" title="처음 상태로">↺ 초기화</button>
+  <a class="homelink" href="../" title="Hun's Tools로">🏠</a>
+</header>
+
+<aside id="panel">
+  <div class="phead"><b id="pTitle">영역 1</b><button id="btnFold" title="패널 접기 (P)">◀</button></div>
+  <div id="pBody">
+    <section>
+      <h3>보여줄 것</h3>
+      <div class="row">
+        <button id="btnFile" class="wide">🎬 영상·그림 고르기</button>
+        <input id="fileIn" type="file" accept="video/*,image/*" hidden>
+      </div>
+      <div id="fileName" class="note"></div>
+      <div id="animBtns" class="animgrid"></div>
+      <p class="note">영상·그림 파일을 화면에 끌어다 놓아도 돼요.</p>
+    </section>
+    <section id="soundSec">
+      <h3>소리</h3>
+      <div class="row">
+        <button id="btnMute">🔊</button>
+        <input id="rVol" type="range" min="0" max="100" step="1">
+        <span id="vVol" class="val"></span>
+      </div>
+    </section>
+    <section>
+      <h3>모양 맞춤</h3>
+      <select id="selFit">
+        <option value="fill">네 모서리에 꽉 채우기 (늘려요)</option>
+        <option value="cover">비율 유지, 넘치면 자르기</option>
+        <option value="contain">비율 유지, 전체 보이기</option>
+      </select>
+      <label class="slider"><span>가장자리 부드럽게</span><input id="rFeather" type="range" min="0" max="50" step="1"><em id="vFeather"></em></label>
+      <label class="slider"><span>밝기</span><input id="rBright" type="range" min="10" max="150" step="1"><em id="vBright"></em></label>
+      <label class="slider"><span>투명도</span><input id="rOpacity" type="range" min="0" max="100" step="1"><em id="vOpacity"></em></label>
+    </section>
+    <section>
+      <h3>안내선</h3>
+      <label class="check"><input id="cGridReg" type="checkbox"> 영역 안에 격자 보기</label>
+      <label class="check"><input id="cGridScr" type="checkbox"> 화면 전체 격자 보기</label>
+    </section>
+    <section class="row2">
+      <button id="btnQuadReset">▢ 모서리 처음 모양</button>
+      <button id="btnDel" class="danger">🗑 영역 지우기</button>
+    </section>
+  </div>
+</aside>
+
+<div id="info"></div>
+<div id="toast"></div>
+
+<div id="help" class="overlay" hidden>
+  <div class="card">
+    <h2>빔 영역 맞추기 <small>사용 방법</small></h2>
+    <ol>
+      <li><b>모서리 점 끌기</b> — 영역의 네 모서리 동그라미(1~4)를 끌어서 벽, 상자, 액자의 모양에 딱 맞춰요. 영역 안을 끌면 통째로 움직여요.</li>
+      <li><b>내용 고르기</b> — 오른쪽에서 영상·그림 파일을 고르거나 파일을 끌어다 놓아요. 파일이 없으면 수족관·눈·별·비눗방울 중에서 골라요.</li>
+      <li><b>영역 추가</b> — <kbd>N</kbd> 또는 ＋ 영역으로 영역을 더 만들어 다른 영상을 넣어요. 영역을 누르면 선택돼요.</li>
+      <li><b>미세 조정</b> — 모서리를 누른 뒤 <kbd>←</kbd><kbd>↑</kbd><kbd>→</kbd><kbd>↓</kbd> 로 1칸씩, <kbd>Shift</kbd>와 함께 누르면 10칸씩 움직여요. 모서리를 고르지 않으면 영역 전체가 움직여요. 숫자 <kbd>1</kbd>~<kbd>4</kbd>로도 모서리를 고를 수 있어요.</li>
+      <li><b>재생</b> — <kbd>E</kbd> 또는 <kbd>Tab</kbd> 으로 재생 모드가 돼요. 영역 바깥은 까만색이고 마우스 커서도 숨겨져요. <kbd>F</kbd> 는 전체 화면이에요. 다시 <kbd>E</kbd> 를 누르면 고치는 화면으로 돌아와요.</li>
+    </ol>
+    <p class="tip">💡 영역 바깥은 완전한 검정이라 빛이 거의 안 나가지만, 프로젝터에 따라 희미한 빛이 새어요. 방을 어둡게 하고 프로젝터의 밝기·블랙 레벨을 낮추면 좋아요.</p>
+    <p class="tip">💾 배치와 설정, 고른 영상·그림은 이 컴퓨터의 브라우저에만 저장돼요. 어디에도 올라가지 않아요.</p>
+    <button id="btnHelpClose" class="big">알겠어요!</button>
+  </div>
+</div>
+
+<div id="modal" class="overlay" hidden>
+  <div class="card small">
+    <p id="modalMsg"></p>
+    <div class="row2"><button id="modalNo">취소</button><button id="modalYes" class="danger">네</button></div>
+  </div>
+</div>
+
+<script type="module" src="js/app.js?v=1"></script>
+<script>
+  if ("serviceWorker" in navigator && !/[?&]nosw=1/.test(location.search)) {
+    window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
+  }
+</script>
+</body>
+</html>

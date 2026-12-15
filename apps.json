@@ -1,0 +1,19 @@
+[
+  {
+    "id": "projmap",
+    "name": "빔 영역 맞추기",
+    "description": "빔 프로젝터 영상을 벽·상자·액자의 원하는 영역(네 꼭짓점)에만 맞춰서 틀어요. PC·노트북용",
+    "url": "./projmap/",
+    "icon": "./projmap/icons/icon-192.png",
+    "tag": "프로젝터"
+  },
+  {
+    "id": "holdem",
+    "name": "친구 홀덤",
+    "description": "지인끼리 즐기는 텍사스 홀덤. 칩으로만 즐기고 실제 돈은 쓰지 않아요",
+    "url": "https://blackhun1986.github.io/holdem/",
+    "icon": "./icons/holdem-192.png",
+    "tag": "게임",
+    "external": true
+  }
+]
