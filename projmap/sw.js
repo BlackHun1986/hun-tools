@@ -3,11 +3,11 @@
  * - 아이콘, 글꼴: 캐시 먼저
  * 사용자가 고른 영상·그림은 이 컴퓨터(IndexedDB)에만 있고 여기에는 저장하지 않아요.
  */
-const CACHE = "projmap-v2";
+const CACHE = "projmap-v3";
 const SHELL = [
   "./", "./index.html", "./styles.css", "./manifest.json",
   "./js/app.js", "./js/geom.js", "./js/anims.js", "./js/store.js",
-  "./icons/icon-192.png", "./icons/icon-512.png", "./icons/icon-maskable-512.png", "./icons/apple-touch-icon.png",
+  "./icons/icon-192.png?v=3", "./icons/icon-512.png?v=3", "./icons/icon-maskable-512.png?v=3", "./icons/apple-touch-icon.png?v=3",
   "./fonts/Jua.woff",
 ];
 self.addEventListener("install", (event) => {
