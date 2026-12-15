@@ -1,5 +1,14 @@
 [
   {
+    "id": "measure",
+    "name": "사진으로 길이 재기",
+    "description": "사진 속 물체 길이를 자·카드·A4 기준으로 재요. 앱 안 카메라에 수평계가 있어요",
+    "url": "./measure/",
+    "icon": "./measure/icons/icon-192.png",
+    "tag": "측정",
+    "group": "tool"
+  },
+  {
     "id": "projmap",
     "name": "빔 영역 맞추기",
     "description": "빔 프로젝터 영상을 벽·상자·액자의 원하는 영역(네 꼭짓점)에만 맞춰서 틀어요. PC·노트북용",
