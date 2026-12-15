@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#14101c">
+<meta name="mobile-web-app-capable" content="yes">
+<title>골목 난투</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="styles.css?v=1">
+</head>
+<body>
+<div id="stage">
+  <canvas id="cv" width="384" height="216"></canvas>
+  <div id="hud" class="layer">
+    <div id="pbox"><canvas id="face" width="20" height="20"></canvas><div class="hb"><div class="nm">훈</div><div class="bar"><i id="hpPg" class="gh"></i><i id="hpP" class="fg"></i></div></div></div>
+    <div id="ebox"><div id="ename" class="nm"></div><div class="bar"><i id="hpEg" class="gh"></i><i id="hpE" class="fg"></i></div></div>
+    <div id="combo"></div>
+    <div id="go">GO<span>➜</span></div>
+    <div id="banner"></div>
+    <div id="fxtext"></div>
+  </div>
+
+  <section id="title" class="screen">
+    <div class="tcol">
+      <div class="logo"><small>Hun's Games</small><h1>골목 난투</h1><p>한밤의 뒷골목, 횡스크롤 격투</p></div>
+      <button id="btnStart" class="big">▶ 시작하기</button>
+      <ul class="guide">
+        <li><b>이동</b> 방향키 ←↑↓→ 또는 WASD · 화면 십자 버튼</li>
+        <li><b class="cp">손</b> J 키 <b class="cf">발</b> K 키 · 연달아 누르면 콤보</li>
+        <li><b>대시</b> 같은 방향을 빠르게 두 번</li>
+        <li><b>일시정지</b> Esc 또는 ⏸ (기술표도 볼 수 있어요)</li>
+      </ul>
+      <button class="muteBtn small"></button>
+    </div>
+    <div class="rcol">
+      <h2>기술표 <small>순서대로 눌러요</small></h2>
+      <div class="recipes"></div>
+    </div>
+  </section>
+
+  <section id="pause" class="screen">
+    <div class="tcol">
+      <div class="logo"><h1 class="sm">일시정지</h1></div>
+      <button id="btnResume" class="big">▶ 계속하기</button>
+      <button id="btnRestart" class="small">↺ 처음부터 다시</button>
+      <button id="btnTitle" class="small">⌂ 제목 화면</button>
+      <button class="muteBtn small"></button>
+      <button id="btnFs" class="small">⛶ 전체화면</button>
+    </div>
+    <div class="rcol">
+      <h2>기술표 <small>순서대로 눌러요</small></h2>
+      <div class="recipes"></div>
+    </div>
+  </section>
+
+  <section id="over" class="screen center">
+    <h1 class="bad">쓰러졌어요…</h1>
+    <div id="overStats" class="stats"></div>
+    <div class="row"><button id="btnRetry" class="big">↺ 다시 도전</button><button id="btnTitle2" class="small">⌂ 제목 화면</button></div>
+  </section>
+
+  <section id="clear" class="screen center">
+    <h1 class="good">스테이지 클리어!</h1>
+    <p class="sub">불곰 대장을 쓰러뜨렸어요</p>
+    <div id="clearStats" class="stats"></div>
+    <div class="row"><button id="btnRetry2" class="big">↺ 다시 하기</button><button id="btnTitle3" class="small">⌂ 제목 화면</button></div>
+  </section>
+</div>
+
+<button id="pauseBtn" aria-label="일시정지">⏸</button>
+
+<div id="touch">
+  <div id="dpad">
+    <button data-d="U" tabindex="-1" aria-label="위">▲</button>
+    <button data-d="L" tabindex="-1" aria-label="왼쪽">◀</button>
+    <button data-d="R" tabindex="-1" aria-label="오른쪽">▶</button>
+    <button data-d="D" tabindex="-1" aria-label="아래">▼</button>
+  </div>
+  <button id="bK" class="act f" tabindex="-1">발</button>
+  <button id="bP" class="act p" tabindex="-1">손</button>
+</div>
+
+<div id="rotate"><div><span class="ic">⟳</span><p>가로로 돌려 주세요</p><small>가로 화면에서 더 잘 보여요</small></div></div>
+
+<script src="js/audio.js?v=1"></script>
+<script src="js/gfx.js?v=1"></script>
+<script src="js/moves.js?v=1"></script>
+<script src="js/input.js?v=1"></script>
+<script src="js/game.js?v=1"></script>
+<script src="js/ui.js?v=1"></script>
+<script src="js/main.js?v=1"></script>
+</body>
+</html>

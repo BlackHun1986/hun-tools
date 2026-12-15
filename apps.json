@@ -18,6 +18,15 @@
     "group": "tool"
   },
   {
+    "id": "brawl",
+    "name": "골목 난투",
+    "description": "한밤의 뒷골목 횡스크롤 격투. 손·발 두 버튼으로 콤보를 이어 붙여 불곰 대장까지 쓰러뜨려요. 폰·태블릿 가로 화면, 키보드 가능",
+    "url": "./brawl/",
+    "icon": "./brawl/icons/icon-192.png",
+    "tag": "액션",
+    "group": "game"
+  },
+  {
     "id": "holdem",
     "name": "친구 홀덤",
     "description": "지인끼리 즐기는 텍사스 홀덤. 칩으로만 즐기고 실제 돈은 쓰지 않아요",
