@@ -150,29 +150,35 @@ button { font-family: inherit; color: inherit; }
 .stats .rank b { font-size: calc(var(--u) * 24); color: #d9b04a; -webkit-text-stroke: calc(var(--u) * 1.4) #8a4a00; paint-order: stroke fill; }
 
 /* ---------- 터치 컨트롤 ---------- */
-#pauseBtn { position: fixed; left: 50%; top: max(6px, env(safe-area-inset-top)); transform: translateX(-50%); width: 46px; height: 30px; border-radius: 15px; border: 1px solid rgba(244, 239, 255, 0.4);
-  background: rgba(13, 10, 21, 0.6); font-size: 16px; display: grid; place-items: center; z-index: 5; padding: 0; touch-action: manipulation; }
+#pauseBtn { position: fixed; left: 50%; top: max(6px, env(safe-area-inset-top)); transform: translateX(-50%); width: 46px; height: 30px; border: 0;
+  background: url("assets/btn-pause.png?v=22") center / contain no-repeat; image-rendering: pixelated; image-rendering: crisp-edges; display: grid; place-items: center; z-index: 5; padding: 0; touch-action: manipulation; }
+#pauseBtn:active { filter: brightness(0.7); }
 body:not(.playing):not(.paused) #hud, body.paused #touch, body.paused #pauseBtn { display: none !important; }
 body:not(.playing) #touch, body:not(.playing) #pauseBtn { display: none !important; }
 #touch { display: none; position: fixed; inset: 0; pointer-events: none; z-index: 4; --dp: clamp(112px, 38vh, 188px); --bt: clamp(58px, 20vh, 98px); --bx: max(16px, env(safe-area-inset-right)); --by: max(12px, 5vh); }
 .touch-ui #touch { display: block; }
-#dpad { pointer-events: auto; position: absolute; left: max(14px, env(safe-area-inset-left)); bottom: max(10px, 4vh); width: var(--dp); height: var(--dp); display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); touch-action: none; }
-#dpad .plus { position: absolute; inset: 0; width: 100%; height: 100%; fill: rgba(13, 10, 21, 0.38); stroke: rgba(244, 239, 255, 0.45); stroke-width: 1.6; stroke-linejoin: round; pointer-events: none; }
-#dpad button { appearance: none; border: 0; background: transparent; color: rgba(244, 239, 255, 0.78); font-size: calc(var(--dp) * 0.2); border-radius: 12px; padding: 0; margin: 2%; touch-action: none; display: grid; place-items: center; z-index: 1; }
+#dpad { pointer-events: auto; position: absolute; left: max(14px, env(safe-area-inset-left)); bottom: max(10px, 4vh); width: var(--dp); height: var(--dp); display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); touch-action: none;
+  background: url("assets/btn-dpad.png?v=22") center / 100% 100% no-repeat; image-rendering: pixelated; image-rendering: crisp-edges; }
+#dpad button { appearance: none; border: 0; background: transparent; padding: 0; margin: 0; touch-action: none; position: relative; z-index: 1; }
 #dpad button[data-d="U"] { grid-area: 1 / 2; } #dpad button[data-d="L"] { grid-area: 2 / 1; } #dpad button[data-d="R"] { grid-area: 2 / 3; } #dpad button[data-d="D"] { grid-area: 3 / 2; }
-#dpad button[data-d="L"] .i { transform: rotate(-90deg); } #dpad button[data-d="R"] .i { transform: rotate(90deg); } #dpad button[data-d="D"] .i { transform: rotate(180deg); }
-#dpad button.on { background: rgba(255, 196, 61, 0.8); color: var(--ink); }
-.act { pointer-events: auto; position: absolute; width: var(--bt); height: var(--bt); border-radius: 50%; border: 3px solid rgba(244, 239, 255, 0.7); touch-action: none; padding: 0; color: var(--ink);
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; overflow: hidden; box-shadow: 0 3px 0 rgba(0, 0, 0, 0.4); }
-.act .i { width: calc(var(--bt) * 0.38); height: calc(var(--bt) * 0.38); stroke-width: 2.2; }
-.act b { font-size: calc(var(--bt) * 0.25); font-weight: normal; line-height: 1; }
-.act.p { right: var(--bx); bottom: var(--by); background: rgba(255, 138, 61, 0.74); }
-.act.f { right: calc(var(--bx) + var(--bt) * 1.08); bottom: calc(var(--by) + var(--bt) * 0.34); background: rgba(79, 180, 255, 0.74); }
-.act.e { right: calc(var(--bx) + var(--bt) * 0.5); bottom: calc(var(--by) + var(--bt) * 1.16); width: calc(var(--bt) * 0.88); height: calc(var(--bt) * 0.88); background: rgba(67, 230, 184, 0.78); }
-.act.on { filter: brightness(1.3); transform: scale(0.94); border-color: #fff; }
-.act .cd { position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(rgba(13, 10, 21, 0.82) calc(var(--cd, 0) * 360deg), transparent 0); display: none; }
+/* 누른 방향 팔: 십자키 그림을 마스크로 써서 그 팔만 호박색으로 물들여요 */
+#dpad button.on::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: rgba(240, 176, 60, 0.5);
+  -webkit-mask: url("assets/btn-dpad.png?v=22") no-repeat; mask: url("assets/btn-dpad.png?v=22") no-repeat; -webkit-mask-size: var(--dp) var(--dp); mask-size: var(--dp) var(--dp); }
+#dpad button[data-d="U"].on::after { -webkit-mask-position: calc(var(--dp) / -3) 0; mask-position: calc(var(--dp) / -3) 0; }
+#dpad button[data-d="L"].on::after { -webkit-mask-position: 0 calc(var(--dp) / -3); mask-position: 0 calc(var(--dp) / -3); }
+#dpad button[data-d="R"].on::after { -webkit-mask-position: calc(var(--dp) * -2 / 3) calc(var(--dp) / -3); mask-position: calc(var(--dp) * -2 / 3) calc(var(--dp) / -3); }
+#dpad button[data-d="D"].on::after { -webkit-mask-position: calc(var(--dp) / -3) calc(var(--dp) * -2 / 3); mask-position: calc(var(--dp) / -3) calc(var(--dp) * -2 / 3); }
+.act { pointer-events: auto; position: absolute; width: var(--bt); height: var(--bt); border: 0; touch-action: none; padding: 0; color: #d8d2c4;
+  display: block; background: center / 100% 100% no-repeat; image-rendering: pixelated; image-rendering: crisp-edges; filter: drop-shadow(0 3px 0 rgba(0, 0, 0, 0.4)); }
+.act b { position: absolute; left: 0; right: 0; bottom: 4%; text-align: center; font-size: calc(var(--bt) * 0.25); font-weight: normal; line-height: 1; color: #d8d2c4;
+  -webkit-text-stroke: calc(var(--bt) * 0.045) #120d0a; paint-order: stroke fill; text-shadow: 0 1px 0 #120d0a, 1px 0 0 #120d0a, -1px 0 0 #120d0a, 0 -1px 0 #120d0a; pointer-events: none; }
+.act.p { right: var(--bx); bottom: var(--by); background-image: url("assets/btn-punch.png?v=22"); }
+.act.f { right: calc(var(--bx) + var(--bt) * 1.08); bottom: calc(var(--by) + var(--bt) * 0.34); background-image: url("assets/btn-kick.png?v=22"); }
+.act.e { right: calc(var(--bx) + var(--bt) * 0.5); bottom: calc(var(--by) + var(--bt) * 1.16); width: calc(var(--bt) * 0.88); height: calc(var(--bt) * 0.88); background-image: url("assets/btn-dodge.png?v=22"); }
+.act.on { filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.4)) brightness(0.7); transform: scale(0.94); }
+.act .cd { position: absolute; inset: 9%; border-radius: 50%; background: conic-gradient(rgba(13, 10, 21, 0.82) calc(var(--cd, 0) * 360deg), transparent 0); display: none; pointer-events: none; }
 .act .sec { position: absolute; inset: 0; display: none; place-items: center; text-decoration: none; font-family: "Brick", "Jua", sans-serif; font-weight: 700; font-size: calc(var(--bt) * 0.42); color: var(--paper); -webkit-text-stroke: 3px var(--ink); paint-order: stroke fill; }
-.act.e.cool { border-color: rgba(244, 239, 255, 0.35); filter: saturate(0.5); }
+.act.e.cool { filter: drop-shadow(0 3px 0 rgba(0, 0, 0, 0.4)) saturate(0.5) brightness(0.8); }
 .act.e.cool .cd, .act.e.cool .sec { display: grid; }
 .act.e.ready { animation: evready 0.5s ease-out; }
 .act.e.denied { animation: shake 0.25s linear; }
@@ -185,7 +191,7 @@ html.portrait #rotate { display: flex; }
 @media (prefers-reduced-motion: reduce) { .btn.primary, #go, #go svg use { animation: none; } }
 body.paused #hud { opacity: 0; }
 #pause.screen { background: linear-gradient(90deg, rgba(8, 5, 16, 0.78), rgba(8, 5, 16, 0.88)); }
-.act.e.cool .i, .act.e.cool b { opacity: 0.2; }
+.act.e.cool b { opacity: 0.2; }
 
 /* ---------- v3 제목 화면 ---------- */
 .screen.splash { padding: calc(var(--u) * 8) calc(var(--u) * 12); background: linear-gradient(90deg, rgba(6, 3, 14, 0.86), rgba(6, 3, 14, 0.42) 40%, transparent 66%), linear-gradient(0deg, rgba(6, 3, 14, 0.6), transparent 26%); }

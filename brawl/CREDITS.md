@@ -7,6 +7,7 @@
 | 폐차장 배경 (`art/yard-*.png`) | 이 프로젝트용으로 AI 이미지 생성(Grok Bot의 `generateImage`) 후 크로마키·팔레트 양자화·도트 다운스케일·가로 이음 처리 | 자체 제작물 |
 | 예전 코드 캐릭터 리그 (`js/moves.js`·`js/gfx.js`) | 절차적 스켈레톤 도트, 직접 제작 (지금은 위치 계산용, `spr` 없는 적 대비용) | 자체 제작 |
 | 타격 이펙트 그림 (`assets/fx-*.png`: 손 충격 고리, 발 충격, 큰 타격 별, 마무리 방사, KO 폭발, 먼지) | **PixelLab**으로 생성한 정지 그림(발·KO 그림은 배경 제거 후 사용)을 `game.js`·`main.js` 에서 코드로 키우고 돌리고 흐리게 연출 | 이 프로젝트 자체 제작물 |
+| 화면 조작 버튼 그림 (`assets/btn-punch·kick·dodge·dpad·pause.png`) | **PixelLab**으로 생성한 정지 그림(배경 투명). 손/발/회피 글자는 그림 위에 코드(HTML/CSS)로 얹고, 누름 표시(어둡게·0.94배, 십자키 팔 호박색 덧칠)도 CSS로 처리 | 이 프로젝트 자체 제작물 |
 | 파편·충격 고리·속도선 | `js/main.js` 코드로 생성 | 자체 제작 |
 | 효과음·배경음악 (`assets/audio/`) | OpenGameArt.org 의 CC0 작품(qubodup, artisticdude, rubberduck, wobbleboxx, Listener, Kenney, tricksntraps) — 파일별 출처 URL·작가는 `assets/audio/CREDITS.md` | CC0 (퍼블릭 도메인) |
 | 보스 포효·"GO!" 소리, 파일 로딩 실패 시 대체음 | `js/audio.js` WebAudio 합성, 직접 제작 | 자체 제작 |
