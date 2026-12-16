@@ -30,8 +30,13 @@
     el.bannerText = el.banner.querySelector("span");
     Array.prototype.forEach.call(document.querySelectorAll(".recipes"), ui.recipes);
     Array.prototype.forEach.call(document.querySelectorAll(".arrs"), function (n) { n.innerHTML = arrowsHtml(n.textContent); });
-    // 얼굴 그림 (도트)
+    // 얼굴 그림: 게임 속 훈 스프라이트(대기 3번 프레임, 오른쪽 보기)의 머리·어깨를 잘라 2배 최근접 확대한 assets/hero_portrait.png
     var c = $("face"), x = c.getContext("2d");
+    c.width = 52; c.height = 52; x.imageSmoothingEnabled = false;
+    var pim = new Image();
+    pim.onload = function () { x.clearRect(0, 0, 52, 52); x.drawImage(pim, 0, 0, 52, 52); };
+    pim.src = "assets/hero_portrait.png?v=21";
+    /* 예전 따로 그린 얼굴 (이제는 쓰지 않음)
     B.gfx.setCtx(x);
     var g = B.gfx;
     g.rect(0, 0, 20, 20, "#2a2240");
@@ -43,6 +48,7 @@
     g.rect(5, 1, 2, 2, "#1b1620"); g.rect(9, 0, 2, 3, "#1b1620"); g.rect(13, 1, 2, 2, "#1b1620");
     g.rect(6, 10, 2, 2, "#14101c"); g.rect(12, 10, 2, 2, "#14101c"); g.rect(9, 14, 3, 1, "#a1634a");
     g.rect(14, 3, 2, 1, "#4a4260");
+    */
   };
   ui.hudReset = function () { lastCombo = 0; lastCd = -1; el.combo.className = ""; el.go.classList.remove("show"); el.ebox.classList.remove("show"); el.banner.className = ""; ui.hud(); };
   ui.hideAll = function () { ["title", "pause", "over", "clear"].forEach(function (k) { el[k].classList.remove("show"); }); };

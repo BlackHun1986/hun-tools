@@ -101,6 +101,7 @@
     tc.setTransform(1, 0, 0, 1, 0, 0); tc.globalCompositeOperation = "source-atop"; tc.fillStyle = (ECOL[gh.tint] || ECOL.P)[1]; tc.fillRect(0, 0, 200, 170); tc.globalCompositeOperation = "source-over";
     ctx.globalAlpha = k * 0.5; ctx.drawImage(tintc, cx - 100, cy - 100); ctx.globalAlpha = 1;
   }
+  var FXS = 0.5;   // PixelLab 타격·먼지 이펙트 그림은 화면 크기의 50%로 (맞은 지점 기준 그대로)
   var BACKFX = { dpuff: 1, spark: 1, ring: 1, shock: 1, lines: 1, dust: 1, wisp: 1 };
   function drawFx(f, front) {
     var k = f.life / (f.max || 1), i;
@@ -108,13 +109,13 @@
     if (!front !== !!BACKFX[f.k]) return;
     if (f.k === "fximg") {
       var im = B.spr.fx(f.img); if (!im) return;
-      var tt = (f.max - f.life) / f.max, grow = tt < 0.3 ? 0.35 + 0.65 * (1 - Math.pow(1 - tt / 0.3, 3)) : 1 + (tt - 0.3) * 0.18, fw = f.w * grow, fh = fw * im.height / im.width;
+      var tt = (f.max - f.life) / f.max, grow = tt < 0.3 ? 0.35 + 0.65 * (1 - Math.pow(1 - tt / 0.3, 3)) : 1 + (tt - 0.3) * 0.18, fw = f.w * grow * FXS, fh = fw * im.height / im.width;
       ctx.save(); ctx.globalAlpha = Math.max(0, tt < 0.5 ? 1 : 1 - (tt - 0.5) / 0.5); ctx.translate(Math.round(f.x), Math.round(f.y));
       if (f.dir < 0) ctx.scale(-1, 1);
       ctx.rotate(f.rot0 + f.spin * tt); ctx.drawImage(im, -fw * f.ax, -fh * f.ay, fw, fh); ctx.restore();
     } else if (f.k === "dpuff") {
       var dm = B.spr.fx("dust"); if (!dm) return;
-      var dk = f.life / f.max, dw = 32 * f.sc * (1.5 - dk * 0.5);
+      var dk = f.life / f.max, dw = 32 * f.sc * (1.5 - dk * 0.5) * FXS;
       ctx.save(); ctx.globalAlpha = Math.min(1, dk * 1.4) * 0.75; ctx.translate(Math.round(f.x), Math.round(f.y)); ctx.rotate(f.rot); if (f.flip) ctx.scale(-1, 1); ctx.drawImage(dm, -dw / 2, -dw / 2, dw, dw); ctx.restore();
     } else if (f.k === "burst") {
       var fr = Math.min(B.fxart.NF - 1, Math.floor((f.max - f.life) / f.per)), spr = B.fxart.burst(f.style, f.size, f.v, fr), sc = f.big || 1;
