@@ -3,7 +3,7 @@
    엔진은 e.sp(그릴 때 필요한 값 한 묶음)만 만들고, 실제 그림은 B.spr.draw 가 그려요. 피격·구르기·쓰러짐은 같은 프레임을 기울이고 찌그러뜨리는 코드 트윈이에요. */
 (function (B) {
   "use strict";
-  var CW = 78, CH = 65, AX = 39, V = "?v=24";
+  var CW = 78, CH = 65, AX = 39, V = "?v=25";
   // 주인공 대기: 자세가 잡힌 3~5번 프레임만 천천히 왕복(발 들기 프레임은 걷는 것처럼 보여서 제외)
   var IDLE_LOOP = [3, 4, 5, 4];
   var ROWS = { hero: ["idle", "walk", "jab", "kick", "roll", "uppercut", "rkick"], thug: ["idle", "walk", "punch", "hit"], brute: ["idle", "walk", "punch", "hit"], boss: ["idle", "walk", "punch", "hit"] };
@@ -108,11 +108,14 @@
     ctx.save();
     ctx.translate(d.x, d.y);
     ctx.scale(d.face * s * (q ? q.sx : 1), s * (q ? q.sy : 1));
-    ctx.translate(0, d.py);
+    // 캐릭터마다 시트 칸 크기가 달라요(보스 고해상도 시트). 칸 크기는 불러온 그림에서 계산하고, 회전 중심도 칸 높이에 맞춰 옮겨요.
+    var rows = ROWS[d.ch] || ROWS.thug, cw = img.width / 9, ch = img.height / rows.length, ax = Math.round(cw / 2);
+    var py = Math.round(d.py * ch / CH);
+    ctx.translate(0, py);
     if (d.rot) ctx.rotate(d.rot * Math.PI / 180);
     ctx.scale(d.sx, d.sy);
     if (o.alpha !== undefined) ctx.globalAlpha = o.alpha;
-    ctx.drawImage(img, d.col * CW, d.row * CH, CW, CH, -AX, -CH - d.py, CW, CH);
+    ctx.drawImage(img, d.col * cw, d.row * ch, cw, ch, -ax, -ch - py, cw, ch);
     ctx.restore();
   }
   B.spr = { load: load, compute: compute, make: make, draw: draw, fx: function (n) { return FX[n]; }, isReady: function () { return ready; }, CW: CW, CH: CH, AX: AX, H: 62 };
