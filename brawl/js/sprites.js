@@ -3,7 +3,7 @@
    엔진은 e.sp(그릴 때 필요한 값 한 묶음)만 만들고, 실제 그림은 B.spr.draw 가 그려요. 피격·구르기·쓰러짐은 같은 프레임을 기울이고 찌그러뜨리는 코드 트윈이에요. */
 (function (B) {
   "use strict";
-  var CW = 78, CH = 65, AX = 39, V = "?v=26";
+  var CW = 78, CH = 65, AX = 39, V = "?v=27";
   // 주인공 대기: 자세가 잡힌 3~5번 프레임만 천천히 왕복(발 들기 프레임은 걷는 것처럼 보여서 제외)
   var IDLE_LOOP = [3, 4, 5, 4];
   var ROWS = { hero: ["idle", "walk", "jab", "kick", "roll", "uppercut", "rkick"], thug: ["idle", "walk", "punch", "hit"], brute: ["idle", "walk", "punch", "hit"], boss: ["idle", "walk", "punch", "hit"] };

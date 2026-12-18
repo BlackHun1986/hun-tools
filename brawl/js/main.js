@@ -171,7 +171,7 @@
     if (md === "play" || md === "pause") {
       var p = G.player, i;
       if (G.wst === "victory" || (p && p.hp <= 0)) s = null;
-      else { s = "stage"; for (i = 0; i < G.ents.length; i++) if (G.ents[i].def && G.ents[i].def.boss && G.ents[i].hp > 0) { s = "boss"; break; } }
+      else { s = B.STAGE.bgm || "stage"; for (i = 0; i < G.ents.length; i++) if (G.ents[i].def && G.ents[i].def.boss && G.ents[i].hp > 0) { s = "boss"; break; } }
     }
     sfx.music(s); sfx.duck(md === "pause");
   }
@@ -193,11 +193,12 @@
     gfx.drawBackground(layers, bgCam);
     gfx.drawNeon(bgCam, G.tick);
     gfx.drawFog(bgCam, G.tick);
+    gfx.drawGrade();
     ctx.translate(-cam, 0);
     if (G.mode === "title") {
       var th = core.getTitle();
       for (var q0 = 0; q0 < G.fx.length; q0++) drawFx(G.fx[q0], false);
-      th.forEach(function (e) { gfx.shadow(e.x, e.y, 0, 2.4); B.spr.draw(ctx, e.sp, { flash: e.flash > 0, scale: 2 }); });
+      th.forEach(function (e) { gfx.shadow(e.x, e.y, 0, 1.6); B.spr.draw(ctx, e.sp, { flash: e.flash > 0, scale: 1.3 }); });   // 타이틀 캐릭터: 2배 → 1.3배
       for (var q = 0; q < G.fx.length; q++) drawFx(G.fx[q], true);
     } else {
       var i, list = G.ents.slice(); if (G.cut && G.cut.length) list = list.concat(G.cut); list.push(G.player);

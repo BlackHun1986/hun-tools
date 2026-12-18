@@ -11,6 +11,7 @@
 | title.ogg / title.mp3 | 타이틀·이야기(컷신)·결과 화면 | "Strange Experiments" (`strange_experiments_80bpm.ogg`, 0:00~1:30 구간) | tricksntraps (T & T) | CC0 | https://opengameart.org/content/t-t-free-cyberpunk-pack-2 |
 | stage.ogg / stage.mp3 | 일반 전투 | "AI Fight" (`ai_fight_120bpm.ogg`, 0:02~1:32 구간) | tricksntraps (T & T) | CC0 | https://opengameart.org/content/t-t-free-cyberpunk-pack-2 |
 | boss.ogg / boss.mp3 | 보스전 | "System Overload" (`system_overload_154bpm.ogg`, 0:09~1:40 구간) | tricksntraps (T & T) | CC0 | https://opengameart.org/content/t-t-free-cyberpunk-pack-2 |
+| alley.ogg / alley.mp3 | 2장 골목길 일반 전투 | 음원 파일 없이 코드(파이썬 합성)로 직접 만든 곡. 96 BPM, 가단조 계열 진행(Am–F–C–G / Am–F–Dm–E), 신스 베이스·패드·아르페지오·리드 선율 | 자체 제작 (BlackHun1986) | — | — |
 
 ## 효과음 (assets/audio/sfx/)
 

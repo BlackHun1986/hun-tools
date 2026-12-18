@@ -199,8 +199,8 @@
   var signs = [], fogC = null, rain = null, ARTS = {}, ART = {}, SET = null;
   /* 무대 배경 세트: 하늘 / 먼 풍경(가로로 이어짐) / 가운데 건물·더미(좌우 뒤집어 이음) / 바닥. 장(章)마다 하나씩 골라 써요. */
   var ART_SETS = {
-    alley: { sky: "art/sky.png", skyline: "art/skyline.png", facade: "art/facade.png", ground: "art/ground.png", info: "art/facade.json", skyY: -76, skyK: 0.11, farY: 20, farK: 0.26, midH: 90, midBottom: 118, groundFlip: false },
-    yard: { sky: "art/yard-sky.png", skyline: "art/yard-far.png", facade: "art/yard-mid.png", ground: "art/yard-ground.png", info: "art/yard-mid.json", skyY: -50, skyK: 0.08, farY: 10, farK: 0.22, midH: 96, midBottom: 121, groundFlip: true }
+    alley: { sky: "art/sky.png", skyline: "art/skyline.png", facade: "art/facade.png", ground: "art/ground.png", info: "art/facade.json", skyY: -76, skyK: 0.11, farY: 20, farK: 0.26, midH: 90, midBottom: 118, groundFlip: false, mood: "alley" },
+    yard: { sky: "art/yard-sky.png", skyline: "art/yard-far.png", facade: "art/yard-mid.png", ground: "art/yard-ground.png", info: "art/yard-mid.json", skyY: -50, skyK: 0.08, farY: 10, farK: 0.22, midH: 96, midBottom: 121, groundFlip: true, mood: "yard" }
   };
   function loadArt(set, done) {
     var def = ART_SETS[set] || ART_SETS.alley, left = 0, finished = false, k, A = ARTS[set] = {};
@@ -227,9 +227,10 @@
   function makeBackground(stageW) {
     var layers = [], prev = ctx, i, cv, D = SET || ART_SETS.alley;
     // 하늘 + 느린 시차
-    cv = mk(512, 216); ctx = cv.getContext("2d");
-    if (ART.sky) ctx.drawImage(ART.sky, 0, 0); else { ctx.fillStyle = "#2a1650"; ctx.fillRect(0, 0, 512, 216); }
-    layers.push({ c: cv, k: D.skyK, y: D.skyY });
+    cv = mk(1024, 216); ctx = cv.getContext("2d");
+    if (ART.sky) { ctx.drawImage(ART.sky, 0, 0); ctx.save(); ctx.translate(ART.sky.width * 2, 0); ctx.scale(-1, 1); ctx.drawImage(ART.sky, 0, 0); ctx.restore(); }
+    else { ctx.fillStyle = "#2a1650"; ctx.fillRect(0, 0, 1024, 216); }
+    layers.push({ c: cv, k: D.skyK, y: D.skyY, wrap: true });
     // 먼 풍경
     if (ART.skyline) { cv = mk(ART.skyline.width, ART.skyline.height); cv.getContext("2d").drawImage(ART.skyline, 0, 0); layers.push({ c: cv, k: D.farK, y: D.farY, wrap: true }); }
     // 가운데 층 (바닥과 같은 속도)
@@ -272,20 +273,32 @@
     }
     ctx.globalAlpha = 0.5 + 0.4 * Math.sin(t * 0.2); rect(x - 15, y - 22 + bob, 1, 3, "#fff"); rect(x - 16, y - 21 + bob, 3, 1, "#fff"); ctx.globalAlpha = 1;
   }
+  function isAlley() { return !!(SET && SET.mood === "alley"); }
   function drawNeon(cam, t) {
+    var alley = isAlley(), g0 = alley ? 2.1 : 1;
     for (var i = 0; i < signs.length; i++) {
       var s = signs[i], sx = s.x - cam;
       if (sx < -14 || sx > W + 14) continue;
       var grp = (s.x / 40) | 0;
       var drop = ((Math.floor(t / (24 + (grp % 5) * 7)) + grp) % 13 === 0) && (t % 6 < 3);
       var f = drop ? 0.3 : 0.8 + 0.2 * Math.sin(t * 0.17 + grp);
-      ctx.globalAlpha = 0.10 * f; rect(sx - 6, s.y - 5, 12, 10, s.col);
-      ctx.globalAlpha = 0.16 * f; rect(sx - 3, s.y - 3, 6, 6, s.col);
-      ctx.globalAlpha = 0.06 * f; ell(sx, GND_Y + 12 + (s.y - 60) * 0.2, 12, 3, s.col);
+      ctx.globalAlpha = 0.10 * f * g0; rect(sx - 6, s.y - 5, 12, 10, s.col);
+      ctx.globalAlpha = 0.16 * f * g0; rect(sx - 3, s.y - 3, 6, 6, s.col);
+      ctx.globalAlpha = 0.06 * f * g0; ell(sx, GND_Y + 12 + (s.y - 60) * 0.2, 12, 3, s.col);
+      if (alley) {   // 젖은 바닥에 길게 번지는 네온 반사
+        var ry = GND_Y + 16 + (s.y - 60) * 0.55;
+        for (var k = 0; k < 5; k++) {
+          var wob = Math.round(Math.sin(t * 0.09 + k * 1.7 + s.x) * 1.5);
+          ctx.globalAlpha = (0.16 - k * 0.026) * f;
+          rect(sx - 2 + wob, ry + k * 7, 5, 4, s.col);
+        }
+      }
     }
     ctx.globalAlpha = 1;
   }
+  var fogA = null;
   function drawFog(cam, t) {
+    if (isAlley()) return drawSteam(cam, t);
     if (!fogC) {
       fogC = mk(768, 44); var pc = ctx; ctx = fogC.getContext("2d"); var rr = rng(5);
       for (var i = 0; i < 46; i++) { ctx.globalAlpha = 0.07; ell(rr() * 768, 14 + rr() * 22, 30 + rr() * 50, 5 + rr() * 8, "#c9b8f0"); }
@@ -294,15 +307,44 @@
     var ox = -((cam * 1.15 + t * 0.18) % 768);
     ctx.globalAlpha = 0.5; ctx.drawImage(fogC, Math.round(ox), 104); ctx.drawImage(fogC, Math.round(ox + 768), 104); ctx.globalAlpha = 1;
   }
+  function drawSteam(cam, t) {
+    if (!fogA) {
+      fogA = mk(768, 60); var pc = ctx; ctx = fogA.getContext("2d"); var rr = rng(9);
+      for (var i = 0; i < 40; i++) {
+        var col = i % 3 === 0 ? "#ff9ad8" : i % 3 === 1 ? "#ffc27a" : "#9ad8ff";
+        ctx.globalAlpha = 0.06; ell(rr() * 768, 20 + rr() * 30, 34 + rr() * 60, 6 + rr() * 9, col);
+      }
+      ctx.globalAlpha = 1; ctx = pc;
+    }
+    var ox = -((cam * 1.1 - t * 0.22) % 768);
+    ctx.globalAlpha = 0.55; ctx.drawImage(fogA, Math.round(ox), 92); ctx.drawImage(fogA, Math.round(ox + 768), 92);
+    var ox2 = -((cam * 0.8 + t * 0.12) % 768);
+    ctx.globalAlpha = 0.35; ctx.drawImage(fogA, Math.round(ox2), 124); ctx.drawImage(fogA, Math.round(ox2 + 768), 124);
+    ctx.globalAlpha = 1;
+  }
+  var gradeC = null;
+  function drawGrade() {   // 2장: 노을빛 자홍·청록 색감 + 가로등 불빛
+    if (!isAlley()) return;
+    if (!gradeC) {
+      gradeC = mk(W, H); var pc = ctx; ctx = gradeC.getContext("2d");
+      var g = ctx.createLinearGradient(0, 0, 0, H);
+      g.addColorStop(0, "rgba(255, 70, 150, 0.16)"); g.addColorStop(0.45, "rgba(150, 40, 140, 0.08)"); g.addColorStop(1, "rgba(20, 60, 140, 0.14)");
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      ctx = pc;
+    }
+    ctx.globalAlpha = 1; ctx.drawImage(gradeC, 0, 0);
+  }
   function drawRain(t) {
     if (!rain) { var rr = rng(21); rain = []; for (var i = 0; i < 70; i++) rain.push({ x: rr() * (W + 40), y: rr() * H, v: 4 + rr() * 3 }); }
-    ctx.fillStyle = "#b4c2ff";
+    var alley = isAlley();
+    ctx.fillStyle = alley ? "#e0c8ff" : "#b4c2ff";
     for (var i = 0; i < rain.length; i++) {
+      if (alley && i % 3) continue;   // 2장은 가벼운 이슬비
       var d = rain[i]; d.y += d.v; d.x -= 1.4;
       if (d.y > H + 6) { d.y = -6; d.x = Math.random() * (W + 40); }
-      ctx.globalAlpha = 0.26; ctx.fillRect(Math.round(d.x), Math.round(d.y), 1, 4); ctx.fillRect(Math.round(d.x) + 1, Math.round(d.y) + 4, 1, 2);
+      ctx.globalAlpha = alley ? 0.16 : 0.26; ctx.fillRect(Math.round(d.x), Math.round(d.y), 1, alley ? 3 : 4); if (!alley) ctx.fillRect(Math.round(d.x) + 1, Math.round(d.y) + 4, 1, 2);
     }
     ctx.globalAlpha = 1;
   }
-  B.gfx = { loadArt: loadArt, drawNeon: drawNeon, drawFog: drawFog, drawRain: drawRain, lite: lite, ell: ell, W: W, H: H, OUT: OUT, setCtx: setCtx, rect: rect, line: line, disc: disc, solve: solve, drawChar: drawChar, shadow: shadow, looks: looks, makeBackground: makeBackground, drawBackground: drawBackground, drawChicken: drawChicken, rng: rng, mk: mk };
+  B.gfx = { loadArt: loadArt, drawNeon: drawNeon, drawFog: drawFog, drawGrade: drawGrade, drawRain: drawRain, lite: lite, ell: ell, W: W, H: H, OUT: OUT, setCtx: setCtx, rect: rect, line: line, disc: disc, solve: solve, drawChar: drawChar, shadow: shadow, looks: looks, makeBackground: makeBackground, drawBackground: drawBackground, drawChicken: drawChicken, rng: rng, mk: mk };
 })(window.B = window.B || {});

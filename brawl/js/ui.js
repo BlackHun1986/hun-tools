@@ -35,7 +35,7 @@
     c.width = 52; c.height = 52; x.imageSmoothingEnabled = false;
     var pim = new Image();
     pim.onload = function () { x.clearRect(0, 0, 52, 52); x.drawImage(pim, 0, 0, 52, 52); };
-    pim.src = "assets/hero_portrait.png?v=26";
+    pim.src = "assets/hero_portrait.png?v=27";
     /* 예전 따로 그린 얼굴 (이제는 쓰지 않음)
     B.gfx.setCtx(x);
     var g = B.gfx;

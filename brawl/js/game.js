@@ -6,10 +6,10 @@
   function HERO() { return B.hero; }
   var LIMB = { fh: "hf", bh: "hb", ff: "ff", bf: "fb" };
   /* 무대: 장(章) 데이터(js/story.js)에서 채워요. setChapter(n)을 부르면 웨이브·잠금 위치·배경 세트가 바뀌어요. */
-  var STAGE = { id: 1, W: 1536, locks: [0, 384, 768, 1152], waves: [], title: "", art: "alley", boss: null, chapter: null };
+  var STAGE = { id: 1, W: 1536, locks: [0, 384, 768, 1152], waves: [], title: "", art: "alley", bgm: "stage", boss: null, chapter: null };
   function setChapter(id) {
     var c = B.story.get(id);
-    STAGE.id = c.id; STAGE.chapter = c; STAGE.waves = c.waves; STAGE.title = c.stageName; STAGE.art = c.art || "alley"; STAGE.boss = c.boss || null;
+    STAGE.id = c.id; STAGE.chapter = c; STAGE.waves = c.waves; STAGE.title = c.stageName; STAGE.art = c.art || "alley"; STAGE.bgm = c.bgm || "stage"; STAGE.boss = c.boss || null;
     G.thugBag = null;   // 장이 바뀌면 똘마니 주머니를 새로 섞어요
     STAGE.locks = c.waves.map(function (w, i) { return i * 384; }); STAGE.W = c.waves.length * 384;
     return c;
@@ -738,11 +738,11 @@
     if (hf < 0) h.sp = B.spr.make("hero", "idle", [3, 4, 5, 4][Math.floor(h.t / 12) % 4], h.x, h.y, 1);
     else h.sp = B.spr.make("hero", "jab", hf < 5 ? [2, 3, 4, 5, 6][hf] : hf, h.x, h.y, 1);
     if (ph >= 36 && ph < 80) {
-      var k = (ph - 36) / 44; f.x = 330 + 16 * M.ease(Math.min(1, k * 3), "out") - 16 * M.ease(Math.max(0, (k - 0.6) / 0.4), "io");
+      var k = (ph - 36) / 44; f.x = 304 + 11 * M.ease(Math.min(1, k * 3), "out") - 11 * M.ease(Math.max(0, (k - 0.6) / 0.4), "io");
       f.sp = B.spr.make("thug", "hit", ph < 40 ? 3 : ph < 48 ? 4 : ph < 60 ? 6 : 7, f.x, f.y, -1, ph < 52 ? -10 : -5);
-    } else { f.x = 330; f.sp = B.spr.make("thug", "idle", (Math.floor(f.t / 6) + 4) % 9, f.x, f.y, -1); }
+    } else { f.x = 304; f.sp = B.spr.make("thug", "idle", (Math.floor(f.t / 6) + 4) % 9, f.x, f.y, -1); }
     if (ph === 33) {
-      G.fxGy = undefined; spark(306, 150, 3, true, 1, "P", false, false); G.shake = 8; G.flashS = 3; G.fx.push({ k: "shock", x: 330, y: 192, r: 4, dr: 6, life: 20, max: 20, col: ELEM_COL.P }); groundFx(330, 192, 1, "P", 7, true);
+      G.fxGy = undefined; spark(283, 165, 3, true, 1, "P", false, false); G.shake = 8; G.flashS = 3; G.fx.push({ k: "shock", x: 304, y: 192, r: 4, dr: 6, life: 20, max: 20, col: ELEM_COL.P }); groundFx(304, 192, 1, "P", 7, true);
     }
     f.flash = ph >= 33 && ph < 37 ? 1 : 0;
     updFx();
@@ -771,7 +771,7 @@
     finalize(G.player);
   }
   B.G = G; B.STAGE = STAGE;
-  B.core = { step: step, setChapter: setChapter, beginStory: beginStory, storyStep: storyStep, newGame: newGame, mkEnt: mkEnt, finalize: finalize, spawnEnemy: spawnEnemy, setup: function (o) { canvas = o.canvas; ctx = o.ctx; layers = o.layers; stageEl = o.stage; titleHero = mkEnt("hero", 232, 192); titleFoe = mkEnt("thug", 330, 192); titleHero.face = 1; titleFoe.face = -1; titleStep(); }, setU: function (v) { u = v; },
+  B.core = { step: step, setChapter: setChapter, beginStory: beginStory, storyStep: storyStep, newGame: newGame, mkEnt: mkEnt, finalize: finalize, spawnEnemy: spawnEnemy, setup: function (o) { canvas = o.canvas; ctx = o.ctx; layers = o.layers; stageEl = o.stage; titleHero = mkEnt("hero", 236, 192); titleFoe = mkEnt("thug", 304, 192); titleHero.face = 1; titleFoe.face = -1; titleStep(); }, setU: function (v) { u = v; },
     startAttack: startAttack, startDash: startDash, get EVADE_CD() { return B.hero.evade.cd; },  endGame: endGame, DEFS: DEFS, LIMB: LIMB, rnd: rnd, clamp: clamp, getTitle: function () { return [titleHero, titleFoe]; } };
   var ui = B.ui = B.ui || {};
 })(window.B = window.B || {});

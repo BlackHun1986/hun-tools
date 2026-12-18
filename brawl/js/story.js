@@ -26,6 +26,7 @@
     title: "1장",
     stageName: "1장 · 폐차장",
     art: "yard",                                  // art/yard-*.png 배경 세트 (gfx.js ART_SETS)
+    bgm: "stage",                                 // 전투 배경음악 (js/audio.js TRACKS): 1장은 기존 곡
     intro: [
       { cap: true, text: "새벽 두 시. 도시 끝, 폐차장." },
       { who: "훈", text: "오늘로 끝낸다. 이 바닥도, 조직도." },
@@ -54,6 +55,7 @@
     title: "2장",
     stageName: "2장 · 골목길",
     art: "alley",                                 // art/sky·skyline·facade·ground.png 골목길 배경 세트
+    bgm: "alley",                                 // 2장 전용 배경음악: 밤 골목 느낌의 단조 신스 (assets/audio/bgm/alley.*)
     thugs: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14],   // 기존 똘마니 10종 + 새 똘마니 4종(thug11~14: 삐뚤어진 유도·레슬러 선수)
     intro: [
       { cap: true, text: "밤의 골목길. 폐차장을 빠져나온 훈의 앞을, 좁고 어두운 길이 가로막는다." },
