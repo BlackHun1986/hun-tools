@@ -10,6 +10,7 @@
   function setChapter(id) {
     var c = B.story.get(id);
     STAGE.id = c.id; STAGE.chapter = c; STAGE.waves = c.waves; STAGE.title = c.stageName; STAGE.art = c.art || "alley"; STAGE.boss = c.boss || null;
+    G.thugBag = null;   // 장이 바뀌면 똘마니 주머니를 새로 섞어요
     STAGE.locks = c.waves.map(function (w, i) { return i * 384; }); STAGE.W = c.waves.length * 384;
     return c;
   }
@@ -18,6 +19,8 @@
     thug: { look: "thug", spr: "thug", atk: "tp", name: "똘마니", hp: 40, spd: 0.85, w: 7, range: 24, ring: 82, cool: [50, 100], size: 1 },
     brute: { look: "thug", spr: "brute", atk: "hook", name: "덩치", hp: 90, spd: 0.6, w: 9, range: 30, ring: 96, cool: [80, 125], size: 1 },
     boss: { look: "boss", spr: "boss", name: "백상어", hp: 280, spd: 0.98, w: 12, range: 52, scale: 1.35, ring: 90, cool: [38, 70], size: 1, boss: true },
+    /* 2장 보스 간부 불곰: 백상어보다 조금 크고 단단하지만 느리고, 공격 뒤 빈틈이 길어요 */
+    bulgom: { look: "boss", spr: "bulgom", name: "간부 불곰", hp: 320, spd: 0.8, w: 13, range: 52, scale: 1.45, ring: 90, cool: [46, 80], size: 1, boss: true },
     /* 이전 판 호환(스프라이트 없음, 코드로 그리는 리그) */
     pipe: { look: "pipe", name: "쇠파이프", hp: 64, spd: 0.62, w: 8, range: 36, ring: 96, cool: [70, 115], size: 1.12, atk: "swing" },
     kicker: { look: "kicker", name: "날쌘돌이", hp: 28, spd: 1.2, w: 7, range: 30, ring: 70, cool: [55, 100], size: 1, atk: "kk" }
@@ -40,7 +43,8 @@
     wary: { cool: 1.3, spd: 0.95, hold: 1.3, wary: 0.5, flank: false },
     flank: { cool: 1, spd: 1.05, hold: 1, wary: 0.2, flank: true }
   };
-  var LOOKPERS = { 1: "norm", 2: "aggro", 3: "wary", 4: "aggro", 5: "flank", 6: "norm", 7: "aggro", 8: "wary", 9: "flank", 10: "aggro" };
+  var LOOKPERS = { 1: "norm", 2: "aggro", 3: "wary", 4: "aggro", 5: "flank", 6: "norm", 7: "aggro", 8: "wary", 9: "flank", 10: "aggro",
+    11: "wary", 12: "flank", 13: "aggro", 14: "aggro" };   // 2장 새 똘마니: 11 다부진 유도(신중), 12 큰 키 유도(돌아 들어옴), 13 덩치 레슬러·14 금발 레슬러(공격적)
   function persFor(e) {
     if (e.def.boss) return PERS.norm;
     if (e.type === "kicker") return PERS.aggro;
@@ -48,7 +52,10 @@
     var m = /^thug(\d+)?$/.exec(e.spr || e.def.spr || "thug"), n = m && m[1] ? +m[1] : 1;
     return PERS[LOOKPERS[n] || "norm"];
   }
+  /* 장의 보스: 장 데이터 boss.type (없으면 1장 백상어 "boss"). 웨이브·컷신의 "boss" 는 이 종류로 바뀌어요 */
+  function bossType() { var t = STAGE.chapter && STAGE.chapter.boss && STAGE.chapter.boss.type; return t && DEFS[t] ? t : "boss"; }
   function mkEnt(type, x, y) {
+    if (type === "boss") type = bossType();
     var hd = B.hero, d = type === "hero" ? { look: hd.look, spr: hd.spr, name: hd.name, hp: hd.stats.hp, w: hd.stats.w, size: hd.stats.size } : DEFS[type];
     var e = { id: ++G.uid, type: type, def: d, look: gfx.looks[d.look], x: x, y: y, z: 0, vx: 0, vy: 0, vz: 0, face: 1, hp: d.hp, maxhp: d.hp,
       state: "idle", sf: 0, t: 0, move: null, mf: 0, mid: "", hits: {}, flash: 0, flashUntil: 0, sq: null, invuln: 0, shk: 0, trail: [], moving: false, walkPh: 0,
@@ -572,7 +579,7 @@
   /* 똘마니 10종(능력치는 모두 같음): 10개를 섞은 주머니에서 하나씩 꺼내서, 화면에 늘 여러 종류가 섞여 나와요 */
   function thugLook() {
     if (!G.thugBag || !G.thugBag.length) {
-      var b = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], i, j, k;
+      var b = ((STAGE.chapter && STAGE.chapter.thugs) || [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]).slice(), i, j, k;   // 장 데이터 thugs 로 나오는 똘마니 종류를 정해요
       for (i = b.length - 1; i > 0; i--) { j = (R() * (i + 1)) | 0; k = b[i]; b[i] = b[j]; b[j] = k; }
       G.thugBag = b;
     }
@@ -584,7 +591,7 @@
     if (type === "thug") e.spr = thugLook();
     e.pers = persFor(e); e.cool = rnd(45, 95);
     G.ents.push(e); finalize(e);
-    if (type === "boss") { sfx.play("roar"); G.shake = 6; }
+    if (e.def.boss) { sfx.play("roar"); G.shake = 6; }
     return e;
   }
   function startWave(i) {

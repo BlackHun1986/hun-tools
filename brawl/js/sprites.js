@@ -3,11 +3,12 @@
    엔진은 e.sp(그릴 때 필요한 값 한 묶음)만 만들고, 실제 그림은 B.spr.draw 가 그려요. 피격·구르기·쓰러짐은 같은 프레임을 기울이고 찌그러뜨리는 코드 트윈이에요. */
 (function (B) {
   "use strict";
-  var CW = 78, CH = 65, AX = 39, V = "?v=22";
+  var CW = 78, CH = 65, AX = 39, V = "?v=24";
   // 주인공 대기: 자세가 잡힌 3~5번 프레임만 천천히 왕복(발 들기 프레임은 걷는 것처럼 보여서 제외)
   var IDLE_LOOP = [3, 4, 5, 4];
   var ROWS = { hero: ["idle", "walk", "jab", "kick", "roll", "uppercut", "rkick"], thug: ["idle", "walk", "punch", "hit"], brute: ["idle", "walk", "punch", "hit"], boss: ["idle", "walk", "punch", "hit"] };
-  for (var tv = 2; tv <= 10; tv++) ROWS["thug" + tv] = ROWS.thug;      // 똘마니 10종: thug(원본), thug2~5(PixelLab 신규), thug6~10(옷 색 바꾼 변형)
+  ROWS.bulgom = ROWS.boss;                                              // 2장 보스 간부 불곰
+  for (var tv = 2; tv <= 14; tv++) ROWS["thug" + tv] = ROWS.thug;      // 똘마니: thug(원본), thug2~5(PixelLab 신규), thug6~10(옷 색 바꾼 변형), thug11~14(2장 PixelLab 신규: 유도·레슬러)
   var FXF = { punch: "fx-punch", kick: "fx-kick", heavy: "fx-heavy", finisher: "fx-finisher", ko: "fx-ko", dust: "fx-dust" };
   var IMG = {}, FL = {}, TN = {}, FX = {}, ready = false;
   var WIND = [2, 3, 4, 5, 6];            // 공격 준비 프레임, 7 = 맞히는 순간, 8 = 거두기
