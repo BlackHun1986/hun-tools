@@ -1648,3 +1648,40 @@ html, body {
   justify-content: flex-start;
   margin-top: 5px;
 }
+
+/* v12 검 제작 재료 */
+.mat-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+.mat-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 6px 1px 2px;
+  border-radius: 3px;
+  border: 1px solid #5d8f5a;
+  background: rgba(18, 40, 22, 0.75);
+  color: #b9f0a8;
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+.mat-chip img {
+  width: 18px;
+  height: 18px;
+  image-rendering: pixelated;
+}
+.mat-chip b { font-variant-numeric: tabular-nums; }
+.mat-chip.lack {
+  border-color: #a8606a;
+  background: rgba(58, 24, 30, 0.7);
+  color: #f2a8ae;
+}
+.mat-strip { margin-top: -2px; }
+.mat-strip .stat-chip img { width: 18px; height: 18px; image-rendering: pixelated; }
+.bag-detail-line b { color: #ffd98a; margin-right: 3px; }
+.bag-slot.mat-slot.unowned img { filter: grayscale(0.6) brightness(0.55); opacity: 0.8; }

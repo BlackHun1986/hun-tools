@@ -1,4 +1,4 @@
-// 모든 픽셀랩 PNG 에셋 선로딩 및 정면 초상화 크롭 유틸리티 (v11)
+// 모든 픽셀랩 PNG 에셋 선로딩 및 정면 초상화 크롭 유틸리티 (v12)
 
 const IMAGE_LIST = {
   // Sprites
@@ -96,6 +96,14 @@ const IMAGE_LIST = {
   icon_elixir_3: "./assets/items/icon_elixir_3.png",
   icon_elixir_4: "./assets/items/icon_elixir_4.png",
   icon_elixir_5: "./assets/items/icon_elixir_5.png",
+
+  // v12 검 제작 재료
+  mat_iron_ore: "./assets/items/mat_iron_ore.png",
+  mat_whetstone: "./assets/items/mat_whetstone.png",
+  mat_plum_sap: "./assets/items/mat_plum_sap.png",
+  mat_fire_coal: "./assets/items/mat_fire_coal.png",
+  mat_tiger_fang: "./assets/items/mat_tiger_fang.png",
+  mat_star_crystal: "./assets/items/mat_star_crystal.png",
 };
 
 export const IMG = {};
@@ -111,7 +119,7 @@ export async function loadAllAssets() {
           resolve();
         };
         img.onerror = () => reject(new Error("이미지 로딩 실패: " + src));
-        img.src = src.includes("?") ? src : src + "?v=v11";
+        img.src = src.includes("?") ? src : src + "?v=v12";
       })
     )
   );

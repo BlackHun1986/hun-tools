@@ -1,4 +1,4 @@
-// 100% 순수 한글 데이터 — 한자 사용 금지 (v11)
+// 100% 순수 한글 데이터 — 한자 사용 금지 (v12)
 
 export const CANVAS_W = 640;
 export const CANVAS_H = 360;
@@ -114,6 +114,29 @@ export const ALL_SHARD_TYPES = [
 export const SHARD_TYPES = ALL_SHARD_TYPES.filter((s) => s.stageUnlock <= CURRENT_MAX_STAGE);
 export const SHARD_MAP = Object.fromEntries(ALL_SHARD_TYPES.map((s) => [s.id, s]));
 
+// v12 검 제작 재료 (픽셀랩 64x64 아이콘)
+export const CRAFT_MATERIALS = [
+  { id: "mat_iron_ore", name: "현철 광석", icon: "./assets/items/mat_iron_ore.png", color: "#7a8ea8", rarity: "일반",
+    stageHint: "1~3단계 사냥터 일반 몬스터 드롭",
+    desc: "검신을 벼리는 기본 쇳덩이. 화산 기슭의 산적과 짐승들이 이따금 지니고 다닌다." },
+  { id: "mat_whetstone", name: "화산 숫돌", icon: "./assets/items/mat_whetstone.png", color: "#c96a52", rarity: "일반",
+    stageHint: "1~2단계 산적·낭인 드롭",
+    desc: "붉은 화산암을 깎아 만든 숫돌. 검날을 매끄럽게 갈아 날카롭게 세운다." },
+  { id: "mat_plum_sap", name: "만년 매화진", icon: "./assets/items/mat_plum_sap.png", color: "#f5a76c", rarity: "희귀",
+    stageHint: "2~3단계 사냥터·리틀 네임드 드롭",
+    desc: "만 년을 묵은 매화나무에서 맺힌 진액. 검에 매화의 기운을 불어넣는다." },
+  { id: "mat_fire_coal", name: "적염 목탄", icon: "./assets/items/mat_fire_coal.png", color: "#ff6e38", rarity: "희귀",
+    stageHint: "2~3단계 정예·적염 암벽 드롭",
+    desc: "붉게 타오르는 숯. 대장간 화로를 뜨겁게 달구어 단단한 검을 벼리게 한다." },
+  { id: "mat_tiger_fang", name: "맹호 송곳니", icon: "./assets/items/mat_tiger_fang.png", color: "#f7e8c4", rarity: "영웅",
+    stageHint: "3단계 백호·화산 맹호 드롭",
+    desc: "맹호의 날카로운 송곳니. 명검의 손잡이와 검코를 장식하고 기운을 더한다." },
+  { id: "mat_star_crystal", name: "천외 운철정", icon: "./assets/items/mat_star_crystal.png", color: "#b57aff", rarity: "영웅",
+    stageHint: "3단계 리틀 네임드·화산 맹호 드롭",
+    desc: "하늘 밖에서 떨어진 별의 쇳조각. 전설과 신화의 명검에만 쓰이는 귀한 재료다." }
+];
+export const CRAFT_MATERIAL_MAP = Object.fromEntries(CRAFT_MATERIALS.map((m) => [m.id, m]));
+
 export const RARITY_META = {
   일반: { label: "일반", color: "#c2cad6", bg: "rgba(194,202,214,0.14)", border: "#8b96a8" },
   희귀: { label: "희귀", color: "#5ec8ff", bg: "rgba(94,200,255,0.16)",  border: "#46a8e8" },
@@ -162,7 +185,7 @@ export const ALL_SWORDS = [
   {
     id: "sword_steel", element: "celestial", stageUnlock: 1, tier: 1, name: "청강검", rarity: "일반",
     atk: 26, range: 54, obtain: "craft", sourceHint: "대장간 제작",
-    shardId: "shard_steel", shards: 12, silver: 180,
+    shardId: "shard_steel", shards: 12, silver: 180, materials: { mat_iron_ore: 3, mat_whetstone: 2 },
     fx: "fx_steel", fxName: "청강 검기", color: "#7ad6ff", particle: "steel", sfx: "steel",
     passives: { critBonus: 0.07 },
     desc: "1단계 명검. 서늘한 푸른 강철 검기를 뿜는다."
@@ -196,7 +219,7 @@ export const ALL_SWORDS = [
   {
     id: "sword_plum", element: "plum", stageUnlock: 2, tier: 2, name: "홍매검", rarity: "희귀",
     atk: 46, range: 59, obtain: "craft", sourceHint: "대장간 제작",
-    shardId: "shard_plum", shards: 24, silver: 450,
+    shardId: "shard_plum", shards: 24, silver: 450, materials: { mat_iron_ore: 4, mat_plum_sap: 3 },
     fx: "fx_plum", fxName: "홍매 꽃잎", color: "#ff6e9c", particle: "plum", sfx: "plum",
     passives: { critBonus: 0.10, skillPowerBonus: 0.12 },
     desc: "2단계 명검. 휘두를 때마다 붉은 매화 꽃잎이 흩날린다."
@@ -214,7 +237,7 @@ export const ALL_SWORDS = [
   {
     id: "sword_flame", element: "flame", stageUnlock: 3, tier: 3, name: "적염검", rarity: "영웅",
     atk: 66, range: 62, obtain: "craft", sourceHint: "대장간 제작",
-    shardId: "shard_flame", shards: 36, silver: 900,
+    shardId: "shard_flame", shards: 36, silver: 900, materials: { mat_fire_coal: 5, mat_plum_sap: 4 },
     fx: "fx_flame", fxName: "화염 파동", color: "#ff7b29", particle: "flame", sfx: "flame",
     passives: { critBonus: 0.14, skillPowerBonus: 0.16 },
     desc: "3단계 명검. 뜨거운 화염 파동과 불티로 적을 불태운다."
@@ -230,7 +253,7 @@ export const ALL_SWORDS = [
   {
     id: "sword_blossom", element: "plum", stageUnlock: 3, tier: 3, name: "만개 매화검", rarity: "영웅",
     atk: 74, range: 65, obtain: "craft", sourceHint: "3단계 대장간 제작",
-    shardId: "shard_flame", shards: 48, silver: 1250,
+    shardId: "shard_flame", shards: 48, silver: 1250, materials: { mat_plum_sap: 5, mat_tiger_fang: 3 },
     fx: "fx_plum", fxName: "만개 매화검강", color: "#ff5c93", particle: "plum", sfx: "plum",
     passives: { skillPowerBonus: 0.24, atkSpeedBonus: 0.12, mpRegen: 2.5 },
     desc: "화산의 만개한 매화를 형상화한 영웅 명검. 모든 무공이 폭발적으로 강해진다."
@@ -240,29 +263,29 @@ export const ALL_SWORDS = [
   { id: "sword_iron", element: "celestial", stageUnlock: 4, tier: 1, name: "무쇠검", rarity: "일반", atk: 22, range: 52, obtain: "drop", sourceHint: "4단계 드롭", shardId: null, shards: 0, silver: 0, fx: "fx_steel", fxName: "강철 일격", color: "#b0b8c4", particle: "steel", sfx: "steel", passives: { critBonus: 0.06 }, desc: "단단한 무쇠로 벼린 검." },
   { id: "sword_hunter", element: "wind", stageUnlock: 4, tier: 1, name: "사냥꾼의 단검", rarity: "일반", atk: 23, range: 49, obtain: "drop", sourceHint: "4단계 드롭", shardId: null, shards: 0, silver: 0, fx: "fx_wind", fxName: "쾌속 단격", color: "#d6dce6", particle: "wind", sfx: "wind", passives: { atkSpeedBonus: 0.14 }, desc: "가볍고 빠른 단검." },
   { id: "sword_copper", element: "celestial", stageUnlock: 1, tier: 1, name: "황동검", rarity: "일반", atk: 25, range: 52, obtain: "shop", shopSilver: 160, sourceHint: "약방 상점", shardId: null, shards: 0, silver: 0, fx: "fx_wind", fxName: "황동 빛살", color: "#e6be6a", particle: "wind", sfx: "steel", passives: { silverBonus: 0.15 }, desc: "은은한 황동 빛을 띠는 검." },
-  { id: "sword_silver", element: "celestial", stageUnlock: 2, tier: 2, name: "백은검", rarity: "희귀", atk: 44, range: 57, obtain: "craft", sourceHint: "대장간 제작", shardId: "shard_plum", shards: 20, silver: 380, fx: "fx_steel", fxName: "백은 섬광", color: "#e2f0ff", particle: "steel", sfx: "steel", passives: { critBonus: 0.11, mpRegen: 1.5 }, desc: "순백의 은빛 검기를 뿜는 명검." },
+  { id: "sword_silver", element: "celestial", stageUnlock: 2, tier: 2, name: "백은검", rarity: "희귀", atk: 44, range: 57, obtain: "craft", sourceHint: "대장간 제작", shardId: "shard_plum", shards: 20, silver: 380, materials: { mat_iron_ore: 4, mat_whetstone: 3 }, fx: "fx_steel", fxName: "백은 섬광", color: "#e2f0ff", particle: "steel", sfx: "steel", passives: { critBonus: 0.11, mpRegen: 1.5 }, desc: "순백의 은빛 검기를 뿜는 명검." },
   { id: "sword_wolf", element: "celestial", stageUnlock: 5, tier: 2, name: "늑대이빨 검", rarity: "희귀", atk: 45, range: 56, obtain: "drop", sourceHint: "5단계 드롭", shardId: null, shards: 0, silver: 0, fx: "fx_steel", fxName: "야수 물어뜯기", color: "#ccd4e0", particle: "steel", sfx: "steel", passives: { lifesteal: 0.05, atkSpeedBonus: 0.10 }, desc: "늑대의 송곳니를 닮은 날카로운 검." },
   { id: "sword_jade", element: "celestial", stageUnlock: 2, tier: 2, name: "비취검", rarity: "희귀", atk: 47, range: 58, obtain: "shop", shopSilver: 420, sourceHint: "약방 상점", shardId: null, shards: 0, silver: 0, fx: "fx_wind", fxName: "비취 청풍", color: "#6ee8b8", particle: "wind", sfx: "plum", passives: { mpRegen: 3.0, skillPowerBonus: 0.10 }, desc: "맑은 비취 옥으로 장식한 검." },
   { id: "sword_wind", element: "wind", stageUnlock: 5, tier: 2, name: "질풍세검", rarity: "희귀", atk: 48, range: 59, obtain: "drop", sourceHint: "5단계 드롭", shardId: null, shards: 0, silver: 0, fx: "fx_wind", fxName: "질풍 연참", color: "#76f5e8", particle: "wind", sfx: "wind", passives: { atkSpeedBonus: 0.18 }, desc: "바람처럼 가벼운 세검." },
   { id: "sword_frost", element: "ice", stageUnlock: 5, tier: 2, name: "서리검", rarity: "희귀", atk: 50, range: 59, obtain: "drop", sourceHint: "5단계 드롭", shardId: null, shards: 0, silver: 0, fx: "fx_steel", fxName: "한기 서리", color: "#9ee8ff", particle: "steel", sfx: "steel", passives: { skillPowerBonus: 0.15 }, desc: "차가운 서리가 맺히는 검." },
-  { id: "sword_obsidian", element: "dark", stageUnlock: 2, tier: 2, name: "흑요석 검", rarity: "희귀", atk: 52, range: 60, obtain: "craft", sourceHint: "대장간 제작", shardId: "shard_plum", shards: 28, silver: 560, fx: "fx_plum", fxName: "흑요 참격", color: "#a478ff", particle: "plum", sfx: "steel", passives: { critBonus: 0.14 }, desc: "검은 흑요석을 깎아 만든 예리한 검." },
+  { id: "sword_obsidian", element: "dark", stageUnlock: 2, tier: 2, name: "흑요석 검", rarity: "희귀", atk: 52, range: 60, obtain: "craft", sourceHint: "대장간 제작", shardId: "shard_plum", shards: 28, silver: 560, materials: { mat_iron_ore: 5, mat_fire_coal: 3 }, fx: "fx_plum", fxName: "흑요 참격", color: "#a478ff", particle: "plum", sfx: "steel", passives: { critBonus: 0.14 }, desc: "검은 흑요석을 깎아 만든 예리한 검." },
   { id: "sword_crimson", element: "dark", stageUnlock: 6, tier: 3, name: "진홍혈검", rarity: "영웅", atk: 68, range: 62, obtain: "drop", sourceHint: "6단계 드롭", shardId: null, shards: 0, silver: 0, fx: "fx_plum", fxName: "진홍 혈기", color: "#ff4769", particle: "plum", sfx: "flame", passives: { lifesteal: 0.08, critBonus: 0.12 }, desc: "붉은 기운으로 체력을 빨아들이는 혈검." },
-  { id: "sword_amber", element: "celestial", stageUnlock: 6, tier: 3, name: "호박금검", rarity: "영웅", atk: 70, range: 62, obtain: "craft", sourceHint: "대장간 제작", shardId: "shard_flame", shards: 38, silver: 980, fx: "fx_flame", fxName: "호박 광휘", color: "#ffbe42", particle: "flame", sfx: "flame", passives: { silverBonus: 0.25, skillPowerBonus: 0.14 }, desc: "황금빛 호박으로 벼린 보검." },
+  { id: "sword_amber", element: "celestial", stageUnlock: 6, tier: 3, name: "호박금검", rarity: "영웅", atk: 70, range: 62, obtain: "craft", sourceHint: "대장간 제작", shardId: "shard_flame", shards: 38, silver: 980, materials: { mat_fire_coal: 5, mat_tiger_fang: 3 }, fx: "fx_flame", fxName: "호박 광휘", color: "#ffbe42", particle: "flame", sfx: "flame", passives: { silverBonus: 0.25, skillPowerBonus: 0.14 }, desc: "황금빛 호박으로 벼린 보검." },
   { id: "sword_poison", element: "poison", stageUnlock: 6, tier: 3, name: "만독검", rarity: "영웅", atk: 72, range: 63, obtain: "drop", sourceHint: "6단계 드롭", shardId: null, shards: 0, silver: 0, fx: "fx_wind", fxName: "녹독 검기", color: "#5cff72", particle: "wind", sfx: "plum", passives: { critBonus: 0.16, atkSpeedBonus: 0.10 }, desc: "짙은 독기가 서린 보검." },
   { id: "sword_shadow", element: "dark", stageUnlock: 7, tier: 3, name: "그림자 암검", rarity: "영웅", atk: 74, range: 63, obtain: "drop", sourceHint: "7단계 드롭", shardId: null, shards: 0, silver: 0, fx: "fx_steel", fxName: "암영 일섬", color: "#8d96b8", particle: "steel", sfx: "wind", passives: { atkSpeedBonus: 0.20, critBonus: 0.16 }, desc: "그림자처럼 보이지 않는 암검." },
   { id: "sword_lightning", element: "electric", stageUnlock: 7, tier: 3, name: "자전검", rarity: "영웅", atk: 78, range: 64, obtain: "drop", sourceHint: "7단계 드롭", shardId: null, shards: 0, silver: 0, fx: "fx_thunder", fxName: "자전 섬광", color: "#c97aff", particle: "thunder", sfx: "thunder", passives: { atkSpeedBonus: 0.18, skillPowerBonus: 0.18 }, desc: "보랏빛 번개가 흐르는 검." },
   { id: "sword_cloud", element: "wind", stageUnlock: 3, tier: 3, name: "구름비단 검", rarity: "영웅", atk: 76, range: 64, obtain: "quest", sourceHint: "의뢰 4 보상", shardId: null, shards: 0, silver: 0, fx: "fx_wind", fxName: "운무 검기", color: "#d6f0ff", particle: "wind", sfx: "plum", passives: { mpRegen: 4.0, skillPowerBonus: 0.20 }, desc: "구름처럼 부드럽고 날카로운 보검." },
-  { id: "sword_thunder", element: "electric", stageUnlock: 8, tier: 4, name: "벽력검", rarity: "전설", atk: 92, range: 66, obtain: "craft", sourceHint: "대장간 제작", shardId: "shard_thunder", shards: 55, silver: 1600, fx: "fx_thunder", fxName: "번개 섬광", color: "#5ce1ff", particle: "thunder", sfx: "thunder", passives: { atkSpeedBonus: 0.20, critBonus: 0.18 }, desc: "4단계 전설 명검. 하늘의 벽력을 품었다." },
+  { id: "sword_thunder", element: "electric", stageUnlock: 8, tier: 4, name: "벽력검", rarity: "전설", atk: 92, range: 66, obtain: "craft", sourceHint: "대장간 제작", shardId: "shard_thunder", shards: 55, silver: 1600, materials: { mat_fire_coal: 6, mat_star_crystal: 3 }, fx: "fx_thunder", fxName: "번개 섬광", color: "#5ce1ff", particle: "thunder", sfx: "thunder", passives: { atkSpeedBonus: 0.20, critBonus: 0.18 }, desc: "4단계 전설 명검. 하늘의 벽력을 품었다." },
   { id: "sword_dragon", element: "celestial", stageUnlock: 8, tier: 4, name: "청룡검", rarity: "전설", atk: 96, range: 68, obtain: "drop", sourceHint: "8단계 드롭", shardId: null, shards: 0, silver: 0, fx: "fx_thunder", fxName: "청룡 승천", color: "#5ca8ff", particle: "thunder", sfx: "thunder", passives: { skillPowerBonus: 0.25, mpRegen: 4.0 }, desc: "청룡의 숨결이 깃든 전설의 검." },
-  { id: "sword_phoenix", element: "flame", stageUnlock: 8, tier: 4, name: "주작염검", rarity: "전설", atk: 98, range: 67, obtain: "craft", sourceHint: "대장간 제작", shardId: "shard_thunder", shards: 60, silver: 1850, fx: "fx_flame", fxName: "주작 화염", color: "#ff7a33", particle: "flame", sfx: "flame", passives: { lifesteal: 0.08, skillPowerBonus: 0.26 }, desc: "주작의 불꽃이 타오르는 전설의 검." },
+  { id: "sword_phoenix", element: "flame", stageUnlock: 8, tier: 4, name: "주작염검", rarity: "전설", atk: 98, range: 67, obtain: "craft", sourceHint: "대장간 제작", shardId: "shard_thunder", shards: 60, silver: 1850, materials: { mat_fire_coal: 8, mat_tiger_fang: 4, mat_star_crystal: 3 }, fx: "fx_flame", fxName: "주작 화염", color: "#ff7a33", particle: "flame", sfx: "flame", passives: { lifesteal: 0.08, skillPowerBonus: 0.26 }, desc: "주작의 불꽃이 타오르는 전설의 검." },
   { id: "sword_glacier", element: "ice", stageUnlock: 8, tier: 4, name: "만년빙검", rarity: "전설", atk: 95, range: 67, obtain: "drop", sourceHint: "8단계 드롭", shardId: null, shards: 0, silver: 0, fx: "fx_steel", fxName: "만년 빙결", color: "#6ee8ff", particle: "steel", sfx: "thunder", passives: { critBonus: 0.22, mpRegen: 3.5 }, desc: "녹지 않는 만년빙으로 빚은 검." },
   { id: "sword_eclipse", element: "dark", stageUnlock: 9, tier: 4, name: "일식검", rarity: "전설", atk: 102, range: 68, obtain: "drop", sourceHint: "9단계 드롭", shardId: null, shards: 0, silver: 0, fx: "fx_plum", fxName: "일식 암강", color: "#ff6688", particle: "plum", sfx: "thunder", passives: { critBonus: 0.24, lifesteal: 0.07 }, desc: "해와 달이 겹치는 순간의 기운을 담은 검." },
   { id: "sword_star", element: "celestial", stageUnlock: 3, tier: 4, name: "칠성검", rarity: "전설", atk: 104, range: 68, obtain: "quest", sourceHint: "의뢰 5 보상", shardId: null, shards: 0, silver: 0, fx: "fx_legend", fxName: "칠성 검진", color: "#ffe28a", particle: "legend", sfx: "legend", passives: { skillPowerBonus: 0.28, critBonus: 0.18 }, desc: "북두칠성의 별빛을 새긴 전설의 보검." },
-  { id: "sword_violet", element: "celestial", stageUnlock: 9, tier: 4, name: "자하신검", rarity: "전설", atk: 108, range: 69, obtain: "craft", sourceHint: "대장간 제작", shardId: "shard_thunder", shards: 65, silver: 2100, fx: "fx_plum", fxName: "자하 신강", color: "#c266ff", particle: "plum", sfx: "legend", passives: { mpRegen: 5.0, skillPowerBonus: 0.30 }, desc: "화산 최고 심법 자하신공과 공명하는 검." },
-  { id: "sword_golden_plum", element: "plum", stageUnlock: 9, tier: 4, name: "황금매화검", rarity: "전설", atk: 112, range: 70, obtain: "craft", sourceHint: "대장간 제작", shardId: "shard_thunder", shards: 70, silver: 2300, fx: "fx_legend", fxName: "황금 매화", color: "#ffd452", particle: "legend", sfx: "legend", passives: { silverBonus: 0.35, critBonus: 0.20, skillPowerBonus: 0.26 }, desc: "황금빛 매화 문양이 빛나는 전설 명검." },
-  { id: "sword_legend", element: "plum", stageUnlock: 10, tier: 5, name: "매화검존의 신검", rarity: "신화", atk: 130, range: 72, obtain: "craft", sourceHint: "대장간 제작", shardId: "shard_legend", shards: 75, silver: 2800, fx: "fx_legend", fxName: "황금 매화 만개", color: "#ffd452", particle: "legend", sfx: "legend", passives: { critBonus: 0.26, skillPowerBonus: 0.35, atkSpeedBonus: 0.18 }, desc: "매화검존의 전설이 깃든 신검." },
+  { id: "sword_violet", element: "celestial", stageUnlock: 9, tier: 4, name: "자하신검", rarity: "전설", atk: 108, range: 69, obtain: "craft", sourceHint: "대장간 제작", shardId: "shard_thunder", shards: 65, silver: 2100, materials: { mat_plum_sap: 8, mat_star_crystal: 4 }, fx: "fx_plum", fxName: "자하 신강", color: "#c266ff", particle: "plum", sfx: "legend", passives: { mpRegen: 5.0, skillPowerBonus: 0.30 }, desc: "화산 최고 심법 자하신공과 공명하는 검." },
+  { id: "sword_golden_plum", element: "plum", stageUnlock: 9, tier: 4, name: "황금매화검", rarity: "전설", atk: 112, range: 70, obtain: "craft", sourceHint: "대장간 제작", shardId: "shard_thunder", shards: 70, silver: 2300, materials: { mat_plum_sap: 8, mat_tiger_fang: 5, mat_star_crystal: 4 }, fx: "fx_legend", fxName: "황금 매화", color: "#ffd452", particle: "legend", sfx: "legend", passives: { silverBonus: 0.35, critBonus: 0.20, skillPowerBonus: 0.26 }, desc: "황금빛 매화 문양이 빛나는 전설 명검." },
+  { id: "sword_legend", element: "plum", stageUnlock: 10, tier: 5, name: "매화검존의 신검", rarity: "신화", atk: 130, range: 72, obtain: "craft", sourceHint: "대장간 제작", shardId: "shard_legend", shards: 75, silver: 2800, materials: { mat_plum_sap: 10, mat_tiger_fang: 6, mat_star_crystal: 6 }, fx: "fx_legend", fxName: "황금 매화 만개", color: "#ffd452", particle: "legend", sfx: "legend", passives: { critBonus: 0.26, skillPowerBonus: 0.35, atkSpeedBonus: 0.18 }, desc: "매화검존의 전설이 깃든 신검." },
   { id: "sword_heaven", element: "dark", stageUnlock: 10, tier: 5, name: "천마멸절검", rarity: "신화", atk: 138, range: 74, obtain: "drop", sourceHint: "10단계 극희귀 드롭", shardId: null, shards: 0, silver: 0, fx: "fx_flame", fxName: "천마 멸절", color: "#ff477e", particle: "flame", sfx: "legend", passives: { critBonus: 0.30, lifesteal: 0.10 }, desc: "천마를 베어낸 기세가 서린 신화의 검." },
-  { id: "sword_taecheong", element: "celestial", stageUnlock: 10, tier: 5, name: "태청선검", rarity: "신화", atk: 142, range: 74, obtain: "craft", sourceHint: "최상위 대장간 제작", shardId: "shard_legend", shards: 90, silver: 3600, fx: "fx_thunder", fxName: "태청 선강", color: "#a8f0ff", particle: "thunder", sfx: "legend", passives: { mpRegen: 6.0, skillPowerBonus: 0.40, atkSpeedBonus: 0.20 }, desc: "태청의 경지에 오른 신선들의 검." },
+  { id: "sword_taecheong", element: "celestial", stageUnlock: 10, tier: 5, name: "태청선검", rarity: "신화", atk: 142, range: 74, obtain: "craft", sourceHint: "최상위 대장간 제작", shardId: "shard_legend", shards: 90, silver: 3600, materials: { mat_iron_ore: 12, mat_tiger_fang: 8, mat_star_crystal: 8 }, fx: "fx_thunder", fxName: "태청 선강", color: "#a8f0ff", particle: "thunder", sfx: "legend", passives: { mpRegen: 6.0, skillPowerBonus: 0.40, atkSpeedBonus: 0.20 }, desc: "태청의 경지에 오른 신선들의 검." },
   { id: "sword_hwasan_king", element: "plum", stageUnlock: 10, tier: 5, name: "화산개파 성검", rarity: "신화", atk: 150, range: 76, obtain: "codex", sourceHint: "검 도감 수집 달성 보상", shardId: null, shards: 0, silver: 0, fx: "fx_legend", fxName: "화산 개파 검강", color: "#ffe066", particle: "legend", sfx: "legend", passives: { critBonus: 0.28, skillPowerBonus: 0.42, lifesteal: 0.08, mpRegen: 5.0 }, desc: "화산파 개파조사의 성검. 모든 검을 모은 자에게 허락된다." }
 ];
 

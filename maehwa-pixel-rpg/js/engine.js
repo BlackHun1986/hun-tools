@@ -2,11 +2,11 @@ import {
   CANVAS_W, CANVAS_H, GROUND_Y,
   getStageForLevel, expForNextLevel, getSkillScaling,
   ELIXIRS, ELIXIR_MAP, BREAKTHROUGHS, POTION_ITEMS, POTION_MAP,
-  SWORDS, SWORD_MAP, SHARD_MAP, SKILLS, QUESTS, SPRITE_META, STORY_SCRIPTS
-} from "./data.js?v=v11";
-import { IMG } from "./assets.js?v=v11";
-import { SFX } from "./audio.js?v=v11";
-import { MAPS, renderMapBackground, getMapLabels } from "./maps.js?v=v11";
+  SWORDS, SWORD_MAP, SHARD_MAP, CRAFT_MATERIALS, CRAFT_MATERIAL_MAP, SKILLS, QUESTS, SPRITE_META, STORY_SCRIPTS
+} from "./data.js?v=v12";
+import { IMG } from "./assets.js?v=v12";
+import { SFX } from "./audio.js?v=v12";
+import { MAPS, renderMapBackground, getMapLabels } from "./maps.js?v=v12";
 
 const SAVE_KEY = "maehwa_v5_save";
 
@@ -98,6 +98,14 @@ export class GameEngine {
         elixir_4: 0,
         elixir_5: 0
       },
+      materials: {
+        mat_iron_ore: 0,
+        mat_whetstone: 0,
+        mat_plum_sap: 0,
+        mat_fire_coal: 0,
+        mat_tiger_fang: 0,
+        mat_star_crystal: 0
+      },
       shards: {
         shard_steel: 0,
         shard_plum: 0,
@@ -153,6 +161,7 @@ export class GameEngine {
         elixirShards: { ...this.state.elixirShards, ...(parsed.elixirShards || {}) },
         elixirsUsed: { ...this.state.elixirsUsed, ...(parsed.elixirsUsed || {}) },
         shards: { ...this.state.shards, ...(parsed.shards || {}) },
+        materials: { ...this.state.materials, ...((parsed.materials && typeof parsed.materials === "object") ? parsed.materials : {}) },
         skillPages: { ...this.state.skillPages, ...(parsed.skillPages || {}) },
         unlockedSkills: Array.isArray(parsed.unlockedSkills) ? parsed.unlockedSkills.slice() : []
       };
@@ -162,6 +171,12 @@ export class GameEngine {
       this.state.skillSlots = [0, 1, 2].map((i) => (SKILLS[rawSlots[i]] && rawSlots[i].startsWith("skill") ? rawSlots[i] : "skill" + (i + 1)));
       if (parsed.hpSmall === undefined && typeof parsed.hpPotions === "number") {
         this.state.hpSmall = Math.max(0, parsed.hpPotions);
+      }
+      // v12 제작 재료: 빠진 키는 0으로 채우고 음수·비정상 값 정리
+      {
+        const mats = {};
+        for (const m of CRAFT_MATERIALS) mats[m.id] = Math.max(0, Math.floor(Number(this.state.materials && this.state.materials[m.id]) || 0));
+        this.state.materials = mats;
       }
       this.state.hpSmall = Math.max(0, this.state.hpSmall || 0);
       this.state.hpMid = Math.max(0, this.state.hpMid || 0);
@@ -1079,6 +1094,17 @@ export class GameEngine {
     return true;
   }
 
+  getMaterialCount(mid) {
+    return (this.state.materials && this.state.materials[mid]) || 0;
+  }
+
+  hasCraftMaterials(sw) {
+    for (const [mid, need] of Object.entries((sw && sw.materials) || {})) {
+      if (this.getMaterialCount(mid) < need) return false;
+    }
+    return true;
+  }
+
   craftOrEquipSword(swordId) {
     const sw = SWORD_MAP[swordId];
     if (!sw) return false;
@@ -1092,7 +1118,11 @@ export class GameEngine {
     if (sw.obtain !== "craft") return false;
     const haveShards = sw.shardId ? (this.state.shards[sw.shardId] || 0) : 0;
     if (haveShards < sw.shards || this.state.silver < sw.silver) return false;
+    if (!this.hasCraftMaterials(sw)) return false;
     if (sw.shardId) this.state.shards[sw.shardId] = haveShards - sw.shards;
+    for (const [mid, need] of Object.entries(sw.materials || {})) {
+      this.state.materials[mid] = Math.max(0, (this.state.materials[mid] || 0) - need);
+    }
     this.state.silver -= sw.silver;
     this.state.ownedSwords.push(swordId);
     this.state.equippedSword = swordId;
@@ -1657,6 +1687,38 @@ export class GameEngine {
         this.state.hpSmall = (this.state.hpSmall || 0) + 1;
         fy -= 20;
         this.addFloater(e.x, fy, "금창약 (소) +1", "#ff7c94", "icon_hp_small");
+      }
+    }
+
+    // v12 검 제작 재료 드롭
+    {
+      const stage = e.stageNum || 0;
+      const special = !!(e.littleNamed || e.isBoss);
+      const gained = {};
+      const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+      const roll = (id, chance, a = 1, b = 1) => { if (Math.random() < chance) gained[id] = (gained[id] || 0) + rnd(a, b); };
+      const sure = (id, a, b) => { gained[id] = (gained[id] || 0) + rnd(a, b); };
+      if (stage === 1) {
+        if (special) { sure("mat_iron_ore", 2, 3); sure("mat_whetstone", 2, 3); }
+        else { roll("mat_iron_ore", 0.55, 1, 2); roll("mat_whetstone", 0.40, 1, 1); }
+      } else if (stage === 2) {
+        roll("mat_iron_ore", 0.45);
+        roll("mat_whetstone", 0.35);
+        if (special) { sure("mat_plum_sap", 2, 2); sure("mat_fire_coal", 2, 2); }
+        else { roll("mat_plum_sap", 0.40); roll("mat_fire_coal", 0.30); }
+      } else if (stage >= 3) {
+        roll("mat_plum_sap", 0.40);
+        roll("mat_fire_coal", 0.45);
+        if (special) { sure("mat_tiger_fang", 2, 3); sure("mat_star_crystal", 1, 2); }
+        else { roll("mat_tiger_fang", 0.35); roll("mat_star_crystal", 0.20); }
+      }
+      if (!this.state.materials) this.state.materials = {};
+      for (const m of CRAFT_MATERIALS) {
+        const n = gained[m.id] || 0;
+        if (n <= 0) continue;
+        this.state.materials[m.id] = (this.state.materials[m.id] || 0) + n;
+        fy -= 20;
+        this.addFloater(e.x, fy, "+" + n + " " + m.name, m.color, m.id);
       }
     }
 
