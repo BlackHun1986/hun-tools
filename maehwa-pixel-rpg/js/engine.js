@@ -6,10 +6,10 @@ import {
   SKILL_GATES, ELIXIR_REALM_GATES, POTION_REALM_GATES, skillGate, swordRealmGate, gateText, realmGateLabel,
   ELIXIRS, ELIXIR_MAP, BREAKTHROUGHS, POTION_ITEMS, POTION_MAP,
   SWORDS, SWORD_MAP, rollSwordDrop, rollSwordOptionPct, clampSwordRollPct, swordWithRoll, swordSellPrice, swordRollLabel, SHARD_MAP, CRAFT_MATERIALS, CRAFT_MATERIAL_MAP, SKILLS, SKILL_SCROLLS, QUESTS, SPRITE_META, STORY_SCRIPTS
-} from "./data.js?v=v2.01";
-import { IMG } from "./assets.js?v=v2.01";
-import { SFX } from "./audio.js?v=v2.01";
-import { MAPS, renderMapBackground, getMapLabels, getGateSectLabels } from "./maps.js?v=v2.01";
+} from "./data.js?v=v2.02";
+import { IMG } from "./assets.js?v=v2.02";
+import { SFX } from "./audio.js?v=v2.02";
+import { MAPS, renderMapBackground, getMapLabels, getGateSectLabels } from "./maps.js?v=v2.02";
 
 const SAVE_KEY = "maehwa_v5_save";
 
@@ -2838,7 +2838,7 @@ export class GameEngine {
     e.stateT = e.windup + e.activeDur;
     e.hitDone = false;
     e.struck = false;
-    e.anim = "attack";
+    e.anim = type === 2 ? "attack2" : "attack1";
     e.frame = 0;
     e.animT = 0;
     e.vx = 0;
@@ -2860,8 +2860,12 @@ export class GameEngine {
           color: Math.random() < 0.5 ? "#dff8ff" : "#9fe6ff", sz: 1, gravity: 0, shape: "ice"
         });
       }
+      e.animT = 0;
+      e.frame = 0;
       if (e.stateT <= e.activeDur) {
         e.hitDone = true;
+        e.animT = 1;
+        e.frame = 1;
         e.strikeX = e.x;
         if (type === 1) {
           e.vx = e.dir * 150;
@@ -3095,10 +3099,13 @@ export class GameEngine {
       }
 
       const meta = SPRITE_META[e.sprite];
-      const fps = e.anim === "attack" ? 16 : e.anim === "walk" ? 9 : 6;
-      e.animT += dt * fps;
-      const maxF = meta.rows[e.anim] || 4;
-      e.frame = e.anim === "attack" ? Math.min(maxF - 1, Math.floor(e.animT)) : Math.floor(e.animT) % maxF;
+      const isAtkAnim = e.anim === "attack" || e.anim === "attack1" || e.anim === "attack2";
+      const fps = isAtkAnim ? 14 : e.anim === "walk" ? 9 : 6;
+      if (!(e.jongnamLord && e.state === "attack" && !e.hitDone)) {
+        e.animT += dt * fps;
+      }
+      const maxF = (meta && meta.rows && meta.rows[e.anim]) || 4;
+      e.frame = isAtkAnim ? Math.min(maxF - 1, Math.floor(e.animT)) : Math.floor(e.animT) % maxF;
     }
   }
 
@@ -3599,45 +3606,18 @@ export class GameEngine {
     }
   }
 
-  // 종남파 한 장짜리 도트 그리기 (원본 1:1, 확대 없음)
+  // 종남파 5종 멀티프레임 스프라이트 시트 그리기 (원본 1:1, 확대 없음)
   drawJongnamSprite(ctx, e, sx) {
-    let key = e.sprite;
-    let footY = null;
-    let ox = 0, oy = 0;
-    const meta = SPRITE_META[e.sprite];
-    footY = meta ? meta.footY : 91;
-    if (e.jongnamLord && e.state === "attack" && e.hitDone) {
-      if (e.attackType === 2) { key = "jongnam_lord_atk2"; footY = 118; }
-      else { key = "jongnam_lord_atk1"; footY = 123; }
-    }
-    const img = IMG[key];
-    if (!img) return;
-    const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
-    // 한 장짜리라 걸을 때는 살짝 들썩이고, 일반 공격은 앞으로 살짝 내딛는다
-    if (e.state !== "attack" && e.anim === "walk") oy = -Math.abs(Math.round(Math.sin(this.time * 12 + e.homeX) * 2));
-    if (e.state === "attack" && !e.jongnamLord) {
-      const total = 0.48;
-      const prog = clamp(1 - e.stateT / total, 0, 1);
-      ox = e.dir * Math.round(Math.sin(prog * Math.PI) * (e.sprite === "jongnam_hound" ? 10 : 6));
-    }
+    let oy = 0;
     if (e.jongnamLord && e.state === "attack" && e.hitDone && e.attackType === 2) {
       const prog = clamp(e.leapProg || 0, 0, 1);
       oy = -Math.round(Math.sin(Math.min(1, prog / 0.42) * Math.PI) * (prog < 0.42 ? 34 : 0));
       if (prog >= 0.42) oy = 0;
     }
     if (e.jongnamLord && e.state === "attack" && !e.hitDone && e.attackType === 2) {
-      oy = 2; // 몸을 살짝 낮추고 뛰어오를 준비
+      oy = 2; // 운뢰 낙검 도약 준비
     }
-    const dx = Math.round(sx + ox - w / 2);
-    const dy = Math.round(e.y - footY + oy);
-    ctx.save();
-    ctx.imageSmoothingEnabled = false;
-    ctx.translate(Math.round(sx + ox), 0);
-    if (e.dir < 0) ctx.scale(-1, 1);
-    ctx.translate(-Math.round(sx + ox), 0);
-    if (e.flashT > 0) this.drawFlashedImage(ctx, img, 0, 0, w, h, dx, dy, w, h);
-    else ctx.drawImage(img, dx, dy, w, h);
-    ctx.restore();
+    this.drawSheetChar(ctx, e.sprite, e.anim, e.frame, sx, e.y + oy, e.dir, e.flashT > 0, 1.0);
   }
 
   drawEnemy(ctx, e, camX) {

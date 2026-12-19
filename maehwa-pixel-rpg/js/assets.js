@@ -47,8 +47,6 @@ const IMAGE_LIST = {
   jongnam_elite: "./assets/jongnam/jongnam_elite.png",
   jongnam_elder: "./assets/jongnam/jongnam_elder.png",
   jongnam_lord: "./assets/jongnam/jongnam_lord.png",
-  jongnam_lord_atk1: "./assets/jongnam/jongnam_lord_atk1.png",
-  jongnam_lord_atk2: "./assets/jongnam/jongnam_lord_atk2.png",
   mat_jongnam_jade: "./assets/items/mat_jongnam_jade.png",
 
   // 40 Swords
@@ -153,7 +151,7 @@ export async function loadAllAssets() {
           resolve();
         };
         img.onerror = () => reject(new Error("이미지 로딩 실패: " + src));
-        img.src = src.includes("?") ? src : src + "?v=v2.01";
+        img.src = src.includes("?") ? src : src + "?v=v2.02";
       })
     )
   );
