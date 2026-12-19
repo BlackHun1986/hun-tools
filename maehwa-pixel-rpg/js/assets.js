@@ -1,4 +1,4 @@
-// 모든 픽셀랩 PNG 에셋 선로딩 및 초상화 크롭 유틸리티
+// 모든 픽셀랩 PNG 에셋 선로딩 및 정면 초상화 크롭 유틸리티
 
 const IMAGE_LIST = {
   // Sprites
@@ -13,11 +13,17 @@ const IMAGE_LIST = {
   npc_merchant: "./assets/sprites/npc_merchant.png",
   npc_master: "./assets/sprites/npc_master.png",
 
-  // Backgrounds & Props
+  // Backgrounds, PixelLab Buildings & Interiors
   bg_sky_mountains: "./assets/bg/bg_sky_mountains.png",
   bg_pine_forest: "./assets/bg/bg_pine_forest.png",
   ground_tile: "./assets/bg/ground_tile.png",
   prop_hwasan_hall: "./assets/bg/prop_hwasan_hall.png",
+  building_smith: "./assets/bg/building_smith.png",
+  building_dojo: "./assets/bg/building_dojo.png",
+  building_shop: "./assets/bg/building_shop.png",
+  interior_smith: "./assets/bg/interior_smith.png",
+  interior_dojo: "./assets/bg/interior_dojo.png",
+  interior_shop: "./assets/bg/interior_shop.png",
   prop_plum_bloom: "./assets/bg/prop_plum_bloom.png",
   prop_plum_withered: "./assets/bg/prop_plum_withered.png",
   prop_stone_lantern: "./assets/bg/prop_stone_lantern.png",
@@ -74,8 +80,11 @@ export function drawHeroPortrait(canvas, tierKey) {
   const ctx = canvas.getContext("2d");
   ctx.imageSmoothingEnabled = false;
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  // 96x96 idle frame 0의 상반신/머리 영역(24, 28, 48, 48)을 선명하게 크롭
-  const crops = { hero_tier1: [30, 32, 40, 40], hero_tier2: [33, 33, 40, 40], hero_tier3: [30, 32, 40, 40] };
+  const crops = {
+    hero_tier1: [30, 32, 40, 40],
+    hero_tier2: [28, 30, 42, 42],
+    hero_tier3: [30, 32, 40, 40]
+  };
   const [sx, sy, sw, sh] = crops[tierKey] || [30, 32, 40, 40];
   ctx.drawImage(img, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
 }

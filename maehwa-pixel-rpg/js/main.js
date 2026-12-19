@@ -6,10 +6,11 @@ import { MAPS } from "./maps.js";
 
 async function boot() {
   const canvas = document.getElementById("game");
+  const textCanvas = document.getElementById("text-overlay");
   await loadAllAssets();
 
   let ui = null;
-  const engine = new GameEngine(canvas, {
+  const engine = new GameEngine(canvas, textCanvas, {
     onBanner: (sub, title) => ui && ui.showBanner(sub, title),
     onContextChange: (ctx) => ui && ui.setContext(ctx),
     onStory: (script, done) => ui && ui.startStory(script, done),
@@ -19,7 +20,6 @@ async function boot() {
 
   ui = new GameUI(engine);
 
-  // Title buttons
   if (engine.hasSave()) {
     ui.el.btnContinue.classList.remove("hidden");
   }
@@ -35,7 +35,7 @@ async function boot() {
   ui.el.btnNewgame.addEventListener("click", () => {
     ui.hideTitle();
     engine.resetState();
-    engine.loadMap("village", 164, false);
+    engine.loadMap("village", 215, false);
     ui.showGameplayChrome(true);
     ui.syncHud();
     ui.startStory(STORY_SCRIPTS.prologue, () => {
@@ -43,7 +43,7 @@ async function boot() {
     });
   });
 
-  // Hidden dev keyboard hooks (NEVER shown in UI)
+  // Hidden dev keyboard hooks (never shown in UI)
   window.addEventListener("keydown", (e) => {
     if (engine.mode !== "play") return;
     if (e.key === "ArrowLeft") engine.input.left = true;
@@ -56,10 +56,9 @@ async function boot() {
     if (e.key === "ArrowRight") engine.input.right = false;
   });
 
-  // Initial background preview on title screen
-  engine.loadMap("village", 180, false);
+  engine.loadMap("village", 240, false);
 
-  // Optional test/verification query params (?skipintro=1&map=hunting&x=1220&lv=8&sword=sword_legend&modal=smith)
+  // Optional verification query params
   const q = new URLSearchParams(location.search);
   if (q.get("skipintro") === "1") {
     ui.hideTitle();
@@ -70,14 +69,14 @@ async function boot() {
       engine.state.mp = engine.getMaxMp();
     }
     if (q.get("silver")) engine.state.silver = parseInt(q.get("silver"), 10) || 0;
-    if (q.get("shards")) engine.state.swordShards = parseInt(q.get("shards"), 10) || 0;
+    if (q.get("unlock") === "all") engine.state.unlockedSkills = ["skill1", "skill2", "skill3"];
     const sw = q.get("sword");
     if (sw && SWORD_MAP[sw]) {
       if (!engine.state.ownedSwords.includes(sw)) engine.state.ownedSwords.push(sw);
       engine.state.equippedSword = sw;
     }
     const targetMap = MAPS[q.get("map")] ? q.get("map") : "village";
-    const spawnX = q.get("x") ? parseFloat(q.get("x")) : (targetMap === "village" ? 210 : 120);
+    const spawnX = q.get("x") ? parseFloat(q.get("x")) : (targetMap === "village" ? 310 : 160);
     engine.bossIntroSeen = q.get("nobossintro") === "1";
     engine.loadMap(targetMap, spawnX, false);
     engine.mode = "play";
@@ -86,7 +85,6 @@ async function boot() {
     if (q.get("modal")) ui.openModal(q.get("modal"));
   }
 
-  // Fixed-timestep 60fps loop
   let last = performance.now();
   function frame(now) {
     const dt = Math.min(0.05, (now - last) / 1000);

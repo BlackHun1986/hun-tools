@@ -13,13 +13,14 @@
 </head>
 <body>
   <div id="stage">
-    <canvas id="game" width="384" height="216"></canvas>
+    <canvas id="game" width="640" height="360"></canvas>
+    <canvas id="text-overlay"></canvas>
 
-    <!-- 상단 HUD (잠룡전설 스타일 기울어진 플레이트) -->
+    <!-- 상단 HUD -->
     <div id="hud" class="hidden">
       <div class="hud-left">
         <div class="portrait-frame">
-          <canvas id="portrait-canvas" width="36" height="36"></canvas>
+          <canvas id="portrait-canvas" width="40" height="40"></canvas>
           <span id="hud-lv-badge">1</span>
         </div>
         <div class="hud-bars">
@@ -57,7 +58,7 @@
         <div class="hud-top-row">
           <div class="silver-pill">
             <img src="./assets/items/icon_silver.png" alt="은량" />
-            <span id="hud-silver">0</span>
+            <span id="hud-silver">15</span>
           </div>
           <button id="btn-bag" class="hud-icon-btn" type="button" aria-label="가방">가방</button>
           <button id="btn-quest" class="hud-icon-btn" type="button" aria-label="임무">임무</button>
@@ -77,13 +78,13 @@
       </div>
     </div>
 
-    <!-- 배너 (맵 진입 / 보스 출현 / 레벨업) -->
+    <!-- 배너 -->
     <div id="banner" class="banner hidden">
       <div id="banner-sub" class="banner-sub"></div>
       <div id="banner-title" class="banner-title"></div>
     </div>
 
-    <!-- 모바일 터치 조작부 (PC 힌트 완전 배제) -->
+    <!-- 모바일 터치 조작부 (반투명 기본 + 터치 시 선명, PC 힌트 완전 배제) -->
     <div id="touch-controls" class="hidden">
       <div id="dpad" class="dpad" aria-label="이동">
         <img src="./assets/ui/btn_dpad.png" alt="" draggable="false" />
@@ -93,27 +94,27 @@
       <!-- 하단 중앙 회복약 퀵슬롯 -->
       <div class="quick-slots">
         <button id="quick-hp" class="quick-btn" type="button">
-          <img src="./assets/items/icon_hp_potion.png" alt="체력약" draggable="false" />
+          <img src="./assets/items/icon_hp_potion.png" alt="금창약" draggable="false" />
           <span class="quick-name">금창약</span>
           <span id="quick-hp-cnt" class="quick-cnt">2</span>
         </button>
         <button id="quick-mp" class="quick-btn" type="button">
-          <img src="./assets/items/icon_mp_potion.png" alt="내공약" draggable="false" />
+          <img src="./assets/items/icon_mp_potion.png" alt="청심환" draggable="false" />
           <span class="quick-name">청심환</span>
           <span id="quick-mp-cnt" class="quick-cnt">2</span>
         </button>
       </div>
 
-      <!-- 우측 문양 스킬 버튼 아크 + 상황별 행동 버튼 -->
+      <!-- 우측 픽셀랩 문양 스킬 버튼 아크 + 픽셀풍 상황별 행동 버튼 -->
       <div class="action-cluster">
-        <button id="ctx-action" class="ctx-action hidden" type="button">대화</button>
+        <button id="btn-action" class="ctx-action hidden" type="button">대화</button>
 
         <button id="act-skill3" class="act-btn act-s3" data-act="skill3" type="button">
           <img src="./assets/ui/btn_skill3.png" alt="만개" draggable="false" />
           <span class="act-cd"></span>
           <span class="act-sec"></span>
           <span class="act-mp">35</span>
-          <span class="act-lock hidden">6레벨</span>
+          <span class="act-lock hidden">비급</span>
           <span class="act-lbl">만개</span>
         </button>
 
@@ -122,7 +123,7 @@
           <span class="act-cd"></span>
           <span class="act-sec"></span>
           <span class="act-mp">22</span>
-          <span class="act-lock hidden">3레벨</span>
+          <span class="act-lock hidden">비급</span>
           <span class="act-lbl">삼연참</span>
         </button>
 
@@ -131,6 +132,7 @@
           <span class="act-cd"></span>
           <span class="act-sec"></span>
           <span class="act-mp">14</span>
+          <span class="act-lock hidden">비급</span>
           <span class="act-lbl">낙화</span>
         </button>
 
@@ -163,7 +165,7 @@
       </div>
     </div>
 
-    <!-- 모달 오버레이 (가방 / 임무 / 대장간 / 상점 / 일시정지) -->
+    <!-- 모달 오버레이 (가방 / 임무 / 대장간 / 상점 / 장문인 무공 전수 / 사냥터 선택 / 일시정지) -->
     <div id="modal-backdrop" class="modal-backdrop hidden">
       <div id="modal-card" class="modal-card">
         <div class="modal-header">
