@@ -289,6 +289,81 @@ export const ALL_SWORDS = [
   { id: "sword_hwasan_king", element: "plum", stageUnlock: 10, tier: 5, name: "화산개파 성검", rarity: "신화", atk: 150, range: 76, obtain: "codex", sourceHint: "검 도감 수집 달성 보상", shardId: null, shards: 0, silver: 0, fx: "fx_legend", fxName: "화산 개파 검강", color: "#ffe066", particle: "legend", sfx: "legend", passives: { critBonus: 0.28, skillPowerBonus: 0.42, lifesteal: 0.08, mpRegen: 5.0 }, desc: "화산파 개파조사의 성검. 모든 검을 모은 자에게 허락된다." }
 ];
 
+// ===== 검 등급별 드롭 확률 (적 종류별, 해당 등급 검 1자루가 떨어질 확률) =====
+// 한 번 처치할 때 무작위 값 하나로 누적 구간을 판정해 최대 한 자루만 떨어지므로, 등급별 실제 확률 = 표의 값.
+// 같은 등급의 드롭 검이 여러 자루면 그중 하나를 같은 확률로 고른다.
+// 드롭 대상: 획득 방식이 "drop"인 검 중 해금 단계가 현재 사냥터 단계 이하인 검.
+// (1단계: 산적의 녹슨 도[일반] / 2단계: + 낭인의 흑도[희귀] / 3단계: + 백호 발톱검[영웅])
+// 전설·신화 드롭 검은 8단계 이후에 풀리므로 지금 사냥터 1~3단계에는 나오지 않는다.
+export const SWORD_GRADE_ORDER = ["일반", "고급", "희귀", "영웅", "전설", "신화"];
+export const SWORD_GRADE_DROP_RATES = {
+  regular: { "일반": 0.022,  "고급": 0.014, "희귀": 0.006,  "영웅": 0.002,  "전설": 0.0004, "신화": 0.0001 },
+  little:  { "일반": 0.100,  "고급": 0.060, "희귀": 0.016,  "영웅": 0.006,  "전설": 0.0015, "신화": 0.0004 },
+  boss:    { "일반": 0.190,  "고급": 0.110, "희귀": 0.035,  "영웅": 0.015,  "전설": 0.004,  "신화": 0.001  }
+};
+
+export function swordDropPoolForStage(stage) {
+  const st = Math.min(stage || 0, CURRENT_MAX_STAGE);
+  return ALL_SWORDS.filter((s) => s.obtain === "drop" && s.stageUnlock >= 1 && s.stageUnlock <= st);
+}
+
+// 적 처치 시 떨어질 검 id (없으면 null). enemyTier: "regular" | "little" | "boss"
+export function rollSwordDrop(stage, enemyTier, rng = Math.random) {
+  const rates = SWORD_GRADE_DROP_RATES[enemyTier] || SWORD_GRADE_DROP_RATES.regular;
+  const pool = swordDropPoolForStage(stage);
+  const roll = rng();
+  let acc = 0;
+  for (const grade of SWORD_GRADE_ORDER) {
+    const cands = pool.filter((s) => s.rarity === grade);
+    if (!cands.length) continue;
+    acc += rates[grade] || 0;
+    if (roll < acc) return cands[Math.min(cands.length - 1, Math.floor(rng() * cands.length))].id;
+  }
+  return null;
+}
+
+// ===== 검 능력치 무작위 옵션 (-5% ~ +5%) =====
+// 검을 새로 얻을 때(드롭·제작·구매·의뢰 보상·다시 얻기)마다 정수 -5 ~ +5 중 하나를 뽑는다.
+// 기본 지급 검(낡은 목검)과 기존 저장 데이터의 검은 옵션 0%로 둔다.
+export const SWORD_ROLL_MIN = -5;
+export const SWORD_ROLL_MAX = 5;
+export function rollSwordOptionPct(rng = Math.random) {
+  return SWORD_ROLL_MIN + Math.floor(rng() * (SWORD_ROLL_MAX - SWORD_ROLL_MIN + 1));
+}
+export function clampSwordRollPct(v) {
+  const n = Math.round(Number(v));
+  if (!Number.isFinite(n)) return 0;
+  return Math.max(SWORD_ROLL_MIN, Math.min(SWORD_ROLL_MAX, n));
+}
+// 옵션을 적용한 수치. 반올림 결과가 원래 값과 같으면 옵션이 0이 아닐 때 최소 ±1은 달라지게 한다.
+export function applySwordRoll(base, pct) {
+  const p = clampSwordRollPct(pct);
+  const b = Number(base) || 0;
+  let v = Math.round(b * (1 + p / 100));
+  if (p !== 0 && v === Math.round(b)) v = Math.round(b) + (p > 0 ? 1 : -1);
+  if (b > 0) v = Math.max(1, v);
+  return v;
+}
+export function swordRollLabel(pct) {
+  const p = clampSwordRollPct(pct);
+  return "(" + (p > 0 ? "+" : p < 0 ? "-" : "") + Math.abs(p) + "%)";
+}
+// 옵션이 적용된 검 사본 (공격력 + 보조 능력치 모두 같은 비율 적용). 옵션 0이면 원본 그대로.
+export function swordWithRoll(sw, pct) {
+  if (!sw) return sw;
+  const p = clampSwordRollPct(pct);
+  if (!p) return sw;
+  const passives = {};
+  for (const [k, val] of Object.entries(sw.passives || {})) passives[k] = typeof val === "number" ? val * (1 + p / 100) : val;
+  return { ...sw, atk: applySwordRoll(sw.atk, p), passives, rollPct: p };
+}
+// 대장간 검 판매가 (은량): 등급과 공격력에 따라 결정
+export function swordSellPrice(sw) {
+  if (!sw) return 0;
+  const gradeMult = { "일반": 3, "고급": 4, "희귀": 5, "영웅": 8, "전설": 12, "신화": 16 }[sw.rarity] || 3;
+  return Math.max(10, Math.round((sw.atk || 10) * gradeMult));
+}
+
 export const SWORDS = ALL_SWORDS.filter((s) => s.stageUnlock <= CURRENT_MAX_STAGE);
 export const SWORD_MAP = Object.fromEntries(ALL_SWORDS.map((s) => [s.id, s]));
 
@@ -433,13 +508,13 @@ export const ALL_HUNTING_STAGES = [
     id: "hunting_2", num: 2, stageUnlock: 2,
     title: "2단계 · 붉은 매화 협곡",
     difficulty: "보통",
-    dropsText: "홍매 검조각 · 삼연참·매화삼농 비급 · 대환단 조각 · 금창약 (중) · 낭인의 흑도"
+    dropsText: "홍매 검조각 · 삼연참·매화삼농 비급 · 대환단 조각 · 금창약 (중) · 산적의 녹슨 도 · 낭인의 흑도"
   },
   {
     id: "hunting_3", num: 3, stageUnlock: 3,
     title: "3단계 · 적염 암벽과 맹호의 절벽",
     difficulty: "어려움",
-    dropsText: "적염 검조각 · 만개·매화삼농·매화검우 비급 · 자하영단 조각 · 금창약 (대) · 화산 맹호 · 백호 발톱검"
+    dropsText: "적염 검조각 · 만개·매화삼농·매화검우 비급 · 자하영단 조각 · 금창약 (대) · 화산 맹호 · 산적의 녹슨 도 · 낭인의 흑도 · 백호 발톱검"
   }
 ];
 

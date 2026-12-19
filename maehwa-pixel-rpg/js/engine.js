@@ -2,7 +2,7 @@ import {
   CANVAS_W, CANVAS_H, GROUND_Y,
   getStageForLevel, expForNextLevel, getSkillScaling,
   ELIXIRS, ELIXIR_MAP, BREAKTHROUGHS, POTION_ITEMS, POTION_MAP,
-  SWORDS, SWORD_MAP, SHARD_MAP, CRAFT_MATERIALS, CRAFT_MATERIAL_MAP, SKILLS, SKILL_SCROLLS, QUESTS, SPRITE_META, STORY_SCRIPTS
+  SWORDS, SWORD_MAP, rollSwordDrop, rollSwordOptionPct, clampSwordRollPct, swordWithRoll, swordSellPrice, swordRollLabel, SHARD_MAP, CRAFT_MATERIALS, CRAFT_MATERIAL_MAP, SKILLS, SKILL_SCROLLS, QUESTS, SPRITE_META, STORY_SCRIPTS
 } from "./data.js?v=v15";
 import { IMG } from "./assets.js?v=v15";
 import { SFX } from "./audio.js?v=v15";
@@ -130,6 +130,10 @@ export class GameEngine {
       mpPotions: 2,
       ownedSwords: ["sword_wood"],
       equippedSword: "sword_wood",
+      discoveredSwords: ["sword_wood"], // 검 도감 기록 (판매해도 유지)
+      swordRolls: { sword_wood: 0 }, // 검별 능력치 옵션 (-5% ~ +5%), 기본 지급 검은 0%
+      mysterySwords: [], // 이미 가진 검이 또 떨어지면 미지의 검으로 보관 { id, swordId, rollPct }
+      mysterySeq: 0,
       questsDone: [],
       questLog: { accepted: [], done: [], counters: {} }, // v6 문파 의뢰 기록 (수락/완료/처치 수)
       elderTalked: false,
@@ -195,6 +199,30 @@ export class GameEngine {
         if (this.state.questLog.done.includes(qId) && !this.state.unlockedSkills.includes(skId)) {
           this.state.unlockedSkills.push(skId);
         }
+      }
+      // 검 도감 기록: 없으면 현재 보유 검으로 채우고, 보유 검은 항상 포함
+      {
+        const owned = Array.isArray(this.state.ownedSwords) ? this.state.ownedSwords.filter((id) => SWORD_MAP[id]) : ["sword_wood"];
+        const hasMystery = Array.isArray(parsed.mysterySwords) && parsed.mysterySwords.length > 0;
+        this.state.ownedSwords = owned.length ? Array.from(new Set(owned)) : (Array.isArray(parsed.ownedSwords) && hasMystery ? [] : ["sword_wood"]);
+        const disc = Array.isArray(parsed.discoveredSwords) ? parsed.discoveredSwords.filter((id) => SWORD_MAP[id]) : [];
+        this.state.discoveredSwords = Array.from(new Set([...disc, ...this.state.ownedSwords]));
+        const rolls = {};
+        const src = parsed.swordRolls && typeof parsed.swordRolls === "object" ? parsed.swordRolls : {};
+        for (const id of this.state.ownedSwords) rolls[id] = src[id] === undefined ? 0 : clampSwordRollPct(src[id]);
+        this.state.swordRolls = rolls;
+        if (!this.state.ownedSwords.includes(this.state.equippedSword)) this.state.equippedSword = this.state.ownedSwords[0] || null;
+        const mys = Array.isArray(parsed.mysterySwords) ? parsed.mysterySwords : [];
+        let seq = Math.max(0, Math.floor(Number(parsed.mysterySeq) || 0));
+        const clean = [];
+        for (const m of mys) {
+          if (!m || !SWORD_MAP[m.swordId]) continue;
+          seq += 1;
+          clean.push({ id: typeof m.id === "string" ? m.id : "m" + seq, swordId: m.swordId, rollPct: clampSwordRollPct(m.rollPct) });
+        }
+        this.state.mysterySwords = clean;
+        this.state.mysterySeq = seq;
+        for (const m of clean) if (!this.state.discoveredSwords.includes(m.swordId)) this.state.discoveredSwords.push(m.swordId);
       }
       this.mapId = MAPS[this.state.mapId] ? this.state.mapId : "village";
       this.initPlayer(this.state.playerX || 215);
@@ -278,19 +306,60 @@ export class GameEngine {
   }
 
   getCodexBonusPct() {
-    return Math.min(80, this.state.ownedSwords.length * 2);
+    return Math.min(80, this.getDiscoveredSwords().length * 2);
+  }
+
+  // ===== 검 옵션 · 도감 기록 =====
+  getDiscoveredSwords() {
+    if (!Array.isArray(this.state.discoveredSwords)) this.state.discoveredSwords = [];
+    for (const id of this.state.ownedSwords || []) if (!this.state.discoveredSwords.includes(id)) this.state.discoveredSwords.push(id);
+    return this.state.discoveredSwords;
+  }
+
+  getSwordRollPct(swordId) {
+    const rolls = this.state.swordRolls;
+    if (!rolls || typeof rolls !== "object" || rolls[swordId] === undefined) return 0;
+    return clampSwordRollPct(rolls[swordId]);
+  }
+
+  // 옵션이 적용된 검 정보 (공격력·보조 능력치)
+  getRolledSword(swordId) {
+    const sw = SWORD_MAP[swordId];
+    if (!sw) return null;
+    return swordWithRoll(sw, this.getSwordRollPct(swordId));
+  }
+
+  getEquippedSword() {
+    return this.getRolledSword(this.state.equippedSword) || SWORDS[0];
+  }
+
+  markDiscovered(swordId) {
+    const d = this.getDiscoveredSwords();
+    if (!d.includes(swordId)) d.push(swordId);
+  }
+
+  // 새로 얻은 검의 옵션을 새로 뽑는다 (기본 지급 검은 0%)
+  rollNewSwordOption(swordId) {
+    if (!this.state.swordRolls || typeof this.state.swordRolls !== "object") this.state.swordRolls = {};
+    const pct = swordId === "sword_wood" ? 0 : rollSwordOptionPct();
+    this.state.swordRolls[swordId] = pct;
+    return pct;
+  }
+
+  optionText(pct) {
+    return "옵션 " + swordRollLabel(pct).slice(1, -1);
   }
 
   getAttackPower() {
     const st = getStageForLevel(this.state.level);
-    const sw = SWORD_MAP[this.state.equippedSword] || SWORDS[0];
+    const sw = this.getEquippedSword();
     const base = 8 + st.atkBonus + sw.atk + this.getElixirBonus().atk;
     const buffMult = (this.player && this.player.violetAuraT > 0) ? 1.35 : 1.0;
     return Math.round(base * (1 + this.getCodexBonusPct() / 100) * buffMult);
   }
 
   getAttackSpeedMult() {
-    const sw = SWORD_MAP[this.state.equippedSword] || SWORDS[0];
+    const sw = this.getEquippedSword();
     const swSpd = (sw.passives && sw.passives.atkSpeedBonus) || 0;
     const buffSpd = (this.player && this.player.violetAuraT > 0) ? 0.25 : 0;
     return 1 + swSpd + buffSpd;
@@ -603,7 +672,7 @@ export class GameEngine {
     }
 
     if (p.attackT > 0.08 && actId === "attack") return;
-    const sw = SWORD_MAP[this.state.equippedSword] || SWORDS[0];
+    const sw = this.getEquippedSword();
     const sc = this.getSkillScale();
     const atkSpd = this.getAttackSpeedMult();
     const swSkillMult = 1 + ((sw.passives && sw.passives.skillPowerBonus) || 0);
@@ -960,7 +1029,7 @@ export class GameEngine {
     } else if (g.type === "boss") {
       cur = accepted ? (ql.counters.boss3 || 0) : 0;
     } else if (g.type === "sword") {
-      cur = this.state.ownedSwords.includes(g.swordId) ? 1 : 0;
+      cur = this.getDiscoveredSwords().includes(g.swordId) ? 1 : 0;
     } else if (g.type === "elixir") {
       cur = accepted ? (ql.counters["elixir_" + g.elixirId] || 0) : 0;
     }
@@ -1087,14 +1156,24 @@ export class GameEngine {
       this.state.silver += bonusSilver;
       this.state.shards[shardKey] = (this.state.shards[shardKey] || 0) + shardGain;
       const sh = SHARD_MAP[shardKey];
+      if (sourceLabel === "드롭") {
+        // 이미 가진 검이 또 떨어지면 미지의 검으로 보관 (옵션은 숨긴 채 미리 뽑아 둠)
+        this.addMysterySword(swordId);
+        this.addFloater(this.player.x, this.player.y - 84, "미지의 검 획득! (대장간에서 기존 검 판매 후 확인 가능)", "#c9a6ff");
+        this.addFloater(this.player.x, this.player.y - 104, "중복 검 환원: +" + bonusSilver + "은 · " + (sh ? sh.name : "검조각") + " +" + shardGain, "#ffd452");
+        if (this.cb.onHudDirty) this.cb.onHudDirty();
+        return false;
+      }
       this.addFloater(this.player.x, this.player.y - 84, "중복 검 환원: +" + bonusSilver + "은 · " + (sh ? sh.name : "검조각") + " +" + shardGain, "#ffd452");
       return false;
     }
     this.state.ownedSwords.push(swordId);
+    this.markDiscovered(swordId);
+    const pct = this.rollNewSwordOption(swordId);
     SFX.playChime(true);
-    this.addFloater(this.player.x, this.player.y - 84, sw.name + " 획득!", "#ffd452");
+    this.addFloater(this.player.x, this.player.y - 84, sw.name + " 획득! " + this.optionText(pct), "#ffd452");
     if (sourceLabel === "드롭") {
-      this.cb.onBanner && this.cb.onBanner("새 명검 획득!", sw.name + " (" + sw.rarity + ") 도감 등록!");
+      this.cb.onBanner && this.cb.onBanner("새 명검 획득!", sw.name + " (" + sw.rarity + ") " + this.optionText(pct) + " 도감 등록!");
     }
     return true;
   }
@@ -1112,9 +1191,116 @@ export class GameEngine {
     if (this.state.silver < sw.shopSilver) return false;
     this.state.silver -= sw.shopSilver;
     this.state.ownedSwords.push(swordId);
+    this.markDiscovered(swordId);
+    const pct = this.rollNewSwordOption(swordId);
     this.state.equippedSword = swordId;
     SFX.playChime(true);
-    this.addFloater(this.player.x, this.player.y - 68, sw.name + " 구매!", "#ffd452");
+    this.addFloater(this.player.x, this.player.y - 68, sw.name + " 구매! " + this.optionText(pct), "#ffd452");
+    this.saveGame();
+    if (this.cb.onHudDirty) this.cb.onHudDirty();
+    return true;
+  }
+
+  // ===== 미지의 검 =====
+  getMysterySwords() {
+    if (!Array.isArray(this.state.mysterySwords)) this.state.mysterySwords = [];
+    return this.state.mysterySwords;
+  }
+
+  addMysterySword(swordId) {
+    const list = this.getMysterySwords();
+    this.state.mysterySeq = (Math.floor(Number(this.state.mysterySeq) || 0)) + 1;
+    const m = { id: "m" + this.state.mysterySeq, swordId, rollPct: rollSwordOptionPct() };
+    list.push(m);
+    this.markDiscovered(swordId);
+    return m;
+  }
+
+  mysteryCountFor(swordId) {
+    return this.getMysterySwords().filter((m) => m.swordId === swordId).length;
+  }
+
+  // 같은 검을 지금 가지고 있지 않을 때만 확인 가능
+  canConfirmMystery(mysteryId) {
+    const m = this.getMysterySwords().find((x) => x.id === mysteryId);
+    return !!m && !this.state.ownedSwords.includes(m.swordId);
+  }
+
+  confirmMysterySword(mysteryId) {
+    const list = this.getMysterySwords();
+    const m = list.find((x) => x.id === mysteryId);
+    if (!m || this.state.ownedSwords.includes(m.swordId)) return false;
+    const sw = SWORD_MAP[m.swordId];
+    this.state.mysterySwords = list.filter((x) => x.id !== mysteryId);
+    this.state.ownedSwords.push(m.swordId);
+    if (!this.state.ownedSwords.includes(this.state.equippedSword)) this.state.equippedSword = m.swordId;
+    this.markDiscovered(m.swordId);
+    if (!this.state.swordRolls || typeof this.state.swordRolls !== "object") this.state.swordRolls = {};
+    const pct = clampSwordRollPct(m.rollPct);
+    this.state.swordRolls[m.swordId] = pct;
+    const atk = swordWithRoll(sw, pct).atk;
+    SFX.playChime(true);
+    this.addFloater(this.player.x, this.player.y - 84, sw.name + " 확인! 공격력 " + atk + " " + swordRollLabel(pct), "#ffd452");
+    this.cb.onBanner && this.cb.onBanner("미지의 검 확인!", sw.name + " (" + sw.rarity + ") · 공격력 " + atk + " " + swordRollLabel(pct));
+    this.saveGame();
+    if (this.cb.onHudDirty) this.cb.onHudDirty();
+    return true;
+  }
+
+  // ===== 대장간 검 판매 · 다시 얻기 =====
+  sellSword(swordId) {
+    const sw = SWORD_MAP[swordId];
+    if (!sw || !this.state.ownedSwords.includes(swordId)) return false;
+    if (this.state.ownedSwords.length <= 1 && this.getMysterySwords().length === 0) {
+      this.addFloater(this.player.x, this.player.y - 68, "1자루뿐이라 판매 불가", "#ff9a8a");
+      return false;
+    }
+    const price = swordSellPrice(sw);
+    this.state.ownedSwords = this.state.ownedSwords.filter((id) => id !== swordId);
+    if (this.state.swordRolls) delete this.state.swordRolls[swordId]; // 다시 얻으면 옵션을 새로 뽑음
+    this.markDiscovered(swordId); // 도감 기록은 유지
+    this.state.silver += price;
+    let switched = "";
+    if (this.state.equippedSword === swordId) {
+      let best = this.state.ownedSwords[0];
+      for (const id of this.state.ownedSwords) {
+        const a = this.getRolledSword(id), b = this.getRolledSword(best);
+        if (a && b && a.atk > b.atk) best = id;
+      }
+      this.state.equippedSword = best || null;
+      const nb = SWORD_MAP[best];
+      switched = nb ? " · " + nb.name + " 장착" : "";
+    }
+    SFX.playChime(true);
+    this.addFloater(this.player.x, this.player.y - 68, sw.name + " 판매! +" + price + " 은량" + switched, "#ffd966", "icon_silver");
+    this.saveGame();
+    if (this.cb.onHudDirty) this.cb.onHudDirty();
+    return true;
+  }
+
+  // 팔았거나 잃어버린, 되풀이해 얻을 곳이 없는 검(기본 지급·의뢰 보상·도감 보상)을 대장간에서 다시 얻는다.
+  canReacquireAtForge(swordId) {
+    const sw = SWORD_MAP[swordId];
+    if (!sw) return false;
+    if (this.state.ownedSwords.includes(swordId)) return false;
+    if (!this.getDiscoveredSwords().includes(swordId)) return false;
+    return sw.obtain === "default" || sw.obtain === "quest" || sw.obtain === "codex";
+  }
+
+  reacquirePrice(swordId) {
+    return swordSellPrice(SWORD_MAP[swordId]) * 2;
+  }
+
+  reacquireSword(swordId) {
+    if (!this.canReacquireAtForge(swordId)) return false;
+    const sw = SWORD_MAP[swordId];
+    const price = this.reacquirePrice(swordId);
+    if (this.state.silver < price) return false;
+    this.state.silver -= price;
+    this.state.ownedSwords.push(swordId);
+    const pct = this.rollNewSwordOption(swordId);
+    SFX.playChime(true);
+    this.addFloater(this.player.x, this.player.y - 68, sw.name + " 다시 얻기! " + this.optionText(pct), "#ffd452");
     this.saveGame();
     if (this.cb.onHudDirty) this.cb.onHudDirty();
     return true;
@@ -1151,9 +1337,11 @@ export class GameEngine {
     }
     this.state.silver -= sw.silver;
     this.state.ownedSwords.push(swordId);
+    this.markDiscovered(swordId);
+    const pct = this.rollNewSwordOption(swordId);
     this.state.equippedSword = swordId;
     SFX.playChime(true);
-    this.addFloater(this.player.x, this.player.y - 68, sw.name + " 제작!", "#ffd452");
+    this.addFloater(this.player.x, this.player.y - 68, sw.name + " 제작! " + this.optionText(pct), "#ffd452");
     this.saveGame();
     if (this.cb.onHudDirty) this.cb.onHudDirty();
     return true;
@@ -1397,7 +1585,7 @@ export class GameEngine {
   updatePlayer(dt) {
     const p = this.player;
     const map = MAPS[this.mapId];
-    const sw = SWORD_MAP[this.state.equippedSword] || SWORDS[0];
+    const sw = this.getEquippedSword();
 
     const baseMpRegen = this.mapId === "interior_dojo" ? 24 : map.safeZone ? 10 : 3.2;
     const mpRegen = baseMpRegen + ((sw.passives && sw.passives.mpRegen) || 0);
@@ -1564,7 +1752,7 @@ export class GameEngine {
 
   performMeleeHit(range, dmg, heavy = false) {
     const p = this.player;
-    const sw = SWORD_MAP[this.state.equippedSword] || SWORDS[0];
+    const sw = this.getEquippedSword();
     let hitAny = false;
 
     if (MAPS[this.mapId].hasDummy) {
@@ -1594,7 +1782,7 @@ export class GameEngine {
 
   performAoeHit(radius, dmg) {
     const p = this.player;
-    const sw = SWORD_MAP[this.state.equippedSword] || SWORDS[0];
+    const sw = this.getEquippedSword();
     let hitAny = false;
 
     if (MAPS[this.mapId].hasDummy && Math.abs(this.dummy.x - p.x) <= radius) {
@@ -1618,7 +1806,7 @@ export class GameEngine {
   }
 
   performAoeHitAt(centerX, radius, dmg) {
-    const sw = SWORD_MAP[this.state.equippedSword] || SWORDS[0];
+    const sw = this.getEquippedSword();
     let hitAny = false;
     if (MAPS[this.mapId].hasDummy && Math.abs(this.dummy.x - centerX) <= radius) {
       this.hitDummy(dmg, this.dummy.x >= centerX ? 1 : -1, sw, true);
@@ -1638,7 +1826,7 @@ export class GameEngine {
   }
 
   performScreenCleave(dmg) {
-    const sw = SWORD_MAP[this.state.equippedSword] || SWORDS[0];
+    const sw = this.getEquippedSword();
     const left = this.camX - 24;
     const right = this.camX + CANVAS_W + 24;
     let hitAny = false;
@@ -1700,7 +1888,7 @@ export class GameEngine {
     this.spawnSwordParticles(e.x, e.y - 36, e.isBoss ? "legend" : "plum", e.isBoss ? 28 : 14, 1);
 
     let r = e.rewards;
-    const eqSw = SWORD_MAP[this.state.equippedSword] || SWORDS[0];
+    const eqSw = this.getEquippedSword();
     const silverMult = 1 + ((eqSw.passives && eqSw.passives.silverBonus) || 0);
     let silverGain = r.silver[0] + Math.floor(Math.random() * (r.silver[1] - r.silver[0] + 1));
     if (e.littleNamed) silverGain = Math.round(silverGain * 2.5);
@@ -1829,14 +2017,9 @@ export class GameEngine {
       }
     }
 
-    // 사냥터 1개당 1종 시그니처 검 드롭 (중복 시 은량 + 검조각 환원)
-    let dropSwordId = null;
-    const dropChance = e.isBoss ? 0.22 : e.littleNamed ? 0.10 : 0.02; // v15 검 드롭 대폭 하향
-    if (Math.random() < dropChance) {
-      if (e.stageNum === 1) dropSwordId = "sword_bandit";
-      else if (e.stageNum === 2) dropSwordId = "sword_ronin";
-      else if (e.stageNum === 3) dropSwordId = "sword_tiger";
-    }
+    // 검 드롭: 등급별 확률표(SWORD_GRADE_DROP_RATES)로 판정 (중복 시 은량 + 검조각 환원)
+    const enemyTier = e.isBoss ? "boss" : e.littleNamed ? "little" : "regular";
+    const dropSwordId = rollSwordDrop(e.stageNum, enemyTier);
     if (dropSwordId) this.grantSword(dropSwordId, "드롭");
 
     this.gainExp(r.exp);

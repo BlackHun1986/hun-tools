@@ -1695,3 +1695,16 @@ html, body {
   image-rendering: pixelated;
   object-fit: contain;
 }
+
+/* 검 옵션 (-5% ~ +5%) */
+.sword-opt { font-weight: 800; }
+.sword-opt.opt-up { color: #ffd452; }
+.sword-opt.opt-down { color: #9a8f8a; }
+.sword-opt.opt-zero { color: #c9bdb3; }
+.smith-tabs { margin-bottom: 6px; }
+.sell-note { font-size: 11px; color: #d8c6b8; padding: 3px 4px 5px; line-height: 1.35; }
+.sell-eq { font-size: 10px; color: #ffd452; font-weight: 800; }
+.item-act-btn.sell { background: linear-gradient(180deg, #6a3a2a, #45241a); }
+.bag-slot.mystery img { filter: drop-shadow(0 0 3px #b98cff); }
+.mystery-badge { font-size: 10px; color: #e0c8ff; font-weight: 800; border: 1px solid #8d6bb0; border-radius: 3px; padding: 0 3px; margin-left: 3px; }
+.mystery-card { border-color: #8d6bb0; }
