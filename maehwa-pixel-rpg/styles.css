@@ -1685,3 +1685,13 @@ html, body {
 .mat-strip .stat-chip img { width: 18px; height: 18px; image-rendering: pixelated; }
 .bag-detail-line b { color: #ffd98a; margin-right: 3px; }
 .bag-slot.mat-slot.unowned img { filter: grayscale(0.6) brightness(0.55); opacity: 0.8; }
+
+/* v14 비급책 미니 아이콘 (기술연마장 · 장문인 비급 줄) */
+.scroll-book-mini {
+  width: 20px;
+  height: 20px;
+  vertical-align: middle;
+  margin: 0 2px;
+  image-rendering: pixelated;
+  object-fit: contain;
+}

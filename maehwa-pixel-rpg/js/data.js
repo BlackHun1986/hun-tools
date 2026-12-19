@@ -1,4 +1,4 @@
-// 100% 순수 한글 데이터 — 한자 사용 금지 (v13)
+// 100% 순수 한글 데이터 — 한자 사용 금지 (v14)
 
 export const CANVAS_W = 640;
 export const CANVAS_H = 360;
@@ -318,14 +318,14 @@ export const SKILLS = {
     id: "skill2", name: "삼연참", shortName: "삼연참", mp: 22, cd: 4.5, mult: 1.3,
     unlockType: "scroll", needScroll: true,
     pageId: "page_skill2", pageName: "삼연참 비급 페이지", pagesNeed: 8,
-    icon: "btn_skill2", fx: "fx_samyeon", dropHint: "2단계 사냥터",
+    icon: "btn_skill2", scrollIcon: "scroll_samyeon", fx: "fx_samyeon", dropHint: "2단계 사냥터",
     desc: "앞으로 파고들며 3연속 참격을 쏟아붓는다."
   },
   skill3: {
     id: "skill3", name: "만개", shortName: "만개", mp: 35, cd: 7.0, mult: 2.9,
     unlockType: "scroll", needScroll: true,
     pageId: "page_skill3", pageName: "만개 비급 페이지", pagesNeed: 12,
-    icon: "btn_skill3", fx: "fx_mangae", dropHint: "3단계 사냥터 · 화산 맹호",
+    icon: "btn_skill3", scrollIcon: "scroll_mangae", fx: "fx_mangae", dropHint: "3단계 사냥터 · 화산 맹호",
     desc: "주변 전방위에 화산 매화 검강을 폭발시킨다."
   },
   skill4: {
@@ -339,7 +339,7 @@ export const SKILLS = {
     id: "skill5", name: "매화삼농", shortName: "매화삼농", mp: 30, cd: 6.0, mult: 1.45,
     unlockType: "scroll", needScroll: true,
     pageId: "page_skill5", pageName: "매화삼농 비급 페이지", pagesNeed: 10,
-    icon: "btn_skill5", fx: "fx_plum_triple", dropHint: "2·3단계 사냥터",
+    icon: "btn_skill5", scrollIcon: "scroll_plum_triple", fx: "fx_plum_triple", dropHint: "2·3단계 사냥터",
     desc: "도약 후 전방 지면에 붉은 매화 검기를 3연속 폭발시킨다."
   },
   skill6: {
@@ -354,7 +354,7 @@ export const SKILLS = {
     id: "skill7", name: "매화검우", shortName: "매화검우", mp: 40, cd: 8.5, mult: 0.95,
     unlockType: "scroll", needScroll: true,
     pageId: "page_skill7", pageName: "매화검우 비급 페이지", pagesNeed: 14,
-    icon: "btn_skill7", fx: "fx_sword_rain", dropHint: "3단계 사냥터 · 화산 맹호",
+    icon: "btn_skill7", scrollIcon: "scroll_sword_rain", fx: "fx_sword_rain", dropHint: "3단계 사냥터 · 화산 맹호",
     desc: "하늘에서 불타는 붉은 영검을 10~14자루 쏟아내어 넓은 범위를 초토화한다."
   },
   skill8: {

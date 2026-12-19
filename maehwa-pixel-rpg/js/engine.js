@@ -2,11 +2,11 @@ import {
   CANVAS_W, CANVAS_H, GROUND_Y,
   getStageForLevel, expForNextLevel, getSkillScaling,
   ELIXIRS, ELIXIR_MAP, BREAKTHROUGHS, POTION_ITEMS, POTION_MAP,
-  SWORDS, SWORD_MAP, SHARD_MAP, CRAFT_MATERIALS, CRAFT_MATERIAL_MAP, SKILLS, QUESTS, SPRITE_META, STORY_SCRIPTS
-} from "./data.js?v=v13";
-import { IMG } from "./assets.js?v=v13";
-import { SFX } from "./audio.js?v=v13";
-import { MAPS, renderMapBackground, getMapLabels } from "./maps.js?v=v13";
+  SWORDS, SWORD_MAP, SHARD_MAP, CRAFT_MATERIALS, CRAFT_MATERIAL_MAP, SKILLS, SKILL_SCROLLS, QUESTS, SPRITE_META, STORY_SCRIPTS
+} from "./data.js?v=v14";
+import { IMG } from "./assets.js?v=v14";
+import { SFX } from "./audio.js?v=v14";
+import { MAPS, renderMapBackground, getMapLabels } from "./maps.js?v=v14";
 
 const SAVE_KEY = "maehwa_v5_save";
 
@@ -1758,7 +1758,8 @@ export class GameEngine {
         page_skill7: "매화검우 비급 페이지"
       };
       fy -= 20;
-      this.addFloater(e.x, fy, (pageLabels[pageId] || "비급") + " +" + pageGain, "#ffe89e");
+      const pageSkill = SKILL_SCROLLS.find((s) => s.pageId === pageId);
+      this.addFloater(e.x, fy, (pageLabels[pageId] || "비급") + " +" + pageGain, "#ffe89e", pageSkill && pageSkill.scrollIcon ? pageSkill.scrollIcon : null);
     }
 
     // 단계별 영단 조각 드롭 (쉬운 사냥터에서는 상위 영단 조각 절대 미드롭)

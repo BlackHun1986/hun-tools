@@ -1,4 +1,4 @@
-// 모든 픽셀랩 PNG 에셋 선로딩 및 정면 초상화 크롭 유틸리티 (v13)
+// 모든 픽셀랩 PNG 에셋 선로딩 및 정면 초상화 크롭 유틸리티 (v14)
 
 const IMAGE_LIST = {
   // Sprites
@@ -113,6 +113,12 @@ const IMAGE_LIST = {
   mat_fire_coal: "./assets/items/mat_fire_coal.png",
   mat_tiger_fang: "./assets/items/mat_tiger_fang.png",
   mat_star_crystal: "./assets/items/mat_star_crystal.png",
+
+  // v14 비급책 아이콘 (겉면에 무공 문양)
+  scroll_samyeon: "./assets/items/scroll_samyeon.png",
+  scroll_mangae: "./assets/items/scroll_mangae.png",
+  scroll_plum_triple: "./assets/items/scroll_plum_triple.png",
+  scroll_sword_rain: "./assets/items/scroll_sword_rain.png",
 };
 
 export const IMG = {};
@@ -128,7 +134,7 @@ export async function loadAllAssets() {
           resolve();
         };
         img.onerror = () => reject(new Error("이미지 로딩 실패: " + src));
-        img.src = src.includes("?") ? src : src + "?v=v13";
+        img.src = src.includes("?") ? src : src + "?v=v14";
       })
     )
   );
