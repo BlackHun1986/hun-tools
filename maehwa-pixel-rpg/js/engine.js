@@ -245,6 +245,7 @@ export class GameEngine {
       attackKind: "attack",
       attackHitDone: false,
       comboStep: 0,
+      comboNext: 0,
       comboResetT: 0,
       dashT: 0,
       invulnT: 0,
@@ -278,6 +279,7 @@ export class GameEngine {
         const en = this.createEnemy(sp.kind, sp.x, map.groundY);
         en.stageNum = map.stageNum || 0;
         this.enemies.push(en);
+        this.maybeMakeLittleNamed(en, true);
       }
     }
 
@@ -287,6 +289,47 @@ export class GameEngine {
     }
     if (persist) this.saveGame();
     if (this.cb.onHudDirty) this.cb.onHudDirty();
+  }
+
+  // ===== 리틀 네임드 (화산 맹호 제외, 한 사냥터에 동시에 1마리) =====
+  littleNamedTitle(e) {
+    const sp = e.sprite;
+    if (sp === "bandit_sd") return "산적 두목";
+    if (sp === "boar") return "엄니 대왕 멧돼지";
+    if (sp === "wolf") return "은빛 우두머리 늑대";
+    if (sp === "ronin") return "피안개 고수 낭인";
+    return null;
+  }
+
+  maybeMakeLittleNamed(e, announce = true) {
+    if (e.baseStats === undefined) {
+      e.baseStats = { name: e.name, hp: e.hp, atk: e.atk, rewards: e.rewards };
+    }
+    // 원래 능력치로 되돌린 뒤 다시 판정
+    e.littleNamed = false;
+    e.name = e.baseStats.name;
+    e.hp = e.maxHp = e.baseStats.hp;
+    e.atk = e.baseStats.atk;
+    e.rewards = e.baseStats.rewards;
+    e.scale = 1.0;
+    const stage = e.stageNum || 0;
+    if (e.isBoss || e.sprite === "boss_tiger" || stage < 1 || stage > 3) return;
+    const title = this.littleNamedTitle(e);
+    if (!title) return;
+    const other = this.enemies.some((o) => o !== e && o.littleNamed && !o.dead);
+    const force = this.forceLittleNamed === true;
+    if (other) return;
+    if (!force && Math.random() >= 0.2) return;
+    e.littleNamed = true;
+    e.littleTitle = title;
+    e.name = title;
+    e.maxHp = Math.round(e.baseStats.hp * 2.2);
+    e.hp = e.maxHp;
+    e.atk = Math.round(e.baseStats.atk * 1.35);
+    e.rewards = { ...e.baseStats.rewards, exp: Math.round(e.baseStats.rewards.exp * 2.5) };
+    if (announce && Math.abs(e.x - this.player.x) < 520) {
+      this.cb.onBanner && this.cb.onBanner("리틀 네임드 출현!", "리틀 네임드 · " + title);
+    }
   }
 
   createEnemy(kind, homeX, gy) {
@@ -417,9 +460,9 @@ export class GameEngine {
     this.state.mp = Math.max(0, this.state.mp - sk.mp);
     p.cds[actId] = sk.cd;
     p.attackKind = actId;
-    p.attackT = actId === "skill3" ? 0.44 : actId === "skill2" ? 0.42 : 0.32;
+    // v7: 6-frame arm-swing motions at 15 fps = 0.40 s; keep the pose until the swing finishes
+    p.attackT = actId === "skill3" ? 0.46 : actId === "skill2" ? 0.42 : actId === "skill1" ? 0.42 : 0.40;
     p.attackHitDone = false;
-    p.anim = "attack";
     p.frame = 0;
     p.animT = 0;
 
@@ -427,11 +470,18 @@ export class GameEngine {
     SFX.playSwing(sw.sfx);
 
     if (actId === "attack") {
-      p.comboStep = (p.comboStep + 1) % 3;
-      p.comboResetT = 1.0;
-      p.vx = p.dir * 65;
-      this.spawnSlashFx(p.x + p.dir * 30, p.y - 32, p.dir, sw, 1.05 + p.comboStep * 0.12, p.comboStep === 2 ? -0.35 : 0.15);
+      // 4연격: 1타 내려베기 → 2타 수평베기 → 3타 올려베기 → 4타 전진 찌르기
+      if (p.comboResetT <= 0) p.comboNext = 0;
+      const step = p.comboNext || 0;
+      p.comboNext = (step + 1) % 4;
+      p.comboStep = step;
+      p.anim = "attack" + (step + 1);
+      p.comboResetT = 1.3;
+      p.vx = p.dir * (step === 3 ? 150 : 65);
+      const fxRot = [-0.55, 0.0, 0.6, 0.1][step];
+      this.spawnSlashFx(p.x + p.dir * 30, p.y - 32, p.dir, sw, 1.05 + step * 0.08, fxRot);
     } else if (actId === "skill1") {
+      p.anim = "attack1"; // 낙화: 내려베기
       p.vx = p.dir * 45;
       this.spawnSlashFx(p.x + p.dir * 28, p.y - 34, p.dir, sw, 1.3, 0);
       this.projectiles.push({
@@ -446,11 +496,14 @@ export class GameEngine {
         hitIds: new Set()
       });
     } else if (actId === "skill2") {
+      p.anim = "attack2"; // 삼연참: 수평베기
       p.vx = p.dir * 165;
+      p.skill2Swing = 0;
       p.queuedSkill2 = 2;
       p.queuedSkill2T = 0.11;
       this.spawnSlashFx(p.x + p.dir * 34, p.y - 34, p.dir, sw, 1.25, -0.25);
     } else if (actId === "skill3") {
+      p.anim = "attack3"; // 만개: 올려베기
       p.vx = 0;
       this.addShake(0.28, 6);
       for (let i = 0; i < 6; i++) {
@@ -816,6 +869,11 @@ export class GameEngine {
       if (p.queuedSkill2T <= 0) {
         p.queuedSkill2--;
         p.queuedSkill2T = 0.11;
+        p.skill2Swing = (p.skill2Swing || 0) + 1;
+        p.anim = p.skill2Swing === 1 ? "attack3" : "attack2";
+        p.frame = 0;
+        p.animT = 0;
+        if (p.attackT < 0.3) p.attackT = 0.3;
         p.vx = p.dir * 145;
         SFX.playSwing(sw.sfx);
         this.spawnSlashFx(p.x + p.dir * 34, p.y - 32, p.dir, sw, 1.3, p.queuedSkill2 === 1 ? 0.3 : -0.3);
@@ -834,8 +892,8 @@ export class GameEngine {
       if (!p.attackHitDone && p.attackT < 0.22) {
         p.attackHitDone = true;
         if (p.attackKind === "attack") {
-          const mult = p.comboStep === 2 ? 1.25 : 1.0;
-          this.performMeleeHit(sw.range, Math.round(this.getAttackPower() * mult), p.comboStep === 2);
+          const mult = p.comboStep === 3 ? 1.3 : 1.0;
+          this.performMeleeHit(sw.range, Math.round(this.getAttackPower() * mult), p.comboStep === 3);
         } else if (p.attackKind === "skill2") {
           this.performMeleeHit(sw.range + 16, Math.round(this.getAttackPower() * SKILLS.skill2.mult), true);
         } else if (p.attackKind === "skill3") {
@@ -875,10 +933,11 @@ export class GameEngine {
     }
 
     const meta = SPRITE_META[this.getCurrentStage().tier];
-    const fps = p.anim === "attack" ? 26 : p.anim === "walk" ? 11 : 6;
+    const isAtk = typeof p.anim === "string" && p.anim.startsWith("attack");
+    const fps = isAtk ? 15 : p.anim === "walk" ? 11 : 6;
     p.animT += dt * fps;
     const maxFrames = meta.rows[p.anim] || 4;
-    p.frame = p.anim === "attack" ? Math.min(maxFrames - 1, Math.floor(p.animT)) : Math.floor(p.animT) % maxFrames;
+    p.frame = isAtk ? Math.min(maxFrames - 1, Math.floor(p.animT)) : Math.floor(p.animT) % maxFrames;
   }
 
   performMeleeHit(range, dmg, heavy = false) {
@@ -966,8 +1025,9 @@ export class GameEngine {
     e.respawnT = e.isBoss ? 30 : 11;
     this.spawnSwordParticles(e.x, e.y - 36, e.isBoss ? "legend" : "plum", e.isBoss ? 28 : 14, 1);
 
-    const r = e.rewards;
-    const silverGain = r.silver[0] + Math.floor(Math.random() * (r.silver[1] - r.silver[0] + 1));
+    let r = e.rewards;
+    let silverGain = r.silver[0] + Math.floor(Math.random() * (r.silver[1] - r.silver[0] + 1));
+    if (e.littleNamed) silverGain = Math.round(silverGain * 2.5);
     this.state.silver += silverGain;
     let fy = e.y - 54;
     this.addFloater(e.x, fy, "+" + silverGain + " 은량", "#ffd966", "icon_silver");
@@ -979,6 +1039,7 @@ export class GameEngine {
     } else if (r.shardChance && Math.random() < r.shardChance) {
       shardGain = 1;
     }
+    if (e.littleNamed && r.shardId) shardGain += 2; // 같은 단계 검조각만 추가
     if (shardGain > 0 && r.shardId) {
       this.state.shards[r.shardId] = (this.state.shards[r.shardId] || 0) + shardGain;
       const sh = SHARD_MAP[r.shardId];
@@ -990,6 +1051,19 @@ export class GameEngine {
     let pageGain = 0;
     if (r.pageMin) pageGain = r.pageMin;
     else if (r.pageChance && Math.random() < r.pageChance) pageGain = 1;
+    let pageId = r.pageId;
+    if (e.littleNamed) {
+      // 단계별 비급만: 1단계 낙화, 2단계 삼연참, 3단계 만개
+      const stagePage = { 1: "page_skill1", 2: "page_skill2", 3: "page_skill3" }[e.stageNum];
+      if (stagePage) {
+        pageId = stagePage;
+        const chance = Math.min(0.85, (r.pageChance || 0.15) + 0.35);
+        if (pageGain === 0 && Math.random() < chance) pageGain = 1;
+      }
+    }
+    if (pageGain > 0 && pageId) {
+      r = { ...r, pageId };
+    }
     if (pageGain > 0 && r.pageId) {
       this.state.skillPages[r.pageId] = (this.state.skillPages[r.pageId] || 0) + pageGain;
       const pageLabels = {
@@ -1008,6 +1082,7 @@ export class GameEngine {
     } else if (r.pillChance && Math.random() < r.pillChance) {
       pillGain = 1;
     }
+    if (e.littleNamed && r.elixirId) pillGain += 1; // 같은 단계 영단 조각만 추가
     if (pillGain > 0 && r.elixirId) {
       this.state.elixirShards[r.elixirId] = (this.state.elixirShards[r.elixirId] || 0) + pillGain;
       const el = ELIXIR_MAP[r.elixirId];
@@ -1049,10 +1124,11 @@ export class GameEngine {
         e.respawnT -= dt;
         if (e.respawnT <= 0 && Math.abs(e.homeX - p.x) > 220) {
           e.dead = false;
-          e.hp = e.maxHp;
           e.x = e.homeX;
           e.state = "patrol";
           e.anim = "idle";
+          this.maybeMakeLittleNamed(e, true);
+          e.hp = e.maxHp;
         }
         continue;
       }
@@ -1122,6 +1198,18 @@ export class GameEngine {
       }
 
       e.x = clamp(e.x + e.vx * dt, 90, map.width - 44);
+
+      if (e.littleNamed && Math.random() < dt * 7) {
+        this.particles.push({
+          x: e.x + (Math.random() - 0.5) * 34,
+          y: e.y - 4 - Math.random() * 44,
+          vx: (Math.random() - 0.5) * 8,
+          vy: -10 - Math.random() * 10,
+          life: 0.6, maxLife: 0.6,
+          color: Math.random() < 0.5 ? "#ffe08a" : "#ffc23a",
+          sz: 1, gravity: -2
+        });
+      }
 
       const meta = SPRITE_META[e.sprite];
       const fps = e.anim === "attack" ? 16 : e.anim === "walk" ? 9 : 6;
@@ -1392,6 +1480,26 @@ export class GameEngine {
       tctx.fillText(this.dummy.combo + "연격!", sx, sy);
     }
 
+    // 2-1. 리틀 네임드 금테 이름표 (HP 바 위)
+    for (const e of this.enemies) {
+      if (e.dead || !e.littleNamed) continue;
+      const sx = toScreenX(e.x);
+      if (sx < -120 || sx > rect.width + 120) continue;
+      const sy = toScreenY(e.y - 80);
+      const label = "리틀 네임드 · " + e.littleTitle;
+      tctx.font = "800 12px 'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif";
+      const tw = tctx.measureText(label).width;
+      const pw = Math.round(tw + 14), ph = 18;
+      const px = Math.round(sx - pw / 2), py = Math.round(sy - ph / 2);
+      tctx.fillStyle = "#2a1608";
+      tctx.fillRect(px, py, pw, ph);
+      tctx.strokeStyle = "#f2c14e";
+      tctx.lineWidth = 1.5;
+      tctx.strokeRect(px + 0.5, py + 0.5, pw - 1, ph - 1);
+      tctx.fillStyle = "#ffe9a8";
+      tctx.fillText(label, Math.round(sx), Math.round(sy) + 0.5);
+    }
+
     // 3. 데미지 숫자 및 전리품 드롭 팝업 (선명한 고해상도 한글!)
     for (const fl of this.floaters) {
       const sx = toScreenX(fl.x);
@@ -1491,16 +1599,42 @@ export class GameEngine {
     ctx.restore();
   }
 
+  // 리틀 네임드 발밑 금빛 원 — 픽셀 타원 링 (스프라이트 확대 없음)
+  drawLittleNamedAura(ctx, sx, y) {
+    const rx = 20, ry = 6;
+    const pulse = 0.75 + 0.25 * Math.sin(this.time * 5);
+    ctx.fillStyle = `rgba(255, 196, 64, ${0.16 * pulse})`;
+    for (let dy = -ry; dy <= ry; dy++) {
+      const w = Math.round(rx * Math.sqrt(Math.max(0, 1 - (dy * dy) / (ry * ry))));
+      ctx.fillRect(Math.round(sx) - w, Math.round(y) + dy, w * 2 + 1, 1);
+    }
+    for (let a = 0; a < 48; a++) {
+      const th = (a / 48) * Math.PI * 2;
+      const px = Math.round(sx + Math.cos(th) * rx);
+      const py = Math.round(y + Math.sin(th) * ry);
+      ctx.fillStyle = a % 6 < 3 ? "#ffd45a" : "#fff1b8";
+      ctx.fillRect(px, py, 1, 1);
+    }
+  }
+
   drawEnemy(ctx, e, camX) {
     const sx = Math.round(e.x - camX);
     if (sx < -120 || sx > CANVAS_W + 120) return;
     this.drawShadow(ctx, sx, e.y, e.isBoss ? 38 : 18);
-    this.drawSheetChar(ctx, e.sprite, e.anim, e.frame, sx, e.y, e.dir, e.flashT > 0, e.scale || 1.0);
+    if (e.littleNamed) this.drawLittleNamedAura(ctx, sx, e.y);
+    this.drawSheetChar(ctx, e.sprite, e.anim, e.frame, sx, e.y, e.dir, e.flashT > 0, 1.0);
 
-    if (!e.isBoss && e.hp < e.maxHp) {
+    if (!e.isBoss && (e.hp < e.maxHp || e.littleNamed)) {
       const bw = 40;
       const bx = Math.round(sx - bw / 2);
       const by = e.y - 72;
+      if (e.littleNamed) {
+        ctx.fillStyle = "#f2c14e";
+        ctx.fillRect(bx - 2, by - 2, bw + 4, 1);
+        ctx.fillRect(bx - 2, by + 4, bw + 4, 1);
+        ctx.fillRect(bx - 2, by - 2, 1, 7);
+        ctx.fillRect(bx + bw + 1, by - 2, 1, 7);
+      }
       ctx.fillStyle = "#180d1e";
       ctx.fillRect(bx - 1, by - 1, bw + 2, 5);
       ctx.fillStyle = "#e6455d";
@@ -1540,9 +1674,10 @@ export class GameEngine {
     const localY = anchor[1] - meta.footY;
 
     let angle = 0;
-    if (p.anim === "attack") {
-      const swingAngles = [-0.85, -0.95, -0.65, 0.35, 0.95, 1.15, 0.85, 0.35, 0.05];
-      angle = swingAngles[Math.min(p.frame, swingAngles.length - 1)];
+    const isAtk = typeof p.anim === "string" && p.anim.startsWith("attack");
+    if (isAtk) {
+      const table = (meta.handAnchor.swordAngle && meta.handAnchor.swordAngle[p.anim]) || null;
+      angle = table ? table[Math.min(p.frame, table.length - 1)] : 0;
     } else if (p.anim === "walk") {
       angle = Math.sin(p.frame * 1.05) * 0.12 + 0.06;
     } else {
