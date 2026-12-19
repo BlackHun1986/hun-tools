@@ -69,7 +69,7 @@ export async function loadAllAssets() {
           resolve();
         };
         img.onerror = () => reject(new Error("이미지 로딩 실패: " + src));
-        img.src = src;
+        img.src = src.includes("?") ? src : src + "?v=v8b";
       })
     )
   );

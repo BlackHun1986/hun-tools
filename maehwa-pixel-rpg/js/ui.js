@@ -2,10 +2,10 @@ import {
   expForNextLevel, ELIXIRS, ELIXIR_MAP, POTION_ITEMS,
   SWORDS, SWORD_MAP, SHARD_TYPES, SHARD_MAP,
   SKILLS, SKILL_SCROLLS, HUNTING_STAGES, QUESTS
-} from "./data.js";
-import { drawHeroPortrait } from "./assets.js";
-import { SFX } from "./audio.js";
-import { MAPS } from "./maps.js";
+} from "./data.js?v=v8b";
+import { drawHeroPortrait } from "./assets.js?v=v8b";
+import { SFX } from "./audio.js?v=v8b";
+import { MAPS } from "./maps.js?v=v8b";
 
 export class GameUI {
   constructor(engine) {
