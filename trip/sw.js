@@ -1,13 +1,11 @@
-/* 트립로그 서비스 워커
- * - 화면 파일: 네트워크 먼저, 안 되면 캐시 (인터넷이 없어도 열려요)
- * - 아이콘: 캐시 먼저
- * - CDN 라이브러리(exifr·Leaflet·JSZip): 받아 둔 것을 캐시에 두고, 다음엔 캐시 먼저
- * - 사진과 지도 타일은 여기에 저장하지 않아요.
+/* 트립로그 서비스 워커 (v2 - shadcn/ui)
+ * - 화면·번들 파일: 네트워크 먼저, 안 되면 캐시
+ * - 아이콘 & CDN 라이브러리: 캐시 먼저
+ * - 사진과 지도 타일은 저장하지 않아요.
  */
-const CACHE = "triplog-v1";
+const CACHE = "triplog-v2";
 const SHELL = [
-  "./", "./index.html", "./css/style.css?v=1", "./manifest.json",
-  "./js/app.js?v=1", "./js/exif.js", "./js/analyzer.js", "./js/samples.js", "./js/map.js", "./js/exporter.js",
+  "./", "./index.html", "./manifest.json",
   "./icons/icon-192.png?v=1", "./icons/icon-512.png?v=1", "./icons/icon-maskable-512.png?v=1", "./icons/apple-touch-icon.png?v=1",
 ];
 self.addEventListener("install", (event) => {
@@ -18,7 +16,7 @@ self.addEventListener("install", (event) => {
         const url = new URL(u, self.registration.scope).href;
         const res = await fetch(url, { cache: "no-cache" });
         if (res.ok) await cache.put(url, res);
-      } catch (e) { /* 다음에 다시 */ }
+      } catch {}
     }));
     await self.skipWaiting();
   })());
