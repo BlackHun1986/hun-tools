@@ -100,12 +100,13 @@ export class GameEngine {
         page_skill2: 0,
         page_skill3: 0
       },
-      unlockedSkills: [], // 낙화/삼연참/만개는 장문인 현종에게 비급으로 전수!
+      unlockedSkills: ["skill1"], // 낙화는 처음부터 기본 무공! 삼연참/만개는 장문인 현종에게 비급으로 전수
       hpPotions: 2,
       mpPotions: 2,
       ownedSwords: ["sword_wood"],
       equippedSword: "sword_wood",
       questsDone: [],
+      questLog: { accepted: [], done: [], counters: {} }, // v6 문파 의뢰 기록 (수락/완료/처치 수)
       elderTalked: false,
       tigerSlain: 0,
       mapId: "village",
@@ -138,7 +139,15 @@ export class GameEngine {
         elixirsUsed: { ...this.state.elixirsUsed, ...(parsed.elixirsUsed || {}) },
         shards: { ...this.state.shards, ...(parsed.shards || {}) },
         skillPages: { ...this.state.skillPages, ...(parsed.skillPages || {}) },
-        unlockedSkills: Array.isArray(parsed.unlockedSkills) ? parsed.unlockedSkills : []
+        unlockedSkills: Array.isArray(parsed.unlockedSkills) ? parsed.unlockedSkills.slice() : []
+      };
+      // 기존 저장 데이터도 기본 무공 낙화는 자동으로 익힌 상태로!
+      if (!this.state.unlockedSkills.includes("skill1")) this.state.unlockedSkills.push("skill1");
+      const ql = parsed.questLog && typeof parsed.questLog === "object" ? parsed.questLog : {};
+      this.state.questLog = {
+        accepted: Array.isArray(ql.accepted) ? ql.accepted.slice() : [],
+        done: Array.isArray(ql.done) ? ql.done.slice() : [],
+        counters: { ...(ql.counters || {}) }
       };
       this.mapId = MAPS[this.state.mapId] ? this.state.mapId : "village";
       this.initPlayer(this.state.playerX || 215);
@@ -246,12 +255,12 @@ export class GameEngine {
     };
   }
 
-  loadMap(mapId, spawnX, withBanner = true) {
+  loadMap(mapId, spawnX, withBanner = true, persist = true) {
     const map = MAPS[mapId];
     if (!map) return;
     this.mapId = mapId;
     this.state.mapId = mapId;
-    this.player.x = clamp(spawnX ?? 120, 36, map.width - 36);
+    this.player.x = clamp(spawnX ?? 120, map.minX ?? 34, map.maxX ?? map.width - 34);
     this.player.y = map.groundY;
     this.player.vx = 0;
     this.dummy.y = map.groundY;
@@ -266,7 +275,9 @@ export class GameEngine {
     this.enemies = [];
     if (map.spawns) {
       for (const sp of map.spawns) {
-        this.enemies.push(this.createEnemy(sp.kind, sp.x, map.groundY));
+        const en = this.createEnemy(sp.kind, sp.x, map.groundY);
+        en.stageNum = map.stageNum || 0;
+        this.enemies.push(en);
       }
     }
 
@@ -274,7 +285,7 @@ export class GameEngine {
     if (withBanner && this.cb.onBanner) {
       this.cb.onBanner(map.isInterior ? "실내 이동" : "지역 이동", map.name);
     }
-    this.saveGame();
+    if (persist) this.saveGame();
     if (this.cb.onHudDirty) this.cb.onHudDirty();
   }
 
@@ -283,12 +294,32 @@ export class GameEngine {
       bandit_1: {
         name: "산적", sprite: "bandit_sd", isBoss: false, scale: 1.0,
         hp: 95, atk: 10, speed: 52, reach: 44, aggro: 210,
-        rewards: { exp: 14, silver: [12, 20], shardId: "shard_steel", shardChance: 0.35, pageId: "page_skill1", pageChance: 0.22, elixirId: "elixir_1", pillChance: 0.24 }
+        rewards: { exp: 14, silver: [12, 20], shardId: "shard_steel", shardChance: 0.35, elixirId: "elixir_1", pillChance: 0.24 }
       },
       wolf_1: {
         name: "산늑대", sprite: "wolf", isBoss: false, scale: 1.0,
         hp: 115, atk: 13, speed: 78, reach: 48, aggro: 240,
-        rewards: { exp: 18, silver: [15, 24], shardId: "shard_steel", shardChance: 0.38, pageId: "page_skill1", pageChance: 0.24, elixirId: "elixir_1", pillChance: 0.26 }
+        rewards: { exp: 18, silver: [15, 24], shardId: "shard_steel", shardChance: 0.38, elixirId: "elixir_1", pillChance: 0.26 }
+      },
+      boar_1: {
+        name: "산멧돼지", sprite: "boar", isBoss: false, scale: 1.0,
+        hp: 130, atk: 14, speed: 70, reach: 46, aggro: 230,
+        rewards: { exp: 20, silver: [16, 26], shardId: "shard_steel", shardChance: 0.38, elixirId: "elixir_1", pillChance: 0.26 }
+      },
+      boar_2: {
+        name: "멧돼지", sprite: "boar", isBoss: false, scale: 1.0,
+        hp: 270, atk: 25, speed: 76, reach: 48, aggro: 250,
+        rewards: { exp: 36, silver: [34, 48], shardId: "shard_plum", shardChance: 0.34, pageId: "page_skill2", pageChance: 0.20, elixirId: "elixir_2", pillChance: 0.30 }
+      },
+      ronin_2: {
+        name: "검객 낭인", sprite: "ronin", isBoss: false, scale: 1.0,
+        hp: 230, atk: 23, speed: 64, reach: 52, aggro: 240,
+        rewards: { exp: 32, silver: [30, 44], shardId: "shard_plum", shardChance: 0.34, pageId: "page_skill2", pageChance: 0.20, elixirId: "elixir_2", pillChance: 0.30 }
+      },
+      ronin_3: {
+        name: "정예 낭인", sprite: "ronin", isBoss: false, scale: 1.0,
+        hp: 420, atk: 35, speed: 70, reach: 54, aggro: 260,
+        rewards: { exp: 60, silver: [54, 76], shardId: "shard_flame", shardChance: 0.32, pageId: "page_skill3", pageChance: 0.16, elixirId: "elixir_3", pillChance: 0.34 }
       },
       bandit_2: {
         name: "정예 산적", sprite: "bandit_sd", isBoss: false, scale: 1.0,
@@ -456,10 +487,7 @@ export class GameEngine {
     } else if (c.type === "npc") {
       SFX.playClick();
       if (c.id === "elder") {
-        if (!this.state.elderTalked) {
-          this.state.elderTalked = true;
-          this.completeQuest("q1_village");
-        }
+        this.state.elderTalked = true;
         this.cb.onOpenModal && this.cb.onOpenModal("elder");
       } else if (c.id === "smith") {
         this.cb.onOpenModal && this.cb.onOpenModal("smith");
@@ -471,23 +499,116 @@ export class GameEngine {
     }
   }
 
-  completeQuest(questId) {
-    if (this.state.questsDone.includes(questId)) return;
-    const q = QUESTS.find((item) => item.id === questId);
-    if (!q) return;
-    this.state.questsDone.push(questId);
-    const r = q.reward || {};
-    if (r.silver) this.state.silver += r.silver;
-    if (r.hpPotions) this.state.hpPotions += r.hpPotions;
-    if (r.elixir_1) this.state.elixirShards.elixir_1 = (this.state.elixirShards.elixir_1 || 0) + r.elixir_1;
-    if (r.elixir_2) this.state.elixirShards.elixir_2 = (this.state.elixirShards.elixir_2 || 0) + r.elixir_2;
-    if (r.elixir_3) this.state.elixirShards.elixir_3 = (this.state.elixirShards.elixir_3 || 0) + r.elixir_3;
-    if (r.shard_flame) this.state.shards.shard_flame = (this.state.shards.shard_flame || 0) + r.shard_flame;
-    if (r.exp) this.gainExp(r.exp);
-    SFX.playChime(true);
-    this.cb.onBanner && this.cb.onBanner("임무 완료!", q.title);
+  // ===== v6 문파 의뢰 (장문인 현종) =====
+  questLogState() {
+    if (!this.state.questLog) this.state.questLog = { accepted: [], done: [], counters: {} };
+    const ql = this.state.questLog;
+    if (!Array.isArray(ql.accepted)) ql.accepted = [];
+    if (!Array.isArray(ql.done)) ql.done = [];
+    if (!ql.counters) ql.counters = {};
+    return ql;
+  }
+
+  bumpQuestCounter(key, n = 1) {
+    const ql = this.questLogState();
+    ql.counters[key] = (ql.counters[key] || 0) + n;
+  }
+
+  // 현재 진행 중인(아직 보상 수령 전) 의뢰의 순번. 모두 끝났으면 QUESTS.length
+  currentQuestIndex() {
+    const done = this.questLogState().done;
+    let i = 0;
+    while (i < QUESTS.length && done.includes(QUESTS[i].id)) i++;
+    return i;
+  }
+
+  // "offer" 수락 가능 · "active" 진행 중 · "ready" 보고 가능(보상 수령) · "all_done"
+  questStatus(idx = this.currentQuestIndex()) {
+    if (idx >= QUESTS.length) return "all_done";
+    const q = QUESTS[idx];
+    const ql = this.questLogState();
+    if (ql.done.includes(q.id)) return "done";
+    if (!ql.accepted.includes(q.id)) return "offer";
+    return this.questProgress(q).cur >= q.goal.need ? "ready" : "active";
+  }
+
+  questProgress(q) {
+    const ql = this.questLogState();
+    const g = q.goal;
+    const accepted = ql.accepted.includes(q.id);
+    let cur = 0;
+    if (g.type === "kill") {
+      cur = accepted ? (ql.counters["kill" + g.stage] || 0) : 0;
+    } else if (g.type === "boss") {
+      cur = accepted ? (ql.counters.boss3 || 0) : 0;
+    } else if (g.type === "sword") {
+      cur = this.state.ownedSwords.includes(g.swordId) ? 1 : 0;
+    } else if (g.type === "elixir") {
+      cur = accepted ? (ql.counters["elixir_" + g.elixirId] || 0) : 0;
+    }
+    return { cur: Math.min(cur, g.need), need: g.need };
+  }
+
+  // 장문인 머리 위 표시: "!" 새 의뢰 · "?" 보고/보상 · null 없음
+  elderQuestMarker() {
+    const st = this.questStatus();
+    if (st === "offer") return "!";
+    if (st === "ready") return "?";
+    return null;
+  }
+
+  acceptQuest(questId) {
+    const idx = this.currentQuestIndex();
+    const q = QUESTS[idx];
+    if (!q || q.id !== questId || this.questStatus(idx) !== "offer") return false;
+    const ql = this.questLogState();
+    ql.accepted.push(q.id);
+    // 수락 시점부터 세는 목표(처치·복용)는 카운터를 초기화
+    if (q.goal.type === "kill") ql.counters["kill" + q.goal.stage] = 0;
+    if (q.goal.type === "boss") ql.counters.boss3 = 0;
+    if (q.goal.type === "elixir") ql.counters["elixir_" + q.goal.elixirId] = 0;
+    SFX.playChime(false);
+    this.cb.onBanner && this.cb.onBanner("의뢰 수락!", q.title);
     this.saveGame();
     if (this.cb.onHudDirty) this.cb.onHudDirty();
+    return true;
+  }
+
+  claimQuest(questId) {
+    const idx = this.currentQuestIndex();
+    const q = QUESTS[idx];
+    if (!q || q.id !== questId || this.questStatus(idx) !== "ready") return false;
+    const ql = this.questLogState();
+    ql.done.push(q.id);
+    const r = q.reward || {};
+    const got = [];
+    if (r.silver) { this.state.silver += r.silver; got.push("은량 +" + r.silver); }
+    if (r.hpPotions) { this.state.hpPotions += r.hpPotions; got.push("금창약 +" + r.hpPotions); }
+    if (r.mpPotions) { this.state.mpPotions += r.mpPotions; got.push("내공단 +" + r.mpPotions); }
+    for (const [k, v] of Object.entries(r.elixirShards || {})) {
+      this.state.elixirShards[k] = (this.state.elixirShards[k] || 0) + v;
+      got.push((ELIXIR_MAP[k]?.shardName || "영단 조각") + " +" + v);
+    }
+    for (const [k, v] of Object.entries(r.shards || {})) {
+      this.state.shards[k] = (this.state.shards[k] || 0) + v;
+      got.push((SHARD_MAP[k]?.name || "검조각") + " +" + v);
+    }
+    for (const [k, v] of Object.entries(r.skillPages || {})) {
+      this.state.skillPages[k] = (this.state.skillPages[k] || 0) + v;
+      got.push("비급 페이지 +" + v);
+    }
+    if (r.exp) { this.gainExp(r.exp); got.push("경험치 +" + r.exp); }
+    SFX.playChime(true);
+    this.spawnSwordParticles(this.player.x, this.player.y - 40, "plum", 20, this.player.dir);
+    this.cb.onBanner && this.cb.onBanner("의뢰 완료 · 보상 수령", q.title + " — " + got.join(" · "));
+    this.saveGame();
+    if (this.cb.onHudDirty) this.cb.onHudDirty();
+    return true;
+  }
+
+  completeQuest(questId) {
+    // 구버전 자동 완료 경로는 더 이상 보상을 주지 않는다(보상은 장문인에게 보고해야 수령).
+    return;
   }
 
   tryBreakthrough() {
@@ -543,7 +664,6 @@ export class GameEngine {
     this.state.equippedSword = swordId;
     SFX.playChime(true);
     this.addFloater(this.player.x, this.player.y - 68, sw.name + " 제작!", "#ffd452");
-    if (swordId === "sword_steel") this.completeQuest("q2_forge");
     this.saveGame();
     if (this.cb.onHudDirty) this.cb.onHudDirty();
     return true;
@@ -570,7 +690,7 @@ export class GameEngine {
     this.state.elixirShards[elixirId] = have - el.shardsNeed;
     this.state.silver -= el.silverNeed;
     this.state.elixirsUsed[elixirId] = (this.state.elixirsUsed[elixirId] || 0) + 1;
-    this.state.hp = this.getMaxHp();
+    this.bumpQuestCounter("elixir_" + elixirId);
     this.state.mp = this.getMaxMp();
     SFX.playChime(true);
     this.spawnSwordParticles(this.player.x, this.player.y - 34, "plum", 18, this.player.dir);
@@ -738,7 +858,7 @@ export class GameEngine {
       }
     }
 
-    p.x = clamp(p.x + p.vx * dt, 34, map.width - 34);
+    p.x = clamp(p.x + p.vx * dt, map.minX ?? 34, map.maxX ?? map.width - 34);
 
     if (this.getCurrentStage().aura && Math.random() < 0.18) {
       this.particles.push({
@@ -842,6 +962,7 @@ export class GameEngine {
 
   killEnemy(e) {
     e.dead = true;
+    if (!e.isBoss && (e.stageNum === 1 || e.stageNum === 2)) this.bumpQuestCounter("kill" + e.stageNum);
     e.respawnT = e.isBoss ? 30 : 11;
     this.spawnSwordParticles(e.x, e.y - 36, e.isBoss ? "legend" : "plum", e.isBoss ? 28 : 14, 1);
 
@@ -901,7 +1022,7 @@ export class GameEngine {
       this.slowMo = 0.65;
       this.addShake(0.4, 7);
       this.state.tigerSlain++;
-      this.completeQuest("q3_tiger");
+      if (e.stageNum === 3) this.bumpQuestCounter("boss3");
       this.cb.onBanner && this.cb.onBanner("네임드 토벌!", "화산 맹호를 쓰러뜨렸다!");
     }
     this.saveGame();
@@ -1228,7 +1349,7 @@ export class GameEngine {
     tctx.textAlign = "center";
     tctx.textBaseline = "middle";
 
-    // 1. 월드 라벨 (건물 간판, NPC 이름, 포탈 표지판)
+    // 1. 월드 라벨 (건물 간판, NPC 이름, 출입구 표지판)
     const labels = getMapLabels(this.mapId);
     for (const lb of labels) {
       const sx = toScreenX(lb.x);
@@ -1320,6 +1441,37 @@ export class GameEngine {
       col * meta.cellW, 0, meta.cellW, meta.cellH,
       sx - meta.anchorX, gy - meta.footY + bob, meta.cellW, meta.cellH
     );
+    if (npc.id === "elder") {
+      const mark = this.elderQuestMarker();
+      if (mark) this.drawQuestMarker(ctx, sx, gy - 116 + bob, mark);
+    }
+  }
+
+  // 장문인 머리 위 픽셀 ! / ? (노랑=새 의뢰, 초록=보고·보상)
+  drawQuestMarker(ctx, sx, topY, mark) {
+    const PAT = {
+      "!": ["XXX", "XXX", "XXX", "XXX", "XXX", "...", "XXX", "XXX"],
+      "?": [".XXX.", "XX.XX", "....X", "...XX", "..XX.", "..X..", ".....", "..X.."]
+    };
+    const pat = PAT[mark] || PAT["!"];
+    const w = pat[0].length;
+    const bob = Math.round(Math.sin(this.time * 4) * 2);
+    const ox = sx - Math.floor(w / 2) - 1;
+    const oy = topY - 14 + bob;
+    ctx.fillStyle = "#1a0f12";
+    for (let y = 0; y < pat.length; y++) {
+      for (let x = 0; x < w; x++) {
+        if (pat[y][x] !== "X") continue;
+        ctx.fillRect(ox + x - 1, oy + y, 3, 1);
+        ctx.fillRect(ox + x, oy + y - 1, 1, 3);
+      }
+    }
+    ctx.fillStyle = mark === "?" ? "#7dff9a" : "#ffd83a";
+    for (let y = 0; y < pat.length; y++) {
+      for (let x = 0; x < w; x++) {
+        if (pat[y][x] === "X") ctx.fillRect(ox + x, oy + y, 1, 1);
+      }
+    }
   }
 
   drawDummy(ctx, camX) {

@@ -10,15 +10,15 @@ export const MAPS = {
     isInterior: false,
     safeZone: true,
     npcs: [
-      { id: "elder", sprite: "npc_elder", name: "장문인 현종", role: "무공 전수", x: 332, actionLabel: "장문인 대화" }
+      { id: "elder", sprite: "npc_elder", name: "장문인 현종", role: "의뢰 · 무공 전수", x: 332, actionLabel: "장문인 대화" }
     ],
     doors: [
-      { id: "to_smith", x: 610,  label: "대장간 입장",   targetMap: "interior_smith", targetX: 112, building: "대장간" },
-      { id: "to_dojo",  x: 925,  label: "연마장 입장",   targetMap: "interior_dojo",  targetX: 112, building: "기술연마장" },
-      { id: "to_shop",  x: 1235, label: "상점 입장",     targetMap: "interior_shop",  targetX: 112, building: "상점" }
+      { id: "to_smith", x: 610,  label: "대장간 입장",   targetMap: "interior_smith", targetX: 212, building: "대장간" },
+      { id: "to_dojo",  x: 925,  label: "연마장 입장",   targetMap: "interior_dojo",  targetX: 212, building: "기술연마장" },
+      { id: "to_shop",  x: 1235, label: "상점 입장",     targetMap: "interior_shop",  targetX: 212, building: "상점" }
     ],
     portals: [
-      { id: "to_stages", x: 1505, label: "사냥터 선택", modal: "stages", sign: "사냥터 포탈 →" }
+      { id: "to_stages", x: 1505, label: "사냥터 선택", modal: "stages", sign: "화산 산길 →" }
     ]
   },
 
@@ -26,14 +26,18 @@ export const MAPS = {
     id: "interior_smith",
     name: "화산 대장간",
     width: 640,
-    groundY: 326,
+    groundY: 330,
     isInterior: true,
+    roomX: 160,
+    roomY: 138,
+    minX: 184,
+    maxX: 456,
     safeZone: true,
     npcs: [
-      { id: "smith", sprite: "npc_smith", name: "대장장이", role: "검 제작", x: 392, actionLabel: "대장간 제작" }
+      { id: "smith", sprite: "npc_smith", name: "대장장이", role: "검 제작", x: 384, actionLabel: "대장간 제작" }
     ],
     doors: [
-      { id: "exit_smith", x: 76, label: "마을로 이동", targetMap: "village", targetX: 610 }
+      { id: "exit_smith", x: 198, label: "마을로 이동", targetMap: "village", targetX: 610 }
     ],
     portals: []
   },
@@ -42,16 +46,20 @@ export const MAPS = {
     id: "interior_dojo",
     name: "화산 기술연마장",
     width: 640,
-    groundY: 326,
+    groundY: 340,
     isInterior: true,
+    roomX: 160,
+    roomY: 138,
+    minX: 184,
+    maxX: 456,
     safeZone: true,
     hasDummy: true,
-    dummyX: 472,
+    dummyX: 432,
     npcs: [
-      { id: "master", sprite: "npc_master", name: "무공 사범", role: "무공 안내", x: 230, actionLabel: "사범 대화" }
+      { id: "master", sprite: "npc_master", name: "무공 사범", role: "무공 안내", x: 372, actionLabel: "사범 대화" }
     ],
     doors: [
-      { id: "exit_dojo", x: 76, label: "마을로 이동", targetMap: "village", targetX: 925 }
+      { id: "exit_dojo", x: 198, label: "마을로 이동", targetMap: "village", targetX: 925 }
     ],
     portals: []
   },
@@ -60,14 +68,18 @@ export const MAPS = {
     id: "interior_shop",
     name: "화산 약방 상점",
     width: 640,
-    groundY: 326,
+    groundY: 330,
     isInterior: true,
+    roomX: 160,
+    roomY: 138,
+    minX: 184,
+    maxX: 456,
     safeZone: true,
     npcs: [
-      { id: "merchant", sprite: "npc_merchant", name: "상인", role: "회복약·영단", x: 405, actionLabel: "상점 열기" }
+      { id: "merchant", sprite: "npc_merchant", name: "상인", role: "회복약·영단", x: 392, actionLabel: "상점 열기" }
     ],
     doors: [
-      { id: "exit_shop", x: 76, label: "마을로 이동", targetMap: "village", targetX: 1235 }
+      { id: "exit_shop", x: 198, label: "마을로 이동", targetMap: "village", targetX: 1235 }
     ],
     portals: []
   },
@@ -89,9 +101,9 @@ export const MAPS = {
     ],
     spawns: [
       { kind: "bandit_1", x: 420 },
-      { kind: "bandit_1", x: 690 },
-      { kind: "wolf_1",   x: 1020 },
-      { kind: "wolf_1",   x: 1340 }
+      { kind: "boar_1",   x: 690 },
+      { kind: "bandit_1", x: 1020 },
+      { kind: "boar_1",   x: 1340 }
     ]
   },
 
@@ -111,10 +123,11 @@ export const MAPS = {
       { id: "to_village", x: 64, label: "마을로 이동", targetMap: "village", targetX: 1440, sign: "← 본관 마을" }
     ],
     spawns: [
-      { kind: "bandit_2", x: 420 },
-      { kind: "bandit_2", x: 700 },
-      { kind: "wolf_2",   x: 1040 },
-      { kind: "wolf_2",   x: 1360 }
+      { kind: "wolf_2",   x: 400 },
+      { kind: "ronin_2",  x: 680 },
+      { kind: "boar_2",   x: 960 },
+      { kind: "ronin_2",  x: 1220 },
+      { kind: "wolf_2",   x: 1440 }
     ]
   },
 
@@ -134,9 +147,9 @@ export const MAPS = {
       { id: "to_village", x: 64, label: "마을로 이동", targetMap: "village", targetX: 1440, sign: "← 본관 마을" }
     ],
     spawns: [
-      { kind: "bandit_3",   x: 410 },
-      { kind: "bandit_3",   x: 680 },
-      { kind: "wolf_3",     x: 960 },
+      { kind: "ronin_3",    x: 410 },
+      { kind: "wolf_3",     x: 680 },
+      { kind: "ronin_3",    x: 960 },
       { kind: "wolf_3",     x: 1180 },
       { kind: "boss_tiger", x: 1510 }
     ]
@@ -204,18 +217,39 @@ export function renderMapBackground(ctx, mapId, camX, time) {
 
   if (map.isInterior) {
     const img = IMG[mapId];
-    if (img) {
-      // 정확한 정수 2배(640×432) 스케일 — 비정수 늘림·도트 깨짐 완전 제거, 나무 바닥을 하단에 맞춤
-      const dy = mapId === "interior_dojo" ? -52 : -32;
-      ctx.drawImage(img, 0, 0, 320, 216, 0, dy, 640, 432);
-    } else {
-      ctx.fillStyle = "#24161a";
-      ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+    const rx = map.roomX ?? 160;
+    const ry = map.roomY ?? 138;
+    // 한옥 실내 비네트: 깊은 온색 먹색 바탕 + 1px 목재 결
+    ctx.fillStyle = "#100c10";
+    ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+    ctx.fillStyle = "#17111a";
+    for (let y = 6; y < CANVAS_H; y += 14) {
+      ctx.fillRect(0, y, CANVAS_W, 1);
     }
-
-    const a = 0.20 + Math.sin(time * 3.5) * 0.08;
-    ctx.fillStyle = `rgba(255, 226, 156, ${a})`;
-    ctx.fillRect(46, gy - 78, 56, 78);
+    ctx.fillStyle = "#1d1519";
+    for (let x = 8; x < CANVAS_W; x += 40) {
+      ctx.fillRect(x, 0, 1, CANVAS_H);
+    }
+    // 방 아래 마루 문턱 (1px 정밀)
+    ctx.fillStyle = "#2a1b1c";
+    ctx.fillRect(rx - 6, ry + 216, 320 + 12, 5);
+    ctx.fillStyle = "#4a2e28";
+    ctx.fillRect(rx - 6, ry + 216, 320 + 12, 1);
+    ctx.fillStyle = "#0a0709";
+    ctx.fillRect(rx - 6, ry + 220, 320 + 12, 1);
+    if (img) {
+      // 정확한 1:1 원본 픽셀(320×216) — 확대·늘림 없음. 가로 중앙(x=160), 나무 바닥을 캐릭터 발 높이에 맞춤
+      ctx.drawImage(img, rx, ry);
+    }
+    // 1px 목재 테두리
+    ctx.fillStyle = "#3a2522";
+    ctx.fillRect(rx - 1, ry - 1, 322, 1);
+    ctx.fillRect(rx - 1, ry + 216, 322, 1);
+    ctx.fillRect(rx - 1, ry - 1, 1, 218);
+    ctx.fillRect(rx + 320, ry - 1, 1, 218);
+    ctx.fillStyle = "#5a3a2c";
+    ctx.fillRect(rx - 2, ry - 2, 324, 1);
+    ctx.fillRect(rx - 2, ry - 2, 1, 220);
     return;
   }
 
@@ -298,9 +332,9 @@ export function getMapLabels(mapId) {
     labels.push({ x: 610,  y: gy - 116, text: "대장간", kind: "sign" });
     labels.push({ x: 925,  y: gy - 114, text: "기술연마장", kind: "sign" });
     labels.push({ x: 1235, y: gy - 112, text: "상점", kind: "sign" });
-    labels.push({ x: 1505, y: gy - 104, text: "사냥터 포탈 →", kind: "portal" });
+    labels.push({ x: 1505, y: gy - 104, text: "화산 산길 →", kind: "portal" });
   } else if (map.isInterior) {
-    labels.push({ x: 74, y: gy - 92, text: "← 마을로", kind: "portal" });
+    labels.push({ x: 198, y: gy - 78, text: "← 마을로", kind: "portal" });
   } else {
     labels.push({ x: 64, y: gy - 104, text: "← 본관 마을", kind: "portal" });
   }

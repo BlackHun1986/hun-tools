@@ -267,37 +267,116 @@ export class GameUI {
     body.innerHTML = "";
 
     if (this.currentModal === "elder") {
-      this.el.modalTitle.textContent = "장문인 현종 · 무공 전수";
-      body.innerHTML = `
-        <div class="stat-strip">
-          <div class="stat-chip">장문인 현종: "사냥터에서 흩어진 비급 페이지를 모아 오면 화산의 비전 무공을 전수해 주마."</div>
-        </div>
-        <div class="item-list" id="elder-skills"></div>
-      `;
-      const list = body.querySelector("#elder-skills");
-      for (const sk of SKILL_SCROLLS) {
-        const learned = st.unlockedSkills.includes(sk.id);
-        const have = st.skillPages[sk.pageId] || 0;
-        const canLearn = !learned && have >= sk.pagesNeed;
-        const card = document.createElement("div");
-        card.className = "item-card" + (learned ? " equipped" : "");
-        card.innerHTML = `
-          <div class="item-icon"><img src="./assets/ui/${sk.icon}.png" alt="${sk.name}" /></div>
-          <div class="item-info">
-            <div class="item-title">${sk.name} (내공 ${sk.mp})</div>
-            <div class="item-desc">${sk.desc}</div>
-            <div class="item-cost">${learned ? "전수 완료" : `${sk.pageName} ${have} / ${sk.pagesNeed}장 (${sk.dropHint})`}</div>
-          </div>
-          <button class="item-act-btn ${learned ? "done" : ""}" ${!learned && !canLearn ? "disabled" : ""} type="button">
-            ${learned ? "습득 완료" : "전수 받기"}
-          </button>
-        `;
-        if (!learned) {
-          card.querySelector("button").addEventListener("click", () => {
-            if (this.engine.learnSkillFromElder(sk.id)) this.renderModal();
-          });
+      this.el.modalTitle.textContent = "장문인 현종 · 의뢰와 무공 전수";
+      if (!this.elderTab) this.elderTab = "quests";
+      const eng = this.engine;
+      const curIdx = eng.currentQuestIndex();
+      const curStatus = eng.questStatus(curIdx);
+      const badge = curStatus === "offer" ? ' <span class="tab-mark offer">!</span>'
+        : curStatus === "ready" ? ' <span class="tab-mark ready">?</span>' : "";
+      body.innerHTML = [
+        '<div class="elder-tabs">',
+        '<button class="elder-tab ' + (this.elderTab === "quests" ? "active" : "") + '" data-tab="quests" type="button">문파 의뢰 (퀘스트 수락 및 보상 수령)' + badge + '</button>',
+        '<button class="elder-tab ' + (this.elderTab === "skills" ? "active" : "") + '" data-tab="skills" type="button">무공 비급 전수</button>',
+        '</div>',
+        '<div id="elder-panel"></div>'
+      ].join("");
+      body.querySelectorAll(".elder-tab").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          SFX.playClick();
+          this.elderTab = btn.dataset.tab;
+          this.renderModal();
+        });
+      });
+      const panel = body.querySelector("#elder-panel");
+      if (this.elderTab === "quests") {
+        const intro = curStatus === "all_done"
+          ? '장문인 현종: "허허, 모든 문파 의뢰를 훌륭히 마쳤구나. 과연 화산의 희망이다!"'
+          : curStatus === "ready"
+            ? '장문인 현종: "오, 의뢰를 마쳤구나! 보고하고 보상을 받아 가거라."'
+            : curStatus === "offer"
+              ? '장문인 현종: "청명아, 네게 맡길 문파 의뢰가 있다. 목록을 보고 수락하거라."'
+              : '장문인 현종: "맡은 의뢰를 마저 끝내고 오너라. 기다리고 있으마."';
+        panel.innerHTML = '<div class="stat-strip"><div class="stat-chip">' + intro + '</div></div><div class="quest-list" id="elder-quests"></div>';
+        const list = panel.querySelector("#elder-quests");
+        QUESTS.forEach((q, i) => {
+          const ql = eng.questLogState();
+          const done = ql.done.includes(q.id);
+          const isCur = i === curIdx;
+          const status = isCur ? curStatus : (i < curIdx ? "done" : "locked");
+          const prog = eng.questProgress(q);
+          const card = document.createElement("div");
+          card.className = "quest-card elder-quest " + status;
+          let tag = "";
+          let btn = "";
+          if (done || status === "done") {
+            tag = "[완료]";
+            btn = '<span class="quest-state done">보상 수령 완료</span>';
+          } else if (status === "locked") {
+            tag = "[잠김]";
+            btn = '<span class="quest-state locked">이전 의뢰 완료 후 개방</span>';
+          } else if (status === "offer") {
+            tag = "[수락 가능]";
+            btn = '<button class="item-act-btn quest-accept" type="button">의뢰 수락</button>';
+          } else if (status === "ready") {
+            tag = "[보고 가능]";
+            btn = '<button class="item-act-btn quest-claim" type="button">보상 수령</button>';
+          } else {
+            tag = "[진행 중]";
+            btn = '<span class="quest-state active">진행 중</span>';
+          }
+          const pct = Math.round((prog.cur / prog.need) * 100);
+          const showProg = status !== "locked" && status !== "offer";
+          let progHtml = "";
+          if (showProg) {
+            progHtml = '<div class="quest-prog"><span>' + q.goal.label + " " + prog.cur + " / " + prog.need + '</span><div class="quest-bar"><i style="width:' + pct + '%"></i></div></div>';
+          } else if (status === "offer") {
+            progHtml = '<div class="quest-prog"><span>목표: ' + q.goal.label + " " + prog.cur + " / " + prog.need + "</span></div>";
+          }
+          card.innerHTML =
+            '<div class="quest-main">' +
+              '<div class="item-title"><span class="quest-no">' + (i + 1) + '.</span> ' + tag + " " + q.title + "</div>" +
+              '<div class="item-desc">' + q.desc + "</div>" +
+              progHtml +
+              '<div class="item-cost">보상: ' + q.rewardText + "</div>" +
+            "</div>" +
+            '<div class="quest-side">' + btn + "</div>";
+          const ab = card.querySelector(".quest-accept");
+          if (ab) ab.addEventListener("click", () => { if (eng.acceptQuest(q.id)) this.renderModal(); });
+          const cb = card.querySelector(".quest-claim");
+          if (cb) cb.addEventListener("click", () => { if (eng.claimQuest(q.id)) this.renderModal(); });
+          list.appendChild(card);
+        });
+      } else {
+        panel.innerHTML =
+          '<div class="stat-strip">' +
+            '<div class="stat-chip">장문인 현종: "낙화는 이미 익혔지. 사냥터에서 흩어진 비급 페이지를 모아 오면 삼연참과 만개를 전수해 주마."</div>' +
+          "</div>" +
+          '<div class="item-list" id="elder-skills"></div>';
+        const list = panel.querySelector("#elder-skills");
+        for (const sk of SKILL_SCROLLS) {
+          const learned = !sk.needScroll || st.unlockedSkills.includes(sk.id);
+          const have = st.skillPages[sk.pageId] || 0;
+          const canLearn = !learned && have >= sk.pagesNeed;
+          const card = document.createElement("div");
+          card.className = "item-card" + (learned ? " equipped" : "");
+          card.innerHTML =
+            '<div class="item-icon"><img src="./assets/ui/' + sk.icon + '.png" alt="' + sk.name + '" /></div>' +
+            '<div class="item-info">' +
+              '<div class="item-title">' + sk.name + " (내공 " + sk.mp + ")" + (sk.starter ? ' <span class="starter-tag">기본 무공</span>' : "") + "</div>" +
+              '<div class="item-desc">' + sk.desc + "</div>" +
+              '<div class="item-cost">' + (learned ? (sk.starter ? "처음부터 익힌 기본 무공" : "전수 완료") : sk.pageName + " " + have + " / " + sk.pagesNeed + "장 (" + sk.dropHint + ")") + "</div>" +
+            "</div>" +
+            '<button class="item-act-btn ' + (learned ? "done" : "") + '" ' + (!learned && !canLearn ? "disabled" : "") + ' type="button">' +
+              (learned ? "습득 완료" : "전수 받기") +
+            "</button>";
+          if (!learned) {
+            card.querySelector("button").addEventListener("click", () => {
+              if (this.engine.learnSkillFromElder(sk.id)) this.renderModal();
+            });
+          }
+          list.appendChild(card);
         }
-        list.appendChild(card);
       }
     } else if (this.currentModal === "stages") {
       this.el.modalTitle.textContent = "사냥터 단계 선택";
@@ -364,7 +443,6 @@ export class GameUI {
           '<div class="stat-chip"><img src="./assets/items/icon_shard_sword.png" />청강 검조각 ' + (st.shards.shard_steel || 0) + "</div>" +
           '<div class="stat-chip"><img src="./assets/items/icon_shard_sword.png" />홍매 검조각 ' + (st.shards.shard_plum || 0) + "</div>" +
           '<div class="stat-chip"><img src="./assets/items/icon_shard_sword.png" />적염 검조각 ' + (st.shards.shard_flame || 0) + "</div>" +
-          '<div class="stat-chip">낙화 비급 ' + (st.skillPages.page_skill1 || 0) + "/5</div>" +
           '<div class="stat-chip">삼연참 비급 ' + (st.skillPages.page_skill2 || 0) + "/8</div>" +
           '<div class="stat-chip">만개 비급 ' + (st.skillPages.page_skill3 || 0) + "/12</div>" +
         "</div>" +
@@ -512,18 +590,24 @@ export class GameUI {
         pList.appendChild(card);
       }
     } else if (this.currentModal === "quest") {
-      this.el.modalTitle.textContent = "문파 임무";
-      for (const q of QUESTS) {
-        const done = st.questsDone.includes(q.id);
+      this.el.modalTitle.textContent = "문파 의뢰";
+      const eng = this.engine;
+      const curIdx = eng.currentQuestIndex();
+      body.innerHTML = '<div class="stat-strip"><div class="stat-chip">의뢰는 화산 본관 앞 장문인 현종에게서 수락하고 보고합니다.</div></div>';
+      QUESTS.forEach((q, i) => {
+        const done = eng.questLogState().done.includes(q.id);
+        const status = done ? "done" : i === curIdx ? eng.questStatus(i) : "locked";
+        const prog = eng.questProgress(q);
+        const tag = done ? "[완료]" : status === "ready" ? "[보고 가능]" : status === "active" ? "[진행 중]" : status === "offer" ? "[수락 가능]" : "[잠김]";
         const card = document.createElement("div");
         card.className = "quest-card" + (done ? " cleared" : "");
-        card.innerHTML = `
-          <div class="item-title">${done ? "[완료] " : "[진행] "}${q.title}</div>
-          <div class="item-desc">${q.desc}</div>
-          <div class="item-cost">보상: ${q.rewardText}</div>
-        `;
+        card.innerHTML =
+          '<div class="item-title">' + (i + 1) + ". " + tag + " " + q.title + "</div>" +
+          '<div class="item-desc">' + q.desc + "</div>" +
+          (status === "active" || status === "ready" ? '<div class="quest-prog"><span>' + q.goal.label + " " + prog.cur + " / " + prog.need + "</span></div>" : "") +
+          '<div class="item-cost">보상: ' + q.rewardText + "</div>";
         body.appendChild(card);
-      }
+      });
     } else if (this.currentModal === "pause") {
       this.el.modalTitle.textContent = "일시정지";
       body.innerHTML = `
@@ -596,12 +680,23 @@ export class GameUI {
     this.el.silver.textContent = String(st.silver);
     this.el.mapBadge.textContent = MAPS[this.engine.mapId]?.name || "";
 
-    const nextQuest = QUESTS.find((q) => !st.questsDone.includes(q.id));
-    if (nextQuest) {
-      this.el.questMini.textContent = "임무 · " + nextQuest.title;
+    const eng = this.engine;
+    const qi = eng.currentQuestIndex();
+    if (qi < QUESTS.length) {
+      const q = QUESTS[qi];
+      const status = eng.questStatus(qi);
+      const prog = eng.questProgress(q);
+      let txt;
+      if (status === "offer") txt = "의뢰 · 장문인 현종에게 새 의뢰 ! · " + q.title;
+      else if (status === "ready") txt = "의뢰 · " + q.title + " 완료! 장문인에게 보고 ?";
+      else txt = "의뢰 · " + q.title + " (" + prog.cur + "/" + prog.need + ")";
+      this.el.questMini.textContent = txt;
+      this.el.questMini.classList.toggle("quest-ready", status === "ready");
       this.el.questMini.classList.remove("hidden");
     } else {
-      this.el.questMini.classList.add("hidden");
+      this.el.questMini.textContent = "의뢰 · 모든 문파 의뢰 완료";
+      this.el.questMini.classList.remove("quest-ready");
+      this.el.questMini.classList.remove("hidden");
     }
 
     this.el.quickHpCnt.textContent = String(st.hpPotions);

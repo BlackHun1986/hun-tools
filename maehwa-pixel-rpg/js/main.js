@@ -56,7 +56,7 @@ async function boot() {
     if (e.key === "ArrowRight") engine.input.right = false;
   });
 
-  engine.loadMap("village", 240, false);
+  engine.loadMap("village", 240, false, false); // 타이틀 미리보기 — 기존 저장 데이터를 덮어쓰지 않음
 
   // Optional verification query params
   const q = new URLSearchParams(location.search);

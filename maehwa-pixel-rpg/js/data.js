@@ -172,7 +172,7 @@ export const SKILLS = {
   attack: { id: "attack", name: "검격",   mp: 0,  cd: 0.28, mult: 1.0,  needScroll: false },
   dash:   { id: "dash",   name: "경공",   mp: 0,  cd: 1.3,  mult: 0.0,  needScroll: false },
   skill1: {
-    id: "skill1", name: "낙화", mp: 14, cd: 3.0, mult: 1.7, needScroll: true,
+    id: "skill1", name: "낙화", mp: 14, cd: 3.0, mult: 1.7, needScroll: false, starter: true,
     pageId: "page_skill1", pageName: "낙화 비급 페이지", pagesNeed: 5,
     icon: "btn_skill1", dropHint: "1단계 사냥터",
     desc: "전방으로 날카로운 검기 파동을 날린다."
@@ -215,7 +215,7 @@ export const HUNTING_STAGES = [
     id: "hunting_1", num: 1,
     title: "1단계 · 화산 기슭 산적 소굴",
     difficulty: "쉬움",
-    dropsText: "청강 검조각 · 낙화 비급 페이지 · 소환단 조각",
+    dropsText: "청강 검조각 · 소환단 조각",
     upcoming: false
   },
   {
@@ -248,29 +248,50 @@ export const HUNTING_STAGES = [
   }
 ];
 
+// v6 문파 의뢰 — 장문인 현종이 순서대로 내주는 의뢰 (수락 → 진행 → 보고 → 보상 수령)
 export const QUESTS = [
   {
-    id: "q1_village",
-    title: "장문인 현종과 무공 비급 확인",
-    desc: "화산 본관 앞 장문인 현종과 대화를 나누고 무공 전수와 영단 돌파 방식을 확인하자.",
-    rewardText: "은량 45 · 금창약 2 · 경험치 60",
-    reward: { silver: 45, hpPotions: 2, exp: 60 }
+    id: "quest_scout",
+    title: "화산 초입 정찰 · 산적·멧돼지 토벌",
+    desc: "화산 초입 산길(1단계)을 어지럽히는 산적과 멧돼지를 살피고 5마리를 토벌해 오너라.",
+    goal: { type: "kill", stage: 1, need: 5, label: "산적·멧돼지 토벌" },
+    rewardText: "은량 60 · 금창약 2 · 경험치 80",
+    reward: { silver: 60, hpPotions: 2, exp: 80 }
   },
   {
-    id: "q2_forge",
-    title: "1단계 명검 청강검 벼리기",
-    desc: "1단계 사냥터에서 청강 검조각 12개와 은량을 모아 대장간에서 청강검을 만들자.",
-    rewardText: "은량 120 · 소환단 조각 5 · 경험치 150",
-    reward: { silver: 120, elixir_1: 5, exp: 150 }
+    id: "quest_steel",
+    title: "첫 명검 벼리기",
+    desc: "청강 검조각과 은량을 모아 대장간에서 청강검을 만들어 오너라.",
+    goal: { type: "sword", swordId: "sword_steel", need: 1, label: "청강검 제작" },
+    rewardText: "은량 80 · 소환단 조각 3 · 경험치 100",
+    reward: { silver: 80, elixirShards: { elixir_1: 3 }, exp: 100 }
   },
   {
-    id: "q3_tiger",
-    title: "3단계 네임드 화산 맹호 토벌",
-    desc: "적염 암벽과 맹호의 절벽 깊은 곳의 네임드 화산 맹호를 쓰러뜨려 화산의 이름을 되찾자.",
-    rewardText: "은량 350 · 적염 검조각 6 · 자하영단 조각 6 · 경험치 360",
-    reward: { silver: 350, shard_flame: 6, elixir_3: 6, exp: 360 }
+    id: "quest_elixir",
+    title: "소환단 복용과 경지 돌파",
+    desc: "소환단을 한 번 복용해 경지를 한 단계 끌어올려 보거라.",
+    goal: { type: "elixir", elixirId: "elixir_1", need: 1, label: "소환단 복용" },
+    rewardText: "은량 100 · 매화 검조각 4 · 경험치 140",
+    reward: { silver: 100, shards: { shard_plum: 4 }, exp: 140 }
+  },
+  {
+    id: "quest_mid",
+    title: "중턱의 위협 소탕 · 늑대·낭인 토벌",
+    desc: "화산 중턱 험로(2단계)를 어지럽히는 늑대와 낭인, 멧돼지를 6마리 소탕하거라.",
+    goal: { type: "kill", stage: 2, need: 6, label: "늑대·낭인·멧돼지 토벌" },
+    rewardText: "은량 140 · 삼연참 비급 페이지 2 · 경험치 200",
+    reward: { silver: 140, skillPages: { page_skill2: 2 }, exp: 200 }
+  },
+  {
+    id: "quest_tiger",
+    title: "화산 맹호 토벌",
+    desc: "화산 정상(3단계)을 지키는 화산 맹호를 쓰러뜨리고 돌아오너라.",
+    goal: { type: "boss", need: 1, label: "화산 맹호 처치" },
+    rewardText: "은량 300 · 불꽃 검조각 6 · 경험치 400",
+    reward: { silver: 300, shards: { shard_flame: 6 }, exp: 400 }
   }
 ];
+
 
 export const SPRITE_META = {
   hero_tier1: {
@@ -278,31 +299,31 @@ export const SPRITE_META = {
     rows: { idle: 4, walk: 6, attack: 9 },
     rowIndex: { idle: 0, walk: 1, attack: 2 },
     handAnchor: {
-      idle:   [[55,76],[55,76],[55,76],[54,76]],
-      walk:   [[55,75],[56,75],[55,75],[54,76],[53,76],[54,75]],
-      attack: [[52,72],[50,72],[48,72],[62,73],[63,71],[58,69],[48,68],[57,73],[64,69]]
+      idle:   [[52,78],[52,77],[52,77],[52,78]],
+      walk:   [[51,78],[52,77],[53,78],[53,78],[52,77],[51,78]],
+      attack: [[51,77],[50,75],[50,74],[54,76],[56,77],[56,78],[55,78],[53,78],[52,78]]
     }
-  },
+    },
   hero_tier2: {
     cellW: 96, cellH: 96, footY: 92, anchorX: 48,
     rows: { idle: 4, walk: 6, attack: 9 },
     rowIndex: { idle: 0, walk: 1, attack: 2 },
     handAnchor: {
-      idle:   [[58,76],[58,76],[58,77],[58,76]],
-      walk:   [[57,76],[58,74],[59,75],[59,76],[58,74],[57,75]],
-      attack: [[56,76],[56,76],[55,77],[59,75],[60,74],[66,73],[66,72],[61,66],[65,75]]
+      idle:   [[57,74],[57,73],[57,73],[57,74]],
+      walk:   [[56,74],[57,73],[58,74],[58,74],[57,73],[56,74]],
+      attack: [[56,73],[55,71],[55,70],[59,72],[61,73],[61,74],[60,74],[58,74],[57,74]]
     }
-  },
+    },
   hero_tier3: {
     cellW: 96, cellH: 96, footY: 92, anchorX: 48,
     rows: { idle: 4, walk: 6, attack: 9 },
     rowIndex: { idle: 0, walk: 1, attack: 2 },
     handAnchor: {
-      idle:   [[60,72],[59,72],[59,72],[59,72]],
-      walk:   [[61,70],[61,68],[60,69],[59,72],[57,75],[57,74]],
-      attack: [[57,74],[59,74],[63,72],[65,64],[58,72],[60,71],[64,69],[63,70],[67,66]]
+      idle:   [[62,66],[62,65],[62,65],[62,66]],
+      walk:   [[61,66],[62,65],[63,66],[63,66],[62,65],[61,66]],
+      attack: [[61,65],[60,63],[60,62],[64,64],[66,65],[66,66],[65,66],[63,66],[62,66]]
     }
-  },
+    },
   bandit_sd: {
     cellW: 96, cellH: 96, footY: 92, anchorX: 48,
     rows: { idle: 4, walk: 6, attack: 9 },
@@ -311,6 +332,16 @@ export const SPRITE_META = {
   wolf: {
     cellW: 96, cellH: 96, footY: 92, anchorX: 48,
     rows: { idle: 8, walk: 6, attack: 9 },
+    rowIndex: { idle: 0, walk: 1, attack: 2 }
+  },
+  boar: {
+    cellW: 96, cellH: 96, footY: 92, anchorX: 48,
+    rows: { idle: 1, walk: 6, attack: 6 },
+    rowIndex: { idle: 0, walk: 1, attack: 2 }
+  },
+  ronin: {
+    cellW: 96, cellH: 96, footY: 92, anchorX: 48,
+    rows: { idle: 1, walk: 6, attack: 6 },
     rowIndex: { idle: 0, walk: 1, attack: 2 }
   },
   boss_tiger: {

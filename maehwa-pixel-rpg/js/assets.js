@@ -7,6 +7,8 @@ const IMAGE_LIST = {
   hero_tier3: "./assets/sprites/hero_tier3.png",
   bandit_sd: "./assets/sprites/bandit_sd.png",
   wolf: "./assets/sprites/wolf.png",
+  boar: "./assets/sprites/boar.png",
+  ronin: "./assets/sprites/ronin.png",
   boss_tiger: "./assets/sprites/boss_tiger.png",
   npc_elder: "./assets/sprites/npc_elder.png",
   npc_smith: "./assets/sprites/npc_smith.png",
