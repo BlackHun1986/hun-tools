@@ -1,4 +1,4 @@
-// 모든 픽셀랩 PNG 에셋 선로딩 및 정면 초상화 크롭 유틸리티
+// 모든 픽셀랩 PNG 에셋 선로딩 및 정면 초상화 크롭 유틸리티 (v10)
 
 const IMAGE_LIST = {
   // Sprites
@@ -32,13 +32,47 @@ const IMAGE_LIST = {
   prop_barrels: "./assets/bg/prop_barrels.png",
   prop_dummy: "./assets/items/prop_dummy.png",
 
-  // Swords
+  // 40 Swords
   sword_wood: "./assets/swords/sword_wood.png",
   sword_steel: "./assets/swords/sword_steel.png",
   sword_plum: "./assets/swords/sword_plum.png",
   sword_flame: "./assets/swords/sword_flame.png",
   sword_thunder: "./assets/swords/sword_thunder.png",
   sword_legend: "./assets/swords/sword_legend.png",
+  sword_bamboo: "./assets/swords/sword_bamboo.png",
+  sword_iron: "./assets/swords/sword_iron.png",
+  sword_bandit: "./assets/swords/sword_bandit.png",
+  sword_apprentice: "./assets/swords/sword_apprentice.png",
+  sword_hunter: "./assets/swords/sword_hunter.png",
+  sword_copper: "./assets/swords/sword_copper.png",
+  sword_silver: "./assets/swords/sword_silver.png",
+  sword_wolf: "./assets/swords/sword_wolf.png",
+  sword_boar: "./assets/swords/sword_boar.png",
+  sword_jade: "./assets/swords/sword_jade.png",
+  sword_wind: "./assets/swords/sword_wind.png",
+  sword_petal: "./assets/swords/sword_petal.png",
+  sword_frost: "./assets/swords/sword_frost.png",
+  sword_ronin: "./assets/swords/sword_ronin.png",
+  sword_obsidian: "./assets/swords/sword_obsidian.png",
+  sword_crimson: "./assets/swords/sword_crimson.png",
+  sword_moon: "./assets/swords/sword_moon.png",
+  sword_amber: "./assets/swords/sword_amber.png",
+  sword_poison: "./assets/swords/sword_poison.png",
+  sword_shadow: "./assets/swords/sword_shadow.png",
+  sword_blossom: "./assets/swords/sword_blossom.png",
+  sword_tiger: "./assets/swords/sword_tiger.png",
+  sword_lightning: "./assets/swords/sword_lightning.png",
+  sword_cloud: "./assets/swords/sword_cloud.png",
+  sword_dragon: "./assets/swords/sword_dragon.png",
+  sword_phoenix: "./assets/swords/sword_phoenix.png",
+  sword_glacier: "./assets/swords/sword_glacier.png",
+  sword_eclipse: "./assets/swords/sword_eclipse.png",
+  sword_star: "./assets/swords/sword_star.png",
+  sword_violet: "./assets/swords/sword_violet.png",
+  sword_golden_plum: "./assets/swords/sword_golden_plum.png",
+  sword_heaven: "./assets/swords/sword_heaven.png",
+  sword_taecheong: "./assets/swords/sword_taecheong.png",
+  sword_hwasan_king: "./assets/swords/sword_hwasan_king.png",
 
   // VFX
   fx_wind: "./assets/fx/fx_wind.png",
@@ -48,12 +82,20 @@ const IMAGE_LIST = {
   fx_thunder: "./assets/fx/fx_thunder.png",
   fx_legend: "./assets/fx/fx_legend.png",
 
-  // Items
-  icon_hp_potion: "./assets/items/icon_hp_potion.png",
+  // Items (including 3 HP potions + 5 distinct elixirs)
+  icon_hp_potion: "./assets/items/icon_hp_small.png",
+  icon_hp_small: "./assets/items/icon_hp_small.png",
+  icon_hp_mid: "./assets/items/icon_hp_mid.png",
+  icon_hp_large: "./assets/items/icon_hp_large.png",
   icon_mp_potion: "./assets/items/icon_mp_potion.png",
   icon_silver: "./assets/items/icon_silver.png",
   icon_shard_sword: "./assets/items/icon_shard_sword.png",
   icon_shard_pill: "./assets/items/icon_shard_pill.png",
+  icon_elixir_1: "./assets/items/icon_elixir_1.png",
+  icon_elixir_2: "./assets/items/icon_elixir_2.png",
+  icon_elixir_3: "./assets/items/icon_elixir_3.png",
+  icon_elixir_4: "./assets/items/icon_elixir_4.png",
+  icon_elixir_5: "./assets/items/icon_elixir_5.png",
 };
 
 export const IMG = {};
@@ -69,7 +111,7 @@ export async function loadAllAssets() {
           resolve();
         };
         img.onerror = () => reject(new Error("이미지 로딩 실패: " + src));
-        img.src = src.includes("?") ? src : src + "?v=v9";
+        img.src = src.includes("?") ? src : src + "?v=v10";
       })
     )
   );

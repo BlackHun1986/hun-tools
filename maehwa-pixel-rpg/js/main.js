@@ -1,8 +1,8 @@
-import { loadAllAssets } from "./assets.js?v=v9";
-import { GameEngine } from "./engine.js?v=v9";
-import { GameUI } from "./ui.js?v=v9";
-import { STORY_SCRIPTS, SWORD_MAP } from "./data.js?v=v9";
-import { MAPS } from "./maps.js?v=v9";
+import { loadAllAssets } from "./assets.js?v=v10";
+import { GameEngine } from "./engine.js?v=v10";
+import { GameUI } from "./ui.js?v=v10";
+import { STORY_SCRIPTS, SWORD_MAP } from "./data.js?v=v10";
+import { MAPS } from "./maps.js?v=v10";
 
 async function boot() {
   const canvas = document.getElementById("game");
@@ -82,6 +82,18 @@ async function boot() {
     engine.mode = "play";
     ui.showGameplayChrome(true);
     ui.syncHud();
+    if (q.get("bagdemo") === "1") {
+      engine.state.ownedSwords = ["sword_wood", "sword_bamboo", "sword_bandit", "sword_apprentice", "sword_steel", "sword_plum", "sword_petal", "sword_flame", "sword_tiger", "sword_blossom"];
+      engine.state.equippedSword = "sword_blossom";
+      engine.state.hpSmall = 8;
+      engine.state.hpMid = 4;
+      engine.state.hpLarge = 2;
+      engine.state.mpPotions = 5;
+      engine.state.elixirShards = { elixir_1: 12, elixir_2: 8, elixir_3: 5 };
+      engine.state.elixirsUsed = { elixir_1: 3, elixir_2: 1, elixir_3: 0 };
+      engine.state.shards = { shard_steel: 14, shard_plum: 9, shard_flame: 6 };
+      engine.state.skillPages = { page_skill1: 5, page_skill2: 4, page_skill3: 3 };
+    }
     if (q.get("modal")) ui.openModal(q.get("modal"));
   }
 

@@ -1,12 +1,12 @@
 import {
   CANVAS_W, CANVAS_H, GROUND_Y,
-  getStageForLevel, expForNextLevel,
-  ELIXIRS, ELIXIR_MAP, BREAKTHROUGHS, POTION_ITEMS,
+  getStageForLevel, expForNextLevel, getSkillScaling,
+  ELIXIRS, ELIXIR_MAP, BREAKTHROUGHS, POTION_ITEMS, POTION_MAP,
   SWORDS, SWORD_MAP, SHARD_MAP, SKILLS, QUESTS, SPRITE_META, STORY_SCRIPTS
-} from "./data.js?v=v9";
-import { IMG } from "./assets.js?v=v9";
-import { SFX } from "./audio.js?v=v9";
-import { MAPS, renderMapBackground, getMapLabels } from "./maps.js?v=v9";
+} from "./data.js?v=v10";
+import { IMG } from "./assets.js?v=v10";
+import { SFX } from "./audio.js?v=v10";
+import { MAPS, renderMapBackground, getMapLabels } from "./maps.js?v=v10";
 
 const SAVE_KEY = "maehwa_v5_save";
 
@@ -44,6 +44,7 @@ export class GameEngine {
     this.camX = 0;
 
     this.enemies = [];
+    this.recallT = 0;
     this.fxList = [];
     this.projectiles = [];
     this.particles = [];
@@ -63,6 +64,9 @@ export class GameEngine {
 
     this.bossIntroSeen = false;
     this.activeContext = null;
+    this.recallT = 0;
+    this.recallToast = "";
+    this.recallToastT = 0;
 
     this.resetState();
   }
@@ -101,7 +105,9 @@ export class GameEngine {
         page_skill3: 0
       },
       unlockedSkills: ["skill1"], // 낙화는 처음부터 기본 무공! 삼연참/만개는 장문인 현종에게 비급으로 전수
-      hpPotions: 2,
+      hpSmall: 2,
+      hpMid: 0,
+      hpLarge: 0,
       mpPotions: 2,
       ownedSwords: ["sword_wood"],
       equippedSword: "sword_wood",
@@ -143,6 +149,12 @@ export class GameEngine {
       };
       // 기존 저장 데이터도 기본 무공 낙화는 자동으로 익힌 상태로!
       if (!this.state.unlockedSkills.includes("skill1")) this.state.unlockedSkills.push("skill1");
+      if (parsed.hpSmall === undefined && typeof parsed.hpPotions === "number") {
+        this.state.hpSmall = Math.max(0, parsed.hpPotions);
+      }
+      this.state.hpSmall = Math.max(0, this.state.hpSmall || 0);
+      this.state.hpMid = Math.max(0, this.state.hpMid || 0);
+      this.state.hpLarge = Math.max(0, this.state.hpLarge || 0);
       const ql = parsed.questLog && typeof parsed.questLog === "object" ? parsed.questLog : {};
       this.state.questLog = {
         accepted: Array.isArray(ql.accepted) ? ql.accepted.slice() : [],
@@ -203,10 +215,66 @@ export class GameEngine {
     return 60 + st.mpBonus + this.getElixirBonus().mp;
   }
 
+  getCodexBonusPct() {
+    return Math.min(80, this.state.ownedSwords.length * 2);
+  }
+
   getAttackPower() {
     const st = getStageForLevel(this.state.level);
     const sw = SWORD_MAP[this.state.equippedSword] || SWORDS[0];
-    return 8 + st.atkBonus + sw.atk + this.getElixirBonus().atk;
+    const base = 8 + st.atkBonus + sw.atk + this.getElixirBonus().atk;
+    return Math.round(base * (1 + this.getCodexBonusPct() / 100));
+  }
+
+  getSkillScale() {
+    return getSkillScaling(this.state.level);
+  }
+
+  getScaledSkillCd(actId) {
+    const sk = SKILLS[actId];
+    if (!sk) return 1;
+    const sw = SWORD_MAP[this.state.equippedSword] || SWORDS[0];
+    if (actId === "attack") {
+      const spd = 1 + ((sw.passives && sw.passives.atkSpeedBonus) || 0);
+      return sk.cd / spd;
+    }
+    if (actId === "skill1" || actId === "skill2" || actId === "skill3") {
+      return sk.cd * this.getSkillScale().cdMult;
+    }
+    return sk.cd;
+  }
+
+  getBestHpPotionId() {
+    if ((this.state.hpLarge || 0) > 0) return "hp_large";
+    if ((this.state.hpMid || 0) > 0) return "hp_mid";
+    return "hp_small";
+  }
+
+  getHpPotionCount(id) {
+    if (id === "hp_large") return this.state.hpLarge || 0;
+    if (id === "hp_mid") return this.state.hpMid || 0;
+    if (id === "hp_small") return this.state.hpSmall || 0;
+    return (this.state.hpSmall || 0) + (this.state.hpMid || 0) + (this.state.hpLarge || 0);
+  }
+
+  showRecallToast(msg, dur = 2.2) {
+    this.recallToast = msg;
+    this.recallToastT = dur;
+    if (this.cb.onHudDirty) this.cb.onHudDirty();
+  }
+
+  toggleRecall() {
+    if (this.mode !== "play" || this.mapId === "village") return false;
+    if (this.recallT > 0) {
+      this.recallT = 0;
+      SFX.playClick();
+      this.showRecallToast("마을 복귀 취소됨", 1.8);
+      return false;
+    }
+    this.recallT = 3.0;
+    SFX.playClick();
+    this.showRecallToast("3초 후 본관 마을로 복귀합니다 (다시 누르면 취소)", 3.1);
+    return true;
   }
 
   getBreakthroughStatus() {
@@ -413,22 +481,30 @@ export class GameEngine {
   }
 
   usePotion(type) {
-    if (this.mode !== "play") return;
-    if (type === "hp") {
-      if (this.state.hpPotions <= 0 || this.state.hp >= this.getMaxHp()) return;
-      this.state.hpPotions--;
-      this.state.hp = Math.min(this.getMaxHp(), this.state.hp + 60);
-      this.addFloater(this.player.x, this.player.y - 68, "+60 체력", "#ff7c94");
+    if (this.mode !== "play" && this.mode !== "modal") return false;
+    if (type === "hp" || type === "hp_small" || type === "hp_mid" || type === "hp_large") {
+      const pid = type === "hp" ? this.getBestHpPotionId() : type;
+      const item = POTION_MAP[pid];
+      const cnt = this.getHpPotionCount(pid);
+      if (!item || cnt <= 0 || this.state.hp >= this.getMaxHp()) return false;
+      if (pid === "hp_large") this.state.hpLarge--;
+      else if (pid === "hp_mid") this.state.hpMid--;
+      else this.state.hpSmall--;
+      this.state.hp = Math.min(this.getMaxHp(), this.state.hp + item.healHp);
+      this.addFloater(this.player.x, this.player.y - 68, "+" + item.healHp + " 체력", "#ff7c94");
       SFX.playChime(false);
-    } else if (type === "mp") {
-      if (this.state.mpPotions <= 0 || this.state.mp >= this.getMaxMp()) return;
+    } else if (type === "mp" || type === "mp_potion") {
+      if (this.state.mpPotions <= 0 || this.state.mp >= this.getMaxMp()) return false;
       this.state.mpPotions--;
       this.state.mp = Math.min(this.getMaxMp(), this.state.mp + 45);
       this.addFloater(this.player.x, this.player.y - 68, "+45 내공", "#6cc6ff");
       SFX.playChime(false);
+    } else {
+      return false;
     }
     this.saveGame();
     if (this.cb.onHudDirty) this.cb.onHudDirty();
+    return true;
   }
 
   triggerAction(actId) {
@@ -457,20 +533,27 @@ export class GameEngine {
     }
 
     if (p.attackT > 0.08 && actId === "attack") return;
+    const sw = SWORD_MAP[this.state.equippedSword] || SWORDS[0];
+    const sc = this.getSkillScale();
+    const atkSpd = 1 + ((sw.passives && sw.passives.atkSpeedBonus) || 0);
+    const swSkillMult = 1 + ((sw.passives && sw.passives.skillPowerBonus) || 0);
+
     this.state.mp = Math.max(0, this.state.mp - sk.mp);
-    p.cds[actId] = sk.cd;
+    p.cds[actId] = this.getScaledSkillCd(actId);
     p.attackKind = actId;
-    // v7: 6-frame arm-swing motions at 15 fps = 0.40 s; keep the pose until the swing finishes
-    p.attackT = actId === "skill3" ? 0.46 : actId === "skill2" ? 0.42 : actId === "skill1" ? 0.42 : 0.40;
+    if (actId === "attack") {
+      p.attackT = 0.40 / atkSpd;
+    } else {
+      const baseT = actId === "skill3" ? 0.44 : 0.40;
+      p.attackT = Math.max(0.20, baseT / sc.speedMult);
+    }
     p.attackHitDone = false;
     p.frame = 0;
     p.animT = 0;
 
-    const sw = SWORD_MAP[this.state.equippedSword] || SWORDS[0];
     SFX.playSwing(sw.sfx);
 
     if (actId === "attack") {
-      // 4연격: 1타 내려베기 → 2타 수평베기 → 3타 올려베기 → 4타 전진 찌르기
       if (p.comboResetT <= 0) p.comboNext = 0;
       const step = p.comboNext || 0;
       p.comboNext = (step + 1) % 4;
@@ -481,46 +564,51 @@ export class GameEngine {
       const fxRot = [-0.55, 0.0, 0.6, 0.1][step];
       this.spawnSlashFx(p.x + p.dir * 30, p.y - 32, p.dir, sw, 1.05 + step * 0.08, fxRot);
     } else if (actId === "skill1") {
-      p.anim = "attack1"; // 낙화: 내려베기
-      p.vx = p.dir * 45;
-      this.spawnSlashFx(p.x + p.dir * 28, p.y - 34, p.dir, sw, 1.3, 0);
+      p.anim = "attack1";
+      p.vx = p.dir * 55;
+      this.spawnSlashFx(p.x + p.dir * 28, p.y - 34, p.dir, sw, 1.3 * sc.rangeMult, 0);
+      const life = 0.72 * (1 + sc.tier * 0.04);
       this.projectiles.push({
         x: p.x + p.dir * 26,
         y: p.y - 32,
-        vx: p.dir * 280,
+        vx: p.dir * Math.round(280 * sc.speedMult),
         dir: p.dir,
-        life: 0.72,
-        maxLife: 0.72,
+        life,
+        maxLife: life,
+        scale: Math.min(2.1, sc.rangeMult),
+        hitRadius: Math.round(30 * sc.rangeMult),
         sw,
-        dmg: Math.round(this.getAttackPower() * sk.mult),
+        dmg: Math.round(this.getAttackPower() * sk.mult * sc.powerMult * swSkillMult),
         hitIds: new Set()
       });
     } else if (actId === "skill2") {
-      p.anim = "attack2"; // 삼연참: 수평베기
-      p.vx = p.dir * 165;
+      p.anim = "attack2";
+      p.vx = p.dir * Math.round(165 * Math.min(1.5, sc.speedMult));
       p.skill2Swing = 0;
       p.queuedSkill2 = 2;
-      p.queuedSkill2T = 0.11;
-      this.spawnSlashFx(p.x + p.dir * 34, p.y - 34, p.dir, sw, 1.25, -0.25);
+      p.queuedSkill2T = Math.max(0.055, 0.11 / sc.speedMult);
+      this.spawnSlashFx(p.x + p.dir * 34, p.y - 34, p.dir, sw, 1.25 * sc.rangeMult, -0.25);
     } else if (actId === "skill3") {
-      p.anim = "attack3"; // 만개: 올려베기
+      p.anim = "attack3";
       p.vx = 0;
-      this.addShake(0.28, 6);
-      for (let i = 0; i < 6; i++) {
-        const ang = (i / 6) * Math.PI * 2;
+      this.addShake(0.28, 6 + sc.tier * 0.6);
+      const ringR = Math.round(34 * sc.rangeMult);
+      const petals = Math.min(10, 6 + Math.floor(sc.tier / 2));
+      for (let i = 0; i < petals; i++) {
+        const ang = (i / petals) * Math.PI * 2;
         this.fxList.push({
           fxKey: sw.fx,
-          x: p.x + Math.cos(ang) * 32,
-          y: p.y - 34 + Math.sin(ang) * 18,
+          x: p.x + Math.cos(ang) * ringR,
+          y: p.y - 34 + Math.sin(ang) * Math.round(ringR * 0.56),
           dir: Math.cos(ang) >= 0 ? 1 : -1,
           rot: ang,
-          scale: 1.4,
+          scale: Math.min(2.2, 1.4 * sc.rangeMult),
           life: 0.36,
           maxLife: 0.36,
           color: sw.color
         });
       }
-      this.spawnSwordParticles(p.x, p.y - 34, sw.particle, 26, p.dir);
+      this.spawnSwordParticles(p.x, p.y - 34, sw.particle, 26 + sc.tier * 4, p.dir);
     }
 
     if (this.cb.onHudDirty) this.cb.onHudDirty();
@@ -547,7 +635,7 @@ export class GameEngine {
       } else if (c.id === "merchant") {
         this.cb.onOpenModal && this.cb.onOpenModal("shop");
       } else if (c.id === "master") {
-        this.cb.onStory && this.cb.onStory(STORY_SCRIPTS.master_intro);
+        this.cb.onOpenModal && this.cb.onOpenModal("dojo");
       }
     }
   }
@@ -635,9 +723,16 @@ export class GameEngine {
     ql.done.push(q.id);
     const r = q.reward || {};
     const got = [];
+    if (r.swordId) {
+      const sw = SWORD_MAP[r.swordId];
+      this.grantSword(r.swordId, "의뢰 보상");
+      if (sw) got.push(sw.name);
+    }
     if (r.silver) { this.state.silver += r.silver; got.push("은량 +" + r.silver); }
-    if (r.hpPotions) { this.state.hpPotions += r.hpPotions; got.push("금창약 +" + r.hpPotions); }
-    if (r.mpPotions) { this.state.mpPotions += r.mpPotions; got.push("내공단 +" + r.mpPotions); }
+    if (r.hpSmall || r.hpPotions) { const n = r.hpSmall || r.hpPotions; this.state.hpSmall = (this.state.hpSmall || 0) + n; got.push("금창약 (소) +" + n); }
+    if (r.hpMid) { this.state.hpMid = (this.state.hpMid || 0) + r.hpMid; got.push("금창약 (중) +" + r.hpMid); }
+    if (r.hpLarge) { this.state.hpLarge = (this.state.hpLarge || 0) + r.hpLarge; got.push("금창약 (대) +" + r.hpLarge); }
+    if (r.mpPotions) { this.state.mpPotions += r.mpPotions; got.push("청심환 +" + r.mpPotions); }
     for (const [k, v] of Object.entries(r.elixirShards || {})) {
       this.state.elixirShards[k] = (this.state.elixirShards[k] || 0) + v;
       got.push((ELIXIR_MAP[k]?.shardName || "영단 조각") + " +" + v);
@@ -699,9 +794,31 @@ export class GameEngine {
     this.tryBreakthrough();
   }
 
-  craftOrEquipSword(swordId) {
+  grantSword(swordId, sourceLabel = "획득") {
     const sw = SWORD_MAP[swordId];
-    if (!sw || sw.upcoming) return false;
+    if (!sw) return false;
+    if (this.state.ownedSwords.includes(swordId)) {
+      const bonusSilver = 35 * Math.max(1, sw.tier || 1);
+      const shardKey = sw.tier >= 3 ? "shard_flame" : sw.tier === 2 ? "shard_plum" : "shard_steel";
+      const shardGain = sw.tier >= 3 ? 3 : 2;
+      this.state.silver += bonusSilver;
+      this.state.shards[shardKey] = (this.state.shards[shardKey] || 0) + shardGain;
+      const sh = SHARD_MAP[shardKey];
+      this.addFloater(this.player.x, this.player.y - 84, "중복 검 환원: +" + bonusSilver + "은 · " + (sh ? sh.name : "검조각") + " +" + shardGain, "#ffd452");
+      return false;
+    }
+    this.state.ownedSwords.push(swordId);
+    SFX.playChime(true);
+    this.addFloater(this.player.x, this.player.y - 84, sw.name + " 획득!", "#ffd452");
+    if (sourceLabel === "드롭") {
+      this.cb.onBanner && this.cb.onBanner("새 명검 획득!", sw.name + " (" + sw.rarity + ") 도감 등록!");
+    }
+    return true;
+  }
+
+  buySword(swordId) {
+    const sw = SWORD_MAP[swordId];
+    if (!sw || !sw.shopSilver) return false;
     if (this.state.ownedSwords.includes(swordId)) {
       this.state.equippedSword = swordId;
       SFX.playClick();
@@ -709,6 +826,28 @@ export class GameEngine {
       if (this.cb.onHudDirty) this.cb.onHudDirty();
       return true;
     }
+    if (this.state.silver < sw.shopSilver) return false;
+    this.state.silver -= sw.shopSilver;
+    this.state.ownedSwords.push(swordId);
+    this.state.equippedSword = swordId;
+    SFX.playChime(true);
+    this.addFloater(this.player.x, this.player.y - 68, sw.name + " 구매!", "#ffd452");
+    this.saveGame();
+    if (this.cb.onHudDirty) this.cb.onHudDirty();
+    return true;
+  }
+
+  craftOrEquipSword(swordId) {
+    const sw = SWORD_MAP[swordId];
+    if (!sw) return false;
+    if (this.state.ownedSwords.includes(swordId)) {
+      this.state.equippedSword = swordId;
+      SFX.playClick();
+      this.saveGame();
+      if (this.cb.onHudDirty) this.cb.onHudDirty();
+      return true;
+    }
+    if (sw.obtain !== "craft") return false;
     const haveShards = sw.shardId ? (this.state.shards[sw.shardId] || 0) : 0;
     if (haveShards < sw.shards || this.state.silver < sw.silver) return false;
     if (sw.shardId) this.state.shards[sw.shardId] = haveShards - sw.shards;
@@ -727,8 +866,10 @@ export class GameEngine {
     if (!item) return false;
     if (this.state.silver < item.costSilver) return false;
     this.state.silver -= item.costSilver;
-    if (itemId === "hp_potion") this.state.hpPotions++;
-    else if (itemId === "mp_potion") this.state.mpPotions++;
+    if (itemId === "hp_small") this.state.hpSmall = (this.state.hpSmall || 0) + 1;
+    else if (itemId === "hp_mid") this.state.hpMid = (this.state.hpMid || 0) + 1;
+    else if (itemId === "hp_large") this.state.hpLarge = (this.state.hpLarge || 0) + 1;
+    else if (itemId === "mp_potion") this.state.mpPotions = (this.state.mpPotions || 0) + 1;
     SFX.playChime(false);
     this.saveGame();
     if (this.cb.onHudDirty) this.cb.onHudDirty();
@@ -833,6 +974,15 @@ export class GameEngine {
     if (this.slowMo > 0) this.slowMo = Math.max(0, this.slowMo - rawDt);
     this.time += dt;
     if (this.shakeT > 0) this.shakeT = Math.max(0, this.shakeT - rawDt);
+    if (this.recallToastT > 0) this.recallToastT = Math.max(0, this.recallToastT - rawDt);
+    if (this.recallT > 0 && this.mapId !== "village") {
+      this.recallT = Math.max(0, this.recallT - rawDt);
+      if (this.recallT <= 0) {
+        for (const e of this.enemies) { e.state = "patrol"; e.vx = 0; }
+        this.showRecallToast("본관 마을로 복귀합니다!", 1.4);
+        this.requestWarp("village", 215);
+      }
+    }
 
     this.updatePlayer(dt);
     this.updateDummy(dt);
@@ -848,7 +998,8 @@ export class GameEngine {
     const map = MAPS[this.mapId];
     const sw = SWORD_MAP[this.state.equippedSword] || SWORDS[0];
 
-    const mpRegen = this.mapId === "interior_dojo" ? 24 : map.safeZone ? 10 : 3.2;
+    const baseMpRegen = this.mapId === "interior_dojo" ? 24 : map.safeZone ? 10 : 3.2;
+    const mpRegen = baseMpRegen + ((sw.passives && sw.passives.mpRegen) || 0);
     this.state.mp = Math.min(this.getMaxMp(), this.state.mp + mpRegen * dt);
     if (map.safeZone && this.state.hp < this.getMaxHp()) {
       this.state.hp = Math.min(this.getMaxHp(), this.state.hp + 14 * dt);
@@ -864,20 +1015,23 @@ export class GameEngine {
       if (p.comboResetT <= 0) p.comboStep = 0;
     }
 
+    const sc = this.getSkillScale();
+    const swSkillMult = 1 + ((sw.passives && sw.passives.skillPowerBonus) || 0);
     if (p.queuedSkill2 > 0) {
       p.queuedSkill2T -= dt;
       if (p.queuedSkill2T <= 0) {
         p.queuedSkill2--;
-        p.queuedSkill2T = 0.11;
+        p.queuedSkill2T = Math.max(0.055, 0.11 / sc.speedMult);
         p.skill2Swing = (p.skill2Swing || 0) + 1;
         p.anim = p.skill2Swing === 1 ? "attack3" : "attack2";
         p.frame = 0;
         p.animT = 0;
-        if (p.attackT < 0.3) p.attackT = 0.3;
-        p.vx = p.dir * 145;
+        const minAtkT = Math.max(0.18, 0.3 / sc.speedMult);
+        if (p.attackT < minAtkT) p.attackT = minAtkT;
+        p.vx = p.dir * Math.round(145 * Math.min(1.5, sc.speedMult));
         SFX.playSwing(sw.sfx);
-        this.spawnSlashFx(p.x + p.dir * 34, p.y - 32, p.dir, sw, 1.3, p.queuedSkill2 === 1 ? 0.3 : -0.3);
-        this.performMeleeHit(sw.range + 18, Math.round(this.getAttackPower() * SKILLS.skill2.mult), true);
+        this.spawnSlashFx(p.x + p.dir * 34, p.y - 32, p.dir, sw, 1.3 * sc.rangeMult, p.queuedSkill2 === 1 ? 0.3 : -0.3);
+        this.performMeleeHit(Math.round((sw.range + 18) * sc.rangeMult), Math.round(this.getAttackPower() * SKILLS.skill2.mult * sc.powerMult * swSkillMult), true);
       }
     }
 
@@ -889,15 +1043,16 @@ export class GameEngine {
     } else if (p.attackT > 0) {
       p.attackT -= dt;
       p.vx *= Math.pow(0.04, dt);
-      if (!p.attackHitDone && p.attackT < 0.22) {
+      const hitThresh = p.attackKind === "attack" ? 0.22 : Math.max(0.10, 0.22 / sc.speedMult);
+      if (!p.attackHitDone && p.attackT < hitThresh) {
         p.attackHitDone = true;
         if (p.attackKind === "attack") {
           const mult = p.comboStep === 3 ? 1.3 : 1.0;
           this.performMeleeHit(sw.range, Math.round(this.getAttackPower() * mult), p.comboStep === 3);
         } else if (p.attackKind === "skill2") {
-          this.performMeleeHit(sw.range + 16, Math.round(this.getAttackPower() * SKILLS.skill2.mult), true);
+          this.performMeleeHit(Math.round((sw.range + 16) * sc.rangeMult), Math.round(this.getAttackPower() * SKILLS.skill2.mult * sc.powerMult * swSkillMult), true);
         } else if (p.attackKind === "skill3") {
-          this.performAoeHit(115, Math.round(this.getAttackPower() * SKILLS.skill3.mult));
+          this.performAoeHit(Math.round(115 * sc.rangeMult), Math.round(this.getAttackPower() * SKILLS.skill3.mult * sc.powerMult * swSkillMult));
         }
       }
     } else {
@@ -934,7 +1089,9 @@ export class GameEngine {
 
     const meta = SPRITE_META[this.getCurrentStage().tier];
     const isAtk = typeof p.anim === "string" && p.anim.startsWith("attack");
-    const fps = isAtk ? 15 : p.anim === "walk" ? 11 : 6;
+    const atkSpd = 1 + ((sw.passives && sw.passives.atkSpeedBonus) || 0);
+    const atkFps = p.attackKind === "attack" ? Math.round(15 * atkSpd) : Math.round(15 * sc.speedMult);
+    const fps = isAtk ? atkFps : p.anim === "walk" ? 11 : 6;
     p.animT += dt * fps;
     const maxFrames = meta.rows[p.anim] || 4;
     p.frame = isAtk ? Math.min(maxFrames - 1, Math.floor(p.animT)) : Math.floor(p.animT) % maxFrames;
@@ -1055,15 +1212,25 @@ export class GameEngine {
   }
 
   damageEnemy(e, dmg, dir, sw, heavy) {
-    e.hp = Math.max(0, e.hp - dmg);
+    const critRate = 0.05 + ((sw.passives && sw.passives.critBonus) || 0);
+    const isCrit = Math.random() < critRate;
+    const finalDmg = isCrit ? Math.round(dmg * 1.65) : dmg;
+    e.hp = Math.max(0, e.hp - finalDmg);
     e.flashT = 0.14;
     e.vx = dir * (e.isBoss ? 52 : heavy ? 120 : 80);
     if (!e.isBoss && e.state !== "attack") {
       e.state = "hurt";
       e.stateT = 0.24;
     }
-    this.spawnSwordParticles(e.x, e.y - (e.isBoss ? 48 : 30), sw.particle, heavy ? 14 : 8, dir);
-    this.addFloater(e.x + (Math.random() - 0.5) * 16, e.y - (e.isBoss ? 92 : 62), String(dmg), heavy ? "#ffd452" : "#ffffff");
+    const ls = (sw.passives && sw.passives.lifesteal) || 0;
+    if (ls > 0 && this.state.hp < this.getMaxHp()) {
+      const heal = Math.max(1, Math.round(finalDmg * ls));
+      this.state.hp = Math.min(this.getMaxHp(), this.state.hp + heal);
+    }
+    this.spawnSwordParticles(e.x, e.y - (e.isBoss ? 48 : 30), sw.particle, heavy || isCrit ? 14 : 8, dir);
+    const txt = isCrit ? "치명! " + finalDmg : String(finalDmg);
+    const col = isCrit ? "#ff6b8b" : heavy ? "#ffd452" : "#ffffff";
+    this.addFloater(e.x + (Math.random() - 0.5) * 16, e.y - (e.isBoss ? 92 : 62), txt, col);
 
     if (e.hp <= 0) this.killEnemy(e);
     if (this.cb.onHudDirty) this.cb.onHudDirty();
@@ -1072,12 +1239,15 @@ export class GameEngine {
   killEnemy(e) {
     e.dead = true;
     if (!e.isBoss && (e.stageNum === 1 || e.stageNum === 2)) this.bumpQuestCounter("kill" + e.stageNum);
-    e.respawnT = e.isBoss ? 30 : 11;
+    e.respawnT = e.isBoss ? 24 : 2.0;
     this.spawnSwordParticles(e.x, e.y - 36, e.isBoss ? "legend" : "plum", e.isBoss ? 28 : 14, 1);
 
     let r = e.rewards;
+    const eqSw = SWORD_MAP[this.state.equippedSword] || SWORDS[0];
+    const silverMult = 1 + ((eqSw.passives && eqSw.passives.silverBonus) || 0);
     let silverGain = r.silver[0] + Math.floor(Math.random() * (r.silver[1] - r.silver[0] + 1));
     if (e.littleNamed) silverGain = Math.round(silverGain * 2.5);
+    silverGain = Math.round(silverGain * silverMult);
     this.state.silver += silverGain;
     let fy = e.y - 54;
     this.addFloater(e.x, fy, "+" + silverGain + " 은량", "#ffd966", "icon_silver");
@@ -1140,6 +1310,34 @@ export class GameEngine {
       this.addFloater(e.x, fy, (el ? el.shardName : "영단 조각") + " +" + pillGain, el ? el.color : "#ff99cc", "icon_shard_pill");
     }
 
+    // 단계별 금창약 (소/중/대) 드롭
+    const potChance = e.isBoss ? 0.9 : e.littleNamed ? 0.55 : 0.22;
+    if (Math.random() < potChance) {
+      if (e.stageNum >= 3) {
+        this.state.hpLarge = (this.state.hpLarge || 0) + 1;
+        fy -= 20;
+        this.addFloater(e.x, fy, "금창약 (대) +1", "#ff7c94", "icon_hp_large");
+      } else if (e.stageNum === 2) {
+        this.state.hpMid = (this.state.hpMid || 0) + 1;
+        fy -= 20;
+        this.addFloater(e.x, fy, "금창약 (중) +1", "#ff7c94", "icon_hp_mid");
+      } else {
+        this.state.hpSmall = (this.state.hpSmall || 0) + 1;
+        fy -= 20;
+        this.addFloater(e.x, fy, "금창약 (소) +1", "#ff7c94", "icon_hp_small");
+      }
+    }
+
+    // 사냥터 1개당 1종 시그니처 검 드롭 (중복 시 은량 + 검조각 환원)
+    let dropSwordId = null;
+    const dropChance = e.isBoss ? 0.45 : e.littleNamed ? 0.26 : 0.07;
+    if (Math.random() < dropChance) {
+      if (e.stageNum === 1) dropSwordId = "sword_bandit";
+      else if (e.stageNum === 2) dropSwordId = "sword_ronin";
+      else if (e.stageNum === 3) dropSwordId = "sword_tiger";
+    }
+    if (dropSwordId) this.grantSword(dropSwordId, "드롭");
+
     this.gainExp(r.exp);
 
     if (e.isBoss) {
@@ -1172,7 +1370,7 @@ export class GameEngine {
     for (const e of this.enemies) {
       if (e.dead) {
         e.respawnT -= dt;
-        if (e.respawnT <= 0 && Math.abs(e.homeX - p.x) > 220) {
+        if (e.respawnT <= 0 && Math.abs(e.homeX - p.x) > 110) {
           e.dead = false;
           e.x = e.homeX;
           e.state = "patrol";
@@ -1307,7 +1505,8 @@ export class GameEngine {
 
       for (const e of this.enemies) {
         if (e.dead || pr.hitIds.has(e)) continue;
-        if (Math.abs(pr.x - e.x) < (e.isBoss ? 48 : 30)) {
+        const rad = pr.hitRadius || 30;
+        if (Math.abs(pr.x - e.x) < (e.isBoss ? rad + 18 : rad)) {
           pr.hitIds.add(e);
           this.damageEnemy(e, pr.dmg, pr.dir, pr.sw, true);
           SFX.playHit(true);

@@ -1,5 +1,5 @@
-import { CANVAS_W, CANVAS_H, GROUND_Y } from "./data.js?v=v9";
-import { IMG } from "./assets.js?v=v9";
+import { CANVAS_W, CANVAS_H, GROUND_Y } from "./data.js?v=v10";
+import { IMG } from "./assets.js?v=v10";
 
 export const MAPS = {
   village: {
@@ -26,10 +26,10 @@ export const MAPS = {
     id: "interior_smith",
     name: "화산 대장간",
     width: 640,
-    groundY: 330,
+    groundY: 248,
     isInterior: true,
     roomX: 160,
-    roomY: 138,
+    roomY: 56,
     minX: 184,
     maxX: 456,
     safeZone: true,
@@ -46,10 +46,10 @@ export const MAPS = {
     id: "interior_dojo",
     name: "화산 기술연마장",
     width: 640,
-    groundY: 340,
+    groundY: 258,
     isInterior: true,
     roomX: 160,
-    roomY: 138,
+    roomY: 56,
     minX: 184,
     maxX: 456,
     safeZone: true,
@@ -68,10 +68,10 @@ export const MAPS = {
     id: "interior_shop",
     name: "화산 약방 상점",
     width: 640,
-    groundY: 330,
+    groundY: 248,
     isInterior: true,
     roomX: 160,
-    roomY: 138,
+    roomY: 56,
     minX: 184,
     maxX: 456,
     safeZone: true,
@@ -100,10 +100,16 @@ export const MAPS = {
       { id: "to_village", x: 64, label: "마을로 이동", targetMap: "village", targetX: 1440, sign: "← 본관 마을" }
     ],
     spawns: [
-      { kind: "bandit_1", x: 420 },
-      { kind: "boar_1",   x: 690 },
-      { kind: "bandit_1", x: 1020 },
-      { kind: "boar_1",   x: 1340 }
+      { kind: "bandit_1", x: 260 },
+      { kind: "wolf_1",   x: 370 },
+      { kind: "bandit_1", x: 480 },
+      { kind: "boar_1",   x: 600 },
+      { kind: "bandit_1", x: 730 },
+      { kind: "wolf_1",   x: 860 },
+      { kind: "boar_1",   x: 990 },
+      { kind: "bandit_1", x: 1130 },
+      { kind: "wolf_1",   x: 1270 },
+      { kind: "boar_1",   x: 1420 }
     ]
   },
 
@@ -123,11 +129,17 @@ export const MAPS = {
       { id: "to_village", x: 64, label: "마을로 이동", targetMap: "village", targetX: 1440, sign: "← 본관 마을" }
     ],
     spawns: [
-      { kind: "wolf_2",   x: 400 },
-      { kind: "ronin_2",  x: 680 },
+      { kind: "wolf_2",   x: 250 },
+      { kind: "ronin_2",  x: 360 },
+      { kind: "boar_2",   x: 470 },
+      { kind: "bandit_2", x: 590 },
+      { kind: "ronin_2",  x: 710 },
+      { kind: "wolf_2",   x: 840 },
       { kind: "boar_2",   x: 960 },
-      { kind: "ronin_2",  x: 1220 },
-      { kind: "wolf_2",   x: 1440 }
+      { kind: "ronin_2",  x: 1090 },
+      { kind: "bandit_2", x: 1210 },
+      { kind: "wolf_2",   x: 1340 },
+      { kind: "ronin_2",  x: 1470 }
     ]
   },
 
@@ -147,10 +159,16 @@ export const MAPS = {
       { id: "to_village", x: 64, label: "마을로 이동", targetMap: "village", targetX: 1440, sign: "← 본관 마을" }
     ],
     spawns: [
-      { kind: "ronin_3",    x: 410 },
-      { kind: "wolf_3",     x: 680 },
-      { kind: "ronin_3",    x: 960 },
-      { kind: "wolf_3",     x: 1180 },
+      { kind: "ronin_3",    x: 250 },
+      { kind: "wolf_3",     x: 360 },
+      { kind: "bandit_3",   x: 470 },
+      { kind: "ronin_3",    x: 590 },
+      { kind: "wolf_3",     x: 710 },
+      { kind: "bandit_3",   x: 830 },
+      { kind: "ronin_3",    x: 950 },
+      { kind: "wolf_3",     x: 1070 },
+      { kind: "ronin_3",    x: 1190 },
+      { kind: "wolf_3",     x: 1300 },
       { kind: "boss_tiger", x: 1510 }
     ]
   }
@@ -218,7 +236,7 @@ export function renderMapBackground(ctx, mapId, camX, time) {
   if (map.isInterior) {
     const img = IMG[mapId];
     const rx = map.roomX ?? 160;
-    const ry = map.roomY ?? 138;
+    const ry = map.roomY ?? 56;
     // 한옥 실내 비네트: 깊은 온색 먹색 바탕 + 1px 목재 결
     ctx.fillStyle = "#100c10";
     ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
