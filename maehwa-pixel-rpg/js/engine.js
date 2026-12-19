@@ -1,13 +1,14 @@
 import {
   CANVAS_W, CANVAS_H, GROUND_Y,
   getStageForLevel, expForNextLevel,
-  SWORDS, SWORD_MAP, SHARD_MAP, SKILLS, SHOP_ITEMS, QUESTS, SPRITE_META, STORY_SCRIPTS
+  ELIXIRS, ELIXIR_MAP, BREAKTHROUGHS, POTION_ITEMS,
+  SWORDS, SWORD_MAP, SHARD_MAP, SKILLS, QUESTS, SPRITE_META, STORY_SCRIPTS
 } from "./data.js";
 import { IMG } from "./assets.js";
 import { SFX } from "./audio.js";
 import { MAPS, renderMapBackground, getMapLabels } from "./maps.js";
 
-const SAVE_KEY = "maehwa_v4_save";
+const SAVE_KEY = "maehwa_v5_save";
 
 function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
 
@@ -72,9 +73,21 @@ export class GameEngine {
       exp: 0,
       hp: 100,
       mp: 60,
-      elixirCount: 0,
       silver: 15,
-      pillShards: 0,
+      elixirShards: {
+        elixir_1: 0,
+        elixir_2: 0,
+        elixir_3: 0,
+        elixir_4: 0,
+        elixir_5: 0
+      },
+      elixirsUsed: {
+        elixir_1: 0,
+        elixir_2: 0,
+        elixir_3: 0,
+        elixir_4: 0,
+        elixir_5: 0
+      },
       shards: {
         shard_steel: 0,
         shard_plum: 0,
@@ -121,6 +134,8 @@ export class GameEngine {
       this.state = {
         ...this.state,
         ...parsed,
+        elixirShards: { ...this.state.elixirShards, ...(parsed.elixirShards || {}) },
+        elixirsUsed: { ...this.state.elixirsUsed, ...(parsed.elixirsUsed || {}) },
         shards: { ...this.state.shards, ...(parsed.shards || {}) },
         skillPages: { ...this.state.skillPages, ...(parsed.skillPages || {}) },
         unlockedSkills: Array.isArray(parsed.unlockedSkills) ? parsed.unlockedSkills : []
@@ -156,20 +171,52 @@ export class GameEngine {
     return true;
   }
 
+  getElixirBonus() {
+    let hp = 0, mp = 0, atk = 0;
+    for (const el of ELIXIRS) {
+      const n = this.state.elixirsUsed[el.id] || 0;
+      if (n > 0) {
+        hp += n * el.hp;
+        mp += n * el.mp;
+        atk += n * el.atk;
+      }
+    }
+    return { hp, mp, atk };
+  }
+
   getMaxHp() {
     const st = getStageForLevel(this.state.level);
-    return 100 + st.hpBonus + this.state.elixirCount * 25;
+    return 100 + st.hpBonus + this.getElixirBonus().hp;
   }
 
   getMaxMp() {
     const st = getStageForLevel(this.state.level);
-    return 60 + st.mpBonus + this.state.elixirCount * 15;
+    return 60 + st.mpBonus + this.getElixirBonus().mp;
   }
 
   getAttackPower() {
     const st = getStageForLevel(this.state.level);
     const sw = SWORD_MAP[this.state.equippedSword] || SWORDS[0];
-    return 8 + st.atkBonus + sw.atk + this.state.elixirCount * 4;
+    return 8 + st.atkBonus + sw.atk + this.getElixirBonus().atk;
+  }
+
+  getBreakthroughStatus() {
+    const lv = this.state.level;
+    const bt = BREAKTHROUGHS[lv];
+    if (!bt) {
+      return { maxLevel: true, met: false, upcoming: false, reqs: [], missingText: "최고 경지 도달" };
+    }
+    if (bt.upcoming) {
+      return { maxLevel: false, met: false, upcoming: true, reqs: [], label: bt.label, missingText: bt.label };
+    }
+    const reqs = bt.reqs.map((r) => {
+      const el = ELIXIR_MAP[r.id];
+      const have = this.state.elixirsUsed[r.id] || 0;
+      return { id: r.id, name: el ? el.name : r.id, have, need: r.need, met: have >= r.need };
+    });
+    const met = reqs.every((r) => r.met);
+    const missing = reqs.filter((r) => !r.met).map((r) => r.name + " " + r.have + "/" + r.need);
+    return { maxLevel: false, met, upcoming: false, reqs, missingText: missing.join(" · ") };
   }
 
   getCurrentStage() {
@@ -236,41 +283,41 @@ export class GameEngine {
       bandit_1: {
         name: "산적", sprite: "bandit_sd", isBoss: false, scale: 1.0,
         hp: 95, atk: 10, speed: 52, reach: 44, aggro: 210,
-        rewards: { exp: 14, silver: [12, 20], shardId: "shard_steel", shardChance: 0.35, pageId: "page_skill1", pageChance: 0.22, pillChance: 0.12 }
+        rewards: { exp: 14, silver: [12, 20], shardId: "shard_steel", shardChance: 0.35, pageId: "page_skill1", pageChance: 0.22, elixirId: "elixir_1", pillChance: 0.24 }
       },
       wolf_1: {
         name: "산늑대", sprite: "wolf", isBoss: false, scale: 1.0,
         hp: 115, atk: 13, speed: 78, reach: 48, aggro: 240,
-        rewards: { exp: 18, silver: [15, 24], shardId: "shard_steel", shardChance: 0.38, pageId: "page_skill1", pageChance: 0.24, pillChance: 0.12 }
+        rewards: { exp: 18, silver: [15, 24], shardId: "shard_steel", shardChance: 0.38, pageId: "page_skill1", pageChance: 0.24, elixirId: "elixir_1", pillChance: 0.26 }
       },
       bandit_2: {
-        name: "정예 산적", sprite: "bandit_sd", isBoss: false, scale: 1.05,
+        name: "정예 산적", sprite: "bandit_sd", isBoss: false, scale: 1.0,
         hp: 210, atk: 20, speed: 60, reach: 46, aggro: 230,
-        rewards: { exp: 28, silver: [26, 38], shardId: "shard_plum", shardChance: 0.32, pageId: "page_skill2", pageChance: 0.18, pillChance: 0.20 }
+        rewards: { exp: 28, silver: [26, 38], shardId: "shard_plum", shardChance: 0.32, pageId: "page_skill2", pageChance: 0.18, elixirId: "elixir_2", pillChance: 0.28 }
       },
       wolf_2: {
-        name: "야생 늑대", sprite: "wolf", isBoss: false, scale: 1.05,
+        name: "야생 늑대", sprite: "wolf", isBoss: false, scale: 1.0,
         hp: 250, atk: 24, speed: 88, reach: 50, aggro: 255,
-        rewards: { exp: 35, silver: [32, 46], shardId: "shard_plum", shardChance: 0.34, pageId: "page_skill2", pageChance: 0.20, pillChance: 0.20 }
+        rewards: { exp: 35, silver: [32, 46], shardId: "shard_plum", shardChance: 0.34, pageId: "page_skill2", pageChance: 0.20, elixirId: "elixir_2", pillChance: 0.30 }
       },
       bandit_3: {
-        name: "적염 산적", sprite: "bandit_sd", isBoss: false, scale: 1.1,
+        name: "적염 산적", sprite: "bandit_sd", isBoss: false, scale: 1.0,
         hp: 380, atk: 32, speed: 66, reach: 48, aggro: 250,
-        rewards: { exp: 52, silver: [48, 68], shardId: "shard_flame", shardChance: 0.30, pageId: "page_skill3", pageChance: 0.15, pillChance: 0.30 }
+        rewards: { exp: 52, silver: [48, 68], shardId: "shard_flame", shardChance: 0.30, pageId: "page_skill3", pageChance: 0.15, elixirId: "elixir_3", pillChance: 0.32 }
       },
       wolf_3: {
-        name: "광폭 늑대", sprite: "wolf", isBoss: false, scale: 1.1,
+        name: "광폭 늑대", sprite: "wolf", isBoss: false, scale: 1.0,
         hp: 440, atk: 36, speed: 94, reach: 52, aggro: 270,
-        rewards: { exp: 64, silver: [56, 78], shardId: "shard_flame", shardChance: 0.32, pageId: "page_skill3", pageChance: 0.16, pillChance: 0.30 }
+        rewards: { exp: 64, silver: [56, 78], shardId: "shard_flame", shardChance: 0.32, pageId: "page_skill3", pageChance: 0.16, elixirId: "elixir_3", pillChance: 0.34 }
       },
       boss_tiger: {
-        name: "화산 맹호", sprite: "boss_tiger", isBoss: true, scale: 1.32,
-        hp: 1450, atk: 44, speed: 74, reach: 78, aggro: 320,
+        name: "화산 맹호", sprite: "boss_tiger", isBoss: true, scale: 1.0,
+        hp: 1450, atk: 44, speed: 74, reach: 72, aggro: 320,
         rewards: {
           exp: 240, silver: [180, 240],
           shardId: "shard_flame", shardMin: 2, shardMax: 3,
           pageId: "page_skill3", pageMin: 1,
-          pillMin: 1, pillMax: 2
+          elixirId: "elixir_3", pillMin: 2, pillMax: 3
         }
       }
     };
@@ -432,7 +479,9 @@ export class GameEngine {
     const r = q.reward || {};
     if (r.silver) this.state.silver += r.silver;
     if (r.hpPotions) this.state.hpPotions += r.hpPotions;
-    if (r.pillShards) this.state.pillShards += r.pillShards;
+    if (r.elixir_1) this.state.elixirShards.elixir_1 = (this.state.elixirShards.elixir_1 || 0) + r.elixir_1;
+    if (r.elixir_2) this.state.elixirShards.elixir_2 = (this.state.elixirShards.elixir_2 || 0) + r.elixir_2;
+    if (r.elixir_3) this.state.elixirShards.elixir_3 = (this.state.elixirShards.elixir_3 || 0) + r.elixir_3;
     if (r.shard_flame) this.state.shards.shard_flame = (this.state.shards.shard_flame || 0) + r.shard_flame;
     if (r.exp) this.gainExp(r.exp);
     SFX.playChime(true);
@@ -441,27 +490,39 @@ export class GameEngine {
     if (this.cb.onHudDirty) this.cb.onHudDirty();
   }
 
-  gainExp(amount) {
-    this.state.exp += amount;
+  tryBreakthrough() {
     let leveled = false;
-    while (this.state.exp >= expForNextLevel(this.state.level)) {
-      this.state.exp -= expForNextLevel(this.state.level);
+    while (this.state.level < 10) {
+      const needExp = expForNextLevel(this.state.level);
+      if (this.state.exp < needExp) break;
+      const bt = this.getBreakthroughStatus();
+      if (bt.upcoming || !bt.met) {
+        this.state.exp = needExp;
+        break;
+      }
+      this.state.exp -= needExp;
       this.state.level++;
       leveled = true;
       const st = this.getCurrentStage();
       this.state.hp = this.getMaxHp();
       this.state.mp = this.getMaxMp();
       this.cb.onBanner && this.cb.onBanner(
-        "경지 상승 · 레벨 " + this.state.level,
+        "경지 돌파 · 레벨 " + this.state.level,
         st.stage + "단계 " + st.title
       );
-      this.spawnSwordParticles(this.player.x, this.player.y - 34, "legend", 22, this.player.dir);
+      this.spawnSwordParticles(this.player.x, this.player.y - 34, "legend", 24, this.player.dir);
     }
     if (leveled) {
       SFX.playChime(true);
       this.saveGame();
     }
     if (this.cb.onHudDirty) this.cb.onHudDirty();
+    return leveled;
+  }
+
+  gainExp(amount) {
+    this.state.exp += amount;
+    this.tryBreakthrough();
   }
 
   craftOrEquipSword(swordId) {
@@ -488,22 +549,35 @@ export class GameEngine {
     return true;
   }
 
-  buyShopItem(itemId) {
-    const item = SHOP_ITEMS.find((i) => i.id === itemId);
+  buyPotion(itemId) {
+    const item = POTION_ITEMS.find((i) => i.id === itemId);
     if (!item) return false;
     if (this.state.silver < item.costSilver) return false;
-    if (this.state.pillShards < item.costPillShards) return false;
     this.state.silver -= item.costSilver;
-    this.state.pillShards -= item.costPillShards;
     if (itemId === "hp_potion") this.state.hpPotions++;
     else if (itemId === "mp_potion") this.state.mpPotions++;
-    else if (itemId === "plum_elixir") {
-      this.state.elixirCount++;
-      this.state.hp = this.getMaxHp();
-      this.state.mp = this.getMaxMp();
-      this.cb.onBanner && this.cb.onBanner("매화영단 복용", "최대 체력·내공·공격력 영구 상승!");
+    SFX.playChime(false);
+    this.saveGame();
+    if (this.cb.onHudDirty) this.cb.onHudDirty();
+    return true;
+  }
+
+  craftAndUseElixir(elixirId) {
+    const el = ELIXIR_MAP[elixirId];
+    if (!el || el.upcoming) return false;
+    const have = this.state.elixirShards[elixirId] || 0;
+    if (have < el.shardsNeed || this.state.silver < el.silverNeed) return false;
+    this.state.elixirShards[elixirId] = have - el.shardsNeed;
+    this.state.silver -= el.silverNeed;
+    this.state.elixirsUsed[elixirId] = (this.state.elixirsUsed[elixirId] || 0) + 1;
+    this.state.hp = this.getMaxHp();
+    this.state.mp = this.getMaxMp();
+    SFX.playChime(true);
+    this.spawnSwordParticles(this.player.x, this.player.y - 34, "plum", 18, this.player.dir);
+    const broke = this.tryBreakthrough();
+    if (!broke) {
+      this.cb.onBanner && this.cb.onBanner(el.name + " 복용!", "체력 +" + el.hp + " · 내공 +" + el.mp + " · 공격력 +" + el.atk);
     }
-    SFX.playChime(itemId === "plum_elixir");
     this.saveGame();
     if (this.cb.onHudDirty) this.cb.onHudDirty();
     return true;
@@ -806,17 +880,18 @@ export class GameEngine {
       this.addFloater(e.x, fy, (pageLabels[r.pageId] || "비급") + " +" + pageGain, "#ffe89e");
     }
 
-    // 영단 조각 드롭
+    // 단계별 영단 조각 드롭 (쉬운 사냥터에서는 상위 영단 조각 절대 미드롭)
     let pillGain = 0;
     if (r.pillMin) {
       pillGain = r.pillMin + Math.floor(Math.random() * ((r.pillMax || r.pillMin) - r.pillMin + 1));
     } else if (r.pillChance && Math.random() < r.pillChance) {
       pillGain = 1;
     }
-    if (pillGain > 0) {
-      this.state.pillShards += pillGain;
+    if (pillGain > 0 && r.elixirId) {
+      this.state.elixirShards[r.elixirId] = (this.state.elixirShards[r.elixirId] || 0) + pillGain;
+      const el = ELIXIR_MAP[r.elixirId];
       fy -= 20;
-      this.addFloater(e.x, fy, "영단 조각 +" + pillGain, "#ff99cc", "icon_shard_pill");
+      this.addFloater(e.x, fy, (el ? el.shardName : "영단 조각") + " +" + pillGain, el ? el.color : "#ff99cc", "icon_shard_pill");
     }
 
     this.gainExp(r.exp);

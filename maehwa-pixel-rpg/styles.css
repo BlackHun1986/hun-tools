@@ -85,12 +85,12 @@ html, body {
   display: flex;
   align-items: center;
   gap: 8px;
-  background: linear-gradient(135deg, rgba(18, 11, 24, 0.88), rgba(34, 20, 38, 0.78));
+  background: linear-gradient(135deg, rgba(18, 11, 24, 0.88), rgba(34, 20, 38, 0.80));
   border: 2px solid #c79a56;
   border-radius: 4px;
   padding: 4px 10px 5px 5px;
   box-shadow: 0 3px 0 rgba(0, 0, 0, 0.55);
-  min-width: clamp(190px, 28vw, 256px);
+  min-width: clamp(190px, 28vw, 258px);
 }
 
 .portrait-frame {
@@ -230,6 +230,15 @@ html, body {
   transition: width 0.25s ease;
 }
 
+.hud-breakthrough {
+  font-size: 9.5px;
+  font-weight: 800;
+  color: #ffd966;
+  text-shadow: 0 1px 2px #000;
+  line-height: 1.1;
+  margin-top: 1px;
+}
+
 .hud-center {
   display: flex;
   flex-direction: column;
@@ -238,7 +247,7 @@ html, body {
 }
 
 .map-badge {
-  background: rgba(18, 11, 24, 0.84);
+  background: rgba(18, 11, 24, 0.86);
   border: 1.5px solid #a87f47;
   border-radius: 3px;
   padding: 3px 12px;
@@ -250,7 +259,7 @@ html, body {
 }
 
 .quest-mini {
-  background: rgba(18, 11, 24, 0.74);
+  background: rgba(18, 11, 24, 0.76);
   border: 1px solid rgba(246, 201, 99, 0.45);
   border-radius: 3px;
   padding: 2px 9px;
@@ -365,7 +374,7 @@ html, body {
   position: absolute;
   left: 0;
   right: 0;
-  top: 32%;
+  top: 30%;
   padding: 10px 16px;
   background: linear-gradient(90deg, transparent, rgba(16, 8, 20, 0.85) 22%, rgba(16, 8, 20, 0.85) 78%, transparent);
   text-align: center;
@@ -394,7 +403,7 @@ html, body {
   margin-top: 2px;
 }
 
-/* ===== 모바일 터치 조작부 (모든 하단 버튼 반투명 기본, 터치 시 선명) ===== */
+/* ===== 모바일 터치 조작부 (반투명 기본 + 터치 시 선명) ===== */
 #touch-controls {
   position: absolute;
   inset: 0;
@@ -444,6 +453,49 @@ html, body {
   opacity: 1;
 }
 
+/* 하단 중앙 픽셀풍 이동/입장/대화 버튼 (건물·간판 절대 가리지 않음!) */
+.ctx-action {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--by) + 56px);
+  transform: translateX(-50%);
+  pointer-events: auto;
+  appearance: none;
+  border-radius: 0;
+  background: rgba(46, 26, 32, 0.92);
+  border: 2px solid #e6b86a;
+  box-shadow:
+    inset 2px 2px 0 #704146,
+    inset -2px -2px 0 #1f1014,
+    0 0 0 2px #140b18,
+    0 4px 0 #140b18;
+  color: #fff6dc;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0.03em;
+  padding: 5px 14px;
+  text-shadow: 0 1px 0 #140b18;
+  cursor: pointer;
+  white-space: nowrap;
+  opacity: var(--ctrl-alpha);
+  transition: opacity 0.1s ease, transform 0.06s;
+}
+
+.ctx-action::before {
+  content: "▸ ";
+  color: #ffd452;
+}
+
+.ctx-action:active {
+  opacity: var(--ctrl-alpha-active);
+  transform: translateX(-50%) translateY(2px);
+  box-shadow:
+    inset 2px 2px 0 #1f1014,
+    inset -2px -2px 0 #704146,
+    0 0 0 2px #140b18,
+    0 2px 0 #140b18;
+}
+
 /* 하단 중앙 회복약 퀵슬롯 */
 .quick-slots {
   position: absolute;
@@ -479,7 +531,7 @@ html, body {
 }
 
 .quick-btn.empty {
-  opacity: 0.34;
+  opacity: 0.36;
 }
 
 .quick-btn img {
@@ -513,7 +565,7 @@ html, body {
   place-items: center;
 }
 
-/* 우측 픽셀랩 문양 원형 버튼 아크 + 픽셀풍 행동 버튼 */
+/* 우측 픽셀랩 문양 원형 버튼 아크 */
 .action-cluster {
   position: absolute;
   right: calc(var(--bx) + 4px);
@@ -521,48 +573,6 @@ html, body {
   width: calc(var(--bt) * 3.35);
   height: calc(var(--bt) * 2.75);
   pointer-events: none;
-}
-
-/* 픽셀풍 이동/입장/대화 버튼 (둥근 알약 배제, 각진 도트 석재/목재 프레임) */
-.ctx-action {
-  position: absolute;
-  right: 4px;
-  top: -40px;
-  pointer-events: auto;
-  appearance: none;
-  border-radius: 0;
-  background: #3d2428;
-  border: 2px solid #e6b86a;
-  box-shadow:
-    inset 2px 2px 0 #704146,
-    inset -2px -2px 0 #1f1014,
-    0 0 0 2px #140b18,
-    0 4px 0 #140b18;
-  color: #fff6dc;
-  font-size: 12px;
-  font-weight: 900;
-  letter-spacing: 0.03em;
-  padding: 5px 12px;
-  text-shadow: 0 1px 0 #140b18;
-  cursor: pointer;
-  white-space: nowrap;
-  opacity: var(--ctrl-alpha);
-  transition: opacity 0.1s ease, transform 0.06s;
-}
-
-.ctx-action::before {
-  content: "▸ ";
-  color: #ffd452;
-}
-
-.ctx-action:active {
-  opacity: var(--ctrl-alpha-active);
-  transform: translateY(2px);
-  box-shadow:
-    inset 2px 2px 0 #1f1014,
-    inset -2px -2px 0 #704146,
-    0 0 0 2px #140b18,
-    0 2px 0 #140b18;
 }
 
 .act-btn {
@@ -585,13 +595,21 @@ html, body {
   filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.7)) brightness(1.06);
 }
 
+/* 잠긴 스킬 버튼: 건물·배경 위에서도 깔끔하게 읽히는 어두운 원형 받침 + 선명한 금빛 비급 배지 */
 .act-btn.locked {
-  opacity: 0.36;
-  filter: grayscale(0.88) drop-shadow(0 2px 2px rgba(0, 0, 0, 0.7));
+  opacity: 0.72;
+  background: rgba(18, 12, 20, 0.78);
+  border-radius: 50%;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.8));
+}
+
+.act-btn.locked img {
+  opacity: 0.35;
+  filter: grayscale(0.9);
 }
 
 .act-btn.no-mp {
-  opacity: 0.44;
+  opacity: 0.48;
   filter: saturate(0.45) brightness(0.75) drop-shadow(0 2px 2px rgba(0, 0, 0, 0.7));
 }
 
@@ -700,17 +718,19 @@ html, body {
 
 .act-lock {
   position: absolute;
-  inset: 4%;
-  display: grid;
-  place-items: center;
-  padding-bottom: 8px;
+  left: 50%;
+  top: 44%;
+  transform: translate(-50%, -50%);
+  padding: 1px 6px;
   font-size: 10px;
   font-weight: 900;
   white-space: nowrap;
-  color: #ffe08a;
-  text-shadow: 0 1px 3px #000, 0 0 4px #000;
-  background: rgba(10, 6, 16, 0.62);
-  border-radius: 50%;
+  color: #ffe28a;
+  background: rgba(14, 9, 20, 0.84);
+  border: 1px solid rgba(246, 201, 99, 0.65);
+  border-radius: 2px;
+  text-shadow: 0 1px 2px #000;
+  pointer-events: none;
 }
 
 /* ===== 스토리 레터박스 & 타자기 대화창 ===== */
@@ -804,7 +824,7 @@ html, body {
 }
 
 .modal-card {
-  width: min(650px, 94vw);
+  width: min(670px, 94vw);
   max-height: 88vh;
   display: flex;
   flex-direction: column;
@@ -848,18 +868,39 @@ html, body {
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 9px;
+  gap: 8px;
   font-size: 12.5px;
 }
 
 .stat-strip {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 12px;
+  gap: 7px 12px;
   background: rgba(10, 6, 16, 0.58);
   border: 1px solid #59433a;
   border-radius: 4px;
   padding: 7px 10px;
+}
+
+.breakthrough-box {
+  background: linear-gradient(135deg, rgba(66, 36, 46, 0.85), rgba(32, 18, 38, 0.88));
+  border: 1.5px solid #e6b86a;
+  border-radius: 4px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.bt-title {
+  font-size: 12.5px;
+  font-weight: 900;
+  color: #ffe38f;
+}
+
+.bt-detail {
+  font-size: 11.5px;
+  color: #f9ecda;
 }
 
 .stat-chip {
@@ -886,7 +927,7 @@ html, body {
 
 .item-list {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
   gap: 8px;
 }
 
@@ -894,7 +935,7 @@ html, body {
   display: flex;
   align-items: center;
   gap: 10px;
-  background: rgba(38, 25, 44, 0.8);
+  background: rgba(38, 25, 44, 0.82);
   border: 1.5px solid #6b5346;
   border-radius: 4px;
   padding: 8px 10px;

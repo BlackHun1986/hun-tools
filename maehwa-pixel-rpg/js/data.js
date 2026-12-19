@@ -17,8 +17,8 @@ export const GROWTH_STAGES = [
   { stage: 10, lv: 10, title: "매화검존 완전체", tier: "hero_tier3", hpBonus: 360, mpBonus: 140, atkBonus: 68, aura: true  },
 ];
 
-// 가파른 10단계 경험치 곡선 (레벨 1→2: 120, 2→3: 280 ... 9→10: 6500)
-export const LEVEL_EXP = [0, 120, 280, 520, 880, 1400, 2100, 3100, 4500, 6500];
+// 묵직한 10단계 경험치 곡선 (레벨 1→2: 300, 2→3: 750 ... 9→10: 26000)
+export const LEVEL_EXP = [0, 300, 750, 1500, 2800, 4800, 7800, 12000, 18000, 26000];
 
 export function getStageForLevel(level) {
   let s = GROWTH_STAGES[0];
@@ -30,8 +30,92 @@ export function getStageForLevel(level) {
 
 export function expForNextLevel(level) {
   if (level < LEVEL_EXP.length) return LEVEL_EXP[level];
-  return 6500 + (level - 9) * 2500;
+  return 26000;
 }
+
+// 5단계 영단 (1~3단계 오픈, 4~5단계 추후 업데이트 예정)
+export const ELIXIRS = [
+  {
+    id: "elixir_1",
+    tier: 1,
+    name: "소환단",
+    shardName: "소환단 조각",
+    shardsNeed: 15,
+    silverNeed: 220,
+    hp: 18, mp: 10, atk: 3,
+    color: "#ff99cc",
+    dropHint: "1단계 이상 사냥터",
+    upcoming: false,
+    desc: "1단계 영단. 복용 시 최대 체력 +18, 내공 +10, 공격력 +3 영구 상승."
+  },
+  {
+    id: "elixir_2",
+    tier: 2,
+    name: "대환단",
+    shardName: "대환단 조각",
+    shardsNeed: 20,
+    silverNeed: 480,
+    hp: 32, mp: 18, atk: 6,
+    color: "#ff72a8",
+    dropHint: "2단계 이상 사냥터",
+    upcoming: false,
+    desc: "2단계 영단. 복용 시 최대 체력 +32, 내공 +18, 공격력 +6 영구 상승."
+  },
+  {
+    id: "elixir_3",
+    tier: 3,
+    name: "자하영단",
+    shardName: "자하영단 조각",
+    shardsNeed: 28,
+    silverNeed: 950,
+    hp: 50, mp: 28, atk: 10,
+    color: "#d47aff",
+    dropHint: "3단계 사냥터 · 화산 맹호",
+    upcoming: false,
+    desc: "3단계 영단. 복용 시 최대 체력 +50, 내공 +28, 공격력 +10 영구 상승."
+  },
+  {
+    id: "elixir_4",
+    tier: 4,
+    name: "매화신단",
+    shardName: "매화신단 조각",
+    shardsNeed: 36,
+    silverNeed: 1650,
+    hp: 75, mp: 42, atk: 16,
+    color: "#ff8c66",
+    dropHint: "추후 업데이트 예정",
+    upcoming: true,
+    desc: "4단계 영단. 추후 업데이트 예정."
+  },
+  {
+    id: "elixir_5",
+    tier: 5,
+    name: "태청금단",
+    shardName: "태청금단 조각",
+    shardsNeed: 48,
+    silverNeed: 2800,
+    hp: 110, mp: 60, atk: 24,
+    color: "#ffd452",
+    dropHint: "추후 업데이트 예정",
+    upcoming: true,
+    desc: "5단계 영단. 추후 업데이트 예정."
+  }
+];
+
+export const ELIXIR_MAP = Object.fromEntries(ELIXIRS.map((e) => [e.id, e]));
+
+// 경지 돌파 조건 (경험치 100% + 누적 영단 복용 수 모두 충족 시 돌파!)
+export const BREAKTHROUGHS = {
+  1: { reqs: [{ id: "elixir_1", need: 1 }] },
+  2: { reqs: [{ id: "elixir_1", need: 3 }] },
+  3: { reqs: [{ id: "elixir_1", need: 5 }, { id: "elixir_2", need: 1 }] },
+  4: { reqs: [{ id: "elixir_2", need: 3 }] },
+  5: { reqs: [{ id: "elixir_2", need: 5 }, { id: "elixir_3", need: 1 }] },
+  6: { reqs: [{ id: "elixir_3", need: 3 }] },
+  7: { reqs: [{ id: "elixir_3", need: 6 }] },
+  8: { upcoming: true, label: "매화신단 (추후 업데이트 예정)" },
+  9: { upcoming: true, label: "태청금단 (추후 업데이트 예정)" }
+};
 
 export const SHARD_TYPES = [
   { id: "shard_steel",   name: "청강 검조각", color: "#7ad6ff", stageHint: "1단계 이상" },
@@ -45,106 +129,40 @@ export const SHARD_MAP = Object.fromEntries(SHARD_TYPES.map((s) => [s.id, s]));
 
 export const SWORDS = [
   {
-    id: "sword_wood",
-    tier: 0,
-    name: "낡은 목검",
-    atk: 12,
-    range: 48,
-    shardId: null,
-    shards: 0,
-    silver: 0,
-    fx: "fx_wind",
-    fxName: "바람 참격",
-    color: "#f4ead5",
-    particle: "wind",
-    sfx: "wind",
-    upcoming: false,
-    desc: "오래 깎은 목검. 가벼운 바람 검기를 일으킨다."
+    id: "sword_wood", tier: 0, name: "낡은 목검", atk: 12, range: 48,
+    shardId: null, shards: 0, silver: 0,
+    fx: "fx_wind", fxName: "바람 참격", color: "#f4ead5", particle: "wind", sfx: "wind",
+    upcoming: false, desc: "오래 깎은 목검. 가벼운 바람 검기를 일으킨다."
   },
   {
-    id: "sword_steel",
-    tier: 1,
-    name: "청강검",
-    atk: 26,
-    range: 54,
-    shardId: "shard_steel",
-    shards: 12,
-    silver: 180,
-    fx: "fx_steel",
-    fxName: "청강 검기",
-    color: "#7ad6ff",
-    particle: "steel",
-    sfx: "steel",
-    upcoming: false,
-    desc: "1단계 명검. 서늘한 푸른 강철 검기를 뿜는다."
+    id: "sword_steel", tier: 1, name: "청강검", atk: 26, range: 54,
+    shardId: "shard_steel", shards: 12, silver: 180,
+    fx: "fx_steel", fxName: "청강 검기", color: "#7ad6ff", particle: "steel", sfx: "steel",
+    upcoming: false, desc: "1단계 명검. 서늘한 푸른 강철 검기를 뿜는다."
   },
   {
-    id: "sword_plum",
-    tier: 2,
-    name: "홍매검",
-    atk: 44,
-    range: 58,
-    shardId: "shard_plum",
-    shards: 24,
-    silver: 450,
-    fx: "fx_plum",
-    fxName: "홍매 꽃잎",
-    color: "#ff6e9c",
-    particle: "plum",
-    sfx: "plum",
-    upcoming: false,
-    desc: "2단계 명검. 휘두를 때마다 붉은 매화 꽃잎이 흩날린다."
+    id: "sword_plum", tier: 2, name: "홍매검", atk: 44, range: 58,
+    shardId: "shard_plum", shards: 24, silver: 450,
+    fx: "fx_plum", fxName: "홍매 꽃잎", color: "#ff6e9c", particle: "plum", sfx: "plum",
+    upcoming: false, desc: "2단계 명검. 휘두를 때마다 붉은 매화 꽃잎이 흩날린다."
   },
   {
-    id: "sword_flame",
-    tier: 3,
-    name: "적염검",
-    atk: 66,
-    range: 62,
-    shardId: "shard_flame",
-    shards: 40,
-    silver: 950,
-    fx: "fx_flame",
-    fxName: "화염 파동",
-    color: "#ff7b29",
-    particle: "flame",
-    sfx: "flame",
-    upcoming: false,
-    desc: "3단계 명검. 뜨거운 화염 파동과 불티로 적을 불태운다."
+    id: "sword_flame", tier: 3, name: "적염검", atk: 66, range: 62,
+    shardId: "shard_flame", shards: 40, silver: 950,
+    fx: "fx_flame", fxName: "화염 파동", color: "#ff7b29", particle: "flame", sfx: "flame",
+    upcoming: false, desc: "3단계 명검. 뜨거운 화염 파동과 불티로 적을 불태운다."
   },
   {
-    id: "sword_thunder",
-    tier: 4,
-    name: "벽력검",
-    atk: 92,
-    range: 66,
-    shardId: "shard_thunder",
-    shards: 55,
-    silver: 1600,
-    fx: "fx_thunder",
-    fxName: "번개 섬광",
-    color: "#5ce1ff",
-    particle: "thunder",
-    sfx: "thunder",
-    upcoming: true,
-    desc: "4단계 명검. 추후 업데이트 예정."
+    id: "sword_thunder", tier: 4, name: "벽력검", atk: 92, range: 66,
+    shardId: "shard_thunder", shards: 55, silver: 1600,
+    fx: "fx_thunder", fxName: "번개 섬광", color: "#5ce1ff", particle: "thunder", sfx: "thunder",
+    upcoming: true, desc: "4단계 명검. 추후 업데이트 예정."
   },
   {
-    id: "sword_legend",
-    tier: 5,
-    name: "매화검존의 신검",
-    atk: 130,
-    range: 72,
-    shardId: "shard_legend",
-    shards: 75,
-    silver: 2800,
-    fx: "fx_legend",
-    fxName: "황금 매화 만개",
-    color: "#ffd452",
-    particle: "legend",
-    sfx: "legend",
-    upcoming: true,
-    desc: "5단계 신검. 추후 업데이트 예정."
+    id: "sword_legend", tier: 5, name: "매화검존의 신검", atk: 130, range: 72,
+    shardId: "shard_legend", shards: 75, silver: 2800,
+    fx: "fx_legend", fxName: "황금 매화 만개", color: "#ffd452", particle: "legend", sfx: "legend",
+    upcoming: true, desc: "5단계 신검. 추후 업데이트 예정."
   }
 ];
 
@@ -175,13 +193,12 @@ export const SKILLS = {
 
 export const SKILL_SCROLLS = [SKILLS.skill1, SKILLS.skill2, SKILLS.skill3];
 
-export const SHOP_ITEMS = [
+export const POTION_ITEMS = [
   {
     id: "hp_potion",
     name: "금창약",
     icon: "icon_hp_potion",
     costSilver: 25,
-    costPillShards: 0,
     desc: "체력을 즉시 60 회복한다."
   },
   {
@@ -189,58 +206,44 @@ export const SHOP_ITEMS = [
     name: "청심환",
     icon: "icon_mp_potion",
     costSilver: 25,
-    costPillShards: 0,
     desc: "내공을 즉시 45 회복한다."
-  },
-  {
-    id: "plum_elixir",
-    name: "매화영단",
-    icon: "icon_shard_pill",
-    costSilver: 300,
-    costPillShards: 15,
-    desc: "영단 조각 15개와 은량 300으로 빚는 귀한 영약. 최대 체력 +25, 최대 내공 +15, 공격력 +4 영구 상승!"
   }
 ];
 
 export const HUNTING_STAGES = [
   {
-    id: "hunting_1",
-    num: 1,
+    id: "hunting_1", num: 1,
     title: "1단계 · 화산 기슭 산적 소굴",
     difficulty: "쉬움",
-    dropsText: "청강 검조각 · 낙화 비급 페이지 · 소량 영단 조각",
+    dropsText: "청강 검조각 · 낙화 비급 페이지 · 소환단 조각",
     upcoming: false
   },
   {
-    id: "hunting_2",
-    num: 2,
+    id: "hunting_2", num: 2,
     title: "2단계 · 붉은 매화 협곡",
     difficulty: "보통",
-    dropsText: "홍매 검조각 · 삼연참 비급 페이지 · 영단 조각",
+    dropsText: "홍매 검조각 · 삼연참 비급 페이지 · 대환단 조각",
     upcoming: false
   },
   {
-    id: "hunting_3",
-    num: 3,
+    id: "hunting_3", num: 3,
     title: "3단계 · 적염 암벽과 맹호의 절벽",
     difficulty: "어려움",
-    dropsText: "적염 검조각 · 만개 비급 페이지 · 영단 조각 · 네임드 화산 맹호",
+    dropsText: "적염 검조각 · 만개 비급 페이지 · 자하영단 조각 · 네임드 화산 맹호",
     upcoming: false
   },
   {
-    id: "hunting_4",
-    num: 4,
+    id: "hunting_4", num: 4,
     title: "4단계 · 벽력 뇌운 고개",
     difficulty: "추후 공개",
-    dropsText: "벽력 검조각 (예정)",
+    dropsText: "벽력 검조각 · 매화신단 조각 (예정)",
     upcoming: true
   },
   {
-    id: "hunting_5",
-    num: 5,
+    id: "hunting_5", num: 5,
     title: "5단계 · 천마 절벽",
     difficulty: "추후 공개",
-    dropsText: "신검 조각 (예정)",
+    dropsText: "신검 조각 · 태청금단 조각 (예정)",
     upcoming: true
   }
 ];
@@ -249,27 +252,26 @@ export const QUESTS = [
   {
     id: "q1_village",
     title: "장문인 현종과 무공 비급 확인",
-    desc: "화산 본관 앞 장문인 현종과 대화를 나누고 무공 전수 방식을 확인하자.",
-    rewardText: "은량 45 · 금창약 2 · 경험치 40",
-    reward: { silver: 45, hpPotions: 2, exp: 40 }
+    desc: "화산 본관 앞 장문인 현종과 대화를 나누고 무공 전수와 영단 돌파 방식을 확인하자.",
+    rewardText: "은량 45 · 금창약 2 · 경험치 60",
+    reward: { silver: 45, hpPotions: 2, exp: 60 }
   },
   {
     id: "q2_forge",
     title: "1단계 명검 청강검 벼리기",
     desc: "1단계 사냥터에서 청강 검조각 12개와 은량을 모아 대장간에서 청강검을 만들자.",
-    rewardText: "은량 120 · 영단 조각 3 · 경험치 120",
-    reward: { silver: 120, pillShards: 3, exp: 120 }
+    rewardText: "은량 120 · 소환단 조각 5 · 경험치 150",
+    reward: { silver: 120, elixir_1: 5, exp: 150 }
   },
   {
     id: "q3_tiger",
     title: "3단계 네임드 화산 맹호 토벌",
     desc: "적염 암벽과 맹호의 절벽 깊은 곳의 네임드 화산 맹호를 쓰러뜨려 화산의 이름을 되찾자.",
-    rewardText: "은량 350 · 적염 검조각 6 · 영단 조각 4 · 경험치 300",
-    reward: { silver: 350, shard_flame: 6, pillShards: 4, exp: 300 }
+    rewardText: "은량 350 · 적염 검조각 6 · 자하영단 조각 6 · 경험치 360",
+    reward: { silver: 350, shard_flame: 6, elixir_3: 6, exp: 360 }
   }
 ];
 
-// 정밀 검증된 손 좌표 (검 손잡이가 청명의 실제 앞손 안에 정확히 위치)
 export const SPRITE_META = {
   hero_tier1: {
     cellW: 96, cellH: 96, footY: 92, anchorX: 48,
@@ -327,8 +329,8 @@ export const STORY_SCRIPTS = {
     chapter: "서장 · 백 년 만의 귀환",
     lines: [
       { speaker: "청명", text: "천마의 목을 베고 눈을 감은 지 백 년… 천하제일 화산파가 이리 초라하게 무너지다니!" },
-      { speaker: "장문인 현종", text: "어허, 청명아! 화산 본관 앞으로 오너라. 산 아래 사냥터에 흩어진 비급 페이지와 검조각부터 모아야 한다." },
-      { speaker: "청명", text: "좋아. 바닥부터 다시 쌓아 올려 화산의 매화를 천하에 피워 주지! 먼저 장문인 영감님부터 만나 볼까." }
+      { speaker: "장문인 현종", text: "어허, 청명아! 화산 본관 앞으로 오너라. 산 아래 사냥터에서 검조각과 영단 조각, 비급 페이지부터 모아 와야 한다." },
+      { speaker: "청명", text: "좋아. 영단으로 경지를 돌파하고 화산의 매화를 다시 천하에 피워 주지! 먼저 장문인 영감님부터 만나 볼까." }
     ]
   },
   master_intro: {
@@ -341,7 +343,7 @@ export const STORY_SCRIPTS = {
     chapter: "네임드 출현 · 화산 맹호",
     lines: [
       { speaker: "화산 맹호", text: "크르르릉—!! 어흥!!" },
-      { speaker: "청명", text: "드디어 3단계 절벽의 주인이 나왔군. 네 놈을 쓰러뜨리고 적염 검조각과 만개 비급을 챙겨 가마!" }
+      { speaker: "청명", text: "드디어 3단계 절벽의 주인이 나왔군. 네 놈을 쓰러뜨리고 적염 검조각과 자하영단 조각, 만개 비급을 챙겨 가마!" }
     ]
   }
 };

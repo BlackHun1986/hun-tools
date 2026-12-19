@@ -46,6 +46,7 @@
           <div class="exp-track">
             <div id="exp-fill" class="exp-fill"></div>
           </div>
+          <div id="hud-breakthrough" class="hud-breakthrough hidden"></div>
         </div>
       </div>
 
@@ -91,6 +92,9 @@
         <div id="dpad-ind" class="dpad-ind"></div>
       </div>
 
+      <!-- 하단 중앙 픽셀풍 행동 버튼 (건물·간판과 절대 겹치지 않는 하단 중앙 배치) -->
+      <button id="btn-action" class="ctx-action hidden" type="button">대화</button>
+
       <!-- 하단 중앙 회복약 퀵슬롯 -->
       <div class="quick-slots">
         <button id="quick-hp" class="quick-btn" type="button">
@@ -105,10 +109,8 @@
         </button>
       </div>
 
-      <!-- 우측 픽셀랩 문양 스킬 버튼 아크 + 픽셀풍 상황별 행동 버튼 -->
+      <!-- 우측 픽셀랩 문양 스킬 버튼 아크 -->
       <div class="action-cluster">
-        <button id="btn-action" class="ctx-action hidden" type="button">대화</button>
-
         <button id="act-skill3" class="act-btn act-s3" data-act="skill3" type="button">
           <img src="./assets/ui/btn_skill3.png" alt="만개" draggable="false" />
           <span class="act-cd"></span>
@@ -165,7 +167,7 @@
       </div>
     </div>
 
-    <!-- 모달 오버레이 (가방 / 임무 / 대장간 / 상점 / 장문인 무공 전수 / 사냥터 선택 / 일시정지) -->
+    <!-- 모달 오버레이 -->
     <div id="modal-backdrop" class="modal-backdrop hidden">
       <div id="modal-card" class="modal-card">
         <div class="modal-header">
