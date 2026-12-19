@@ -6,10 +6,10 @@ import {
   SKILL_GATES, ELIXIR_REALM_GATES, POTION_REALM_GATES, skillGate, swordRealmGate, gateText, realmGateLabel,
   ELIXIRS, ELIXIR_MAP, BREAKTHROUGHS, POTION_ITEMS, POTION_MAP,
   SWORDS, SWORD_MAP, rollSwordDrop, rollSwordOptionPct, clampSwordRollPct, swordWithRoll, swordSellPrice, swordRollLabel, SHARD_MAP, CRAFT_MATERIALS, CRAFT_MATERIAL_MAP, SKILLS, SKILL_SCROLLS, QUESTS, SPRITE_META, STORY_SCRIPTS
-} from "./data.js?v=v2.02";
-import { IMG } from "./assets.js?v=v2.02";
-import { SFX } from "./audio.js?v=v2.02";
-import { MAPS, renderMapBackground, getMapLabels, getGateSectLabels } from "./maps.js?v=v2.02";
+} from "./data.js?v=v2.03";
+import { IMG } from "./assets.js?v=v2.03";
+import { SFX } from "./audio.js?v=v2.03";
+import { MAPS, renderMapBackground, getMapLabels, getGateSectLabels } from "./maps.js?v=v2.03";
 
 const SAVE_KEY = "maehwa_v5_save";
 
@@ -3697,14 +3697,16 @@ export class GameEngine {
       const table = (meta.handAnchor.swordAngle && meta.handAnchor.swordAngle[p.anim]) || null;
       angle = table ? table[Math.min(p.frame, table.length - 1)] : 0;
     } else if (p.anim === "walk") {
-      angle = Math.sin(p.frame * 1.05) * 0.12 + 0.06;
+      angle = Math.sin(p.frame * 1.05) * 0.10 + 0.52;
     } else {
-      angle = Math.sin(this.time * 3.2) * 0.04 + 0.05;
+      angle = Math.sin(this.time * 3.2) * 0.04 + 0.50;
     }
 
     const sz = sw.id === "sword_legend" ? 32 : 28;
-    const gripX = (14 / 64) * sz;
-    const gripY = (50 / 64) * sz;
+    // Optional per-sword grip [x, y] in 64x64 sprite pixels (default [14, 50]).
+    const grip = Array.isArray(sw.grip) ? sw.grip : [14, 50];
+    const gripX = (grip[0] / 64) * sz;
+    const gripY = (grip[1] / 64) * sz;
 
     ctx.save();
     ctx.translate(sx, p.y);

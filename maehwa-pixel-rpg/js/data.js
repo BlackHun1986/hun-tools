@@ -323,7 +323,7 @@ export const ALL_SWORDS = [
     desc: "화산 맹호의 기운이 서린 보검. 날카로운 치명타와 체력 흡수를 발휘한다."
   },
   {
-    id: "sword_blossom", element: "plum", stageUnlock: 3, tier: 3, name: "만개 매화검", rarity: "영웅",
+    id: "sword_blossom", grip: [7, 56], element: "plum", stageUnlock: 3, tier: 3, name: "만개 매화검", rarity: "영웅",
     atk: 74, range: 65, obtain: "craft", sourceHint: "3단계 대장간 제작",
     shardId: "shard_flame", shards: 48, silver: 1250, materials: { mat_plum_sap: 5, mat_tiger_fang: 3 },
     fx: "fx_plum", fxName: "만개 매화검강", color: "#ff5c93", particle: "plum", sfx: "plum",
@@ -689,8 +689,8 @@ export const SPRITE_META = {
     rows: { idle: 4, walk: 6, attack: 6, attack1: 6, attack2: 6, attack3: 6, attack4: 6 },
     rowIndex: { idle: 0, walk: 1, attack: 2, attack1: 2, attack2: 3, attack3: 4, attack4: 5 },
     handAnchor: {
-      idle:   [[52,78],[52,77],[52,77],[52,78]],
-      walk:   [[51,78],[52,77],[53,78],[53,78],[52,77],[51,78]],
+      idle:   [[40,77],[40,76],[40,76],[40,77]],
+      walk:   [[41,77],[40,76],[39,77],[39,77],[40,76],[41,77]],
       attack: [[52, 75], [61, 69], [63, 69], [55, 68], [54, 68], [60, 72]],
       attack1: [[52, 75], [61, 69], [63, 69], [55, 68], [54, 68], [60, 72]],
       attack2: [[47, 76], [46, 74], [58, 73], [58, 72], [58, 70], [60, 72]],
@@ -709,8 +709,8 @@ export const SPRITE_META = {
     rows: { idle: 4, walk: 6, attack: 6, attack1: 6, attack2: 6, attack3: 6, attack4: 6 },
     rowIndex: { idle: 0, walk: 1, attack: 2, attack1: 2, attack2: 3, attack3: 4, attack4: 5 },
     handAnchor: {
-      idle:   [[57,74],[57,73],[57,73],[57,74]],
-      walk:   [[56,74],[57,73],[58,74],[58,74],[57,73],[56,74]],
+      idle:   [[40,78],[40,77],[40,77],[40,78]],
+      walk:   [[41,78],[40,77],[39,78],[39,78],[40,77],[41,78]],
       attack: [[58, 78], [56, 78], [66, 71], [62, 67], [64, 68], [62, 72]],
       attack1: [[58, 78], [56, 78], [66, 71], [62, 67], [64, 68], [62, 72]],
       attack2: [[56, 76], [58, 70], [60, 70], [60, 71], [57, 72], [56, 72]],
@@ -729,8 +729,8 @@ export const SPRITE_META = {
     rows: { idle: 4, walk: 6, attack: 6, attack1: 6, attack2: 6, attack3: 6, attack4: 6 },
     rowIndex: { idle: 0, walk: 1, attack: 2, attack1: 2, attack2: 3, attack3: 4, attack4: 5 },
     handAnchor: {
-      idle:   [[62,66],[62,65],[62,65],[62,66]],
-      walk:   [[61,66],[62,65],[63,66],[63,66],[62,65],[61,66]],
+      idle:   [[37,77],[37,76],[37,76],[37,77]],
+      walk:   [[37,75],[37,76],[37,77],[37,78],[37,76],[37,77]],
       attack: [[60, 71], [57, 73], [66, 72], [64, 65], [68, 68], [69, 77]],
       attack1: [[60, 71], [57, 73], [66, 72], [64, 65], [68, 68], [69, 77]],
       attack2: [[60, 71], [58, 67], [63, 70], [58, 67], [58, 66], [63, 67]],
