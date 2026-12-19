@@ -1,4 +1,4 @@
-// 모든 픽셀랩 PNG 에셋 선로딩 및 정면 초상화 크롭 유틸리티 (v12)
+// 모든 픽셀랩 PNG 에셋 선로딩 및 정면 초상화 크롭 유틸리티 (v13)
 
 const IMAGE_LIST = {
   // Sprites
@@ -81,6 +81,15 @@ const IMAGE_LIST = {
   fx_flame: "./assets/fx/fx_flame.png",
   fx_thunder: "./assets/fx/fx_thunder.png",
   fx_legend: "./assets/fx/fx_legend.png",
+  fx_seven_plum: "./assets/fx/fx_seven_plum.png",
+  fx_plum_triple: "./assets/fx/fx_plum_triple.png",
+  fx_violet_aura: "./assets/fx/fx_violet_aura.png",
+  fx_sword_rain: "./assets/fx/fx_sword_rain.png",
+  fx_24_bloom: "./assets/fx/fx_24_bloom.png",
+  // v13 검 모양 없는 신규 무공 이펙트
+  fx_nakhwa: "./assets/fx/fx_nakhwa.png",
+  fx_samyeon: "./assets/fx/fx_samyeon.png",
+  fx_mangae: "./assets/fx/fx_mangae.png",
 
   // Items (including 3 HP potions + 5 distinct elixirs)
   icon_hp_potion: "./assets/items/icon_hp_small.png",
@@ -119,7 +128,7 @@ export async function loadAllAssets() {
           resolve();
         };
         img.onerror = () => reject(new Error("이미지 로딩 실패: " + src));
-        img.src = src.includes("?") ? src : src + "?v=v12";
+        img.src = src.includes("?") ? src : src + "?v=v13";
       })
     )
   );

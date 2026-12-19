@@ -2,10 +2,10 @@ import {
   expForNextLevel, ELIXIRS, ELIXIR_MAP, POTION_ITEMS, POTION_MAP,
   ALL_SWORDS, SWORDS, SWORD_MAP, RARITY_META, formatSwordPassives,
   SHARD_TYPES, SHARD_MAP, CRAFT_MATERIALS, CRAFT_MATERIAL_MAP, SKILLS, SKILL_SCROLLS, HUNTING_STAGES, QUESTS, STORY_SCRIPTS
-} from "./data.js?v=v12";
-import { drawHeroPortrait } from "./assets.js?v=v12";
-import { SFX } from "./audio.js?v=v12";
-import { MAPS } from "./maps.js?v=v12";
+} from "./data.js?v=v13";
+import { drawHeroPortrait } from "./assets.js?v=v13";
+import { SFX } from "./audio.js?v=v13";
+import { MAPS } from "./maps.js?v=v13";
 
 export class GameUI {
   constructor(engine) {
@@ -297,7 +297,7 @@ export class GameUI {
         const eq = st.equippedSword === id;
         items.push({
           key: "sw_" + sw.id,
-          icon: "./assets/swords/" + sw.id + ".png?v=v12",
+          icon: "./assets/swords/" + sw.id + ".png?v=v13",
           name: sw.name,
           rarity: sw.rarity,
           equipped: eq,
@@ -315,7 +315,7 @@ export class GameUI {
         const cnt = pot.id === "mp_potion" ? (st.mpPotions || 0) : this.engine.getHpPotionCount(pot.id);
         items.push({
           key: "pot_" + pot.id,
-          icon: "./assets/items/" + pot.icon + ".png?v=v12",
+          icon: "./assets/items/" + pot.icon + ".png?v=v13",
           name: pot.name,
           rarity: pot.rarity || "일반",
           qty: cnt,
@@ -334,7 +334,7 @@ export class GameUI {
         const canUse = shards >= el.shardsNeed && st.silver >= el.silverNeed;
         items.push({
           key: "el_" + el.id,
-          icon: "./assets/items/" + el.icon + ".png?v=v12",
+          icon: "./assets/items/" + el.icon + ".png?v=v13",
           name: el.name,
           rarity: el.tier === 1 ? "희귀" : el.tier === 2 ? "영웅" : "전설",
           qty: used,
@@ -355,7 +355,7 @@ export class GameUI {
           .map((sw) => sw.name + " " + sw.materials[m.id] + "개");
         items.push({
           key: "mat_" + m.id,
-          icon: m.icon + "?v=v12",
+          icon: m.icon + "?v=v13",
           name: m.name,
           rarity: matRarity[m.id] || "일반",
           qty: cnt,
@@ -369,7 +369,7 @@ export class GameUI {
         const cnt = st.shards[sh.id] || 0;
         items.push({
           key: "sh_" + sh.id,
-          icon: "./assets/items/icon_shard_sword.png?v=v12",
+          icon: "./assets/items/icon_shard_sword.png?v=v13",
           name: sh.name,
           rarity: sh.id === "shard_steel" ? "일반" : sh.id === "shard_plum" ? "희귀" : "영웅",
           qty: cnt,
@@ -382,7 +382,7 @@ export class GameUI {
         const cnt = st.elixirShards[el.id] || 0;
         items.push({
           key: "elsh_" + el.id,
-          icon: "./assets/items/" + el.icon + ".png?v=v12",
+          icon: "./assets/items/" + el.icon + ".png?v=v13",
           name: el.shardName,
           rarity: el.tier === 1 ? "희귀" : el.tier === 2 ? "영웅" : "전설",
           qty: cnt,
@@ -397,7 +397,7 @@ export class GameUI {
         const learned = st.unlockedSkills.includes(sk.id);
         items.push({
           key: "pg_" + sk.pageId,
-          icon: "./assets/ui/" + sk.icon + ".png?v=v12",
+          icon: "./assets/ui/" + sk.icon + ".png?v=v13",
           name: sk.pageName,
           rarity: "영웅",
           qty: cnt,
@@ -422,7 +422,7 @@ export class GameUI {
             : `${sk.pageName} ${have}/${sk.pagesNeed}장 (${sk.dropHint})`;
         items.push({
           key: "sk_" + sk.id,
-          icon: "./assets/ui/" + sk.icon + ".png?v=v12",
+          icon: "./assets/ui/" + sk.icon + ".png?v=v13",
           name: sk.name,
           rarity: sk.id === "skill8" ? "신화" : (sk.id === "skill6" || sk.id === "skill7") ? "전설" : (sk.id === "skill3" || sk.id === "skill4" || sk.id === "skill5") ? "영웅" : "희귀",
           equipped: eqIdx >= 0,
@@ -444,7 +444,7 @@ export class GameUI {
         const eq = st.equippedSword === sw.id;
         items.push({
           key: "cx_" + sw.id,
-          icon: "./assets/swords/" + sw.id + ".png?v=v12",
+          icon: "./assets/swords/" + sw.id + ".png?v=v13",
           name: sw.name,
           rarity: sw.rarity,
           equipped: eq,
@@ -471,7 +471,7 @@ export class GameUI {
         <span class="bag-summary-chip">체력 <b>${this.engine.getMaxHp()}</b></span>
         <span class="bag-summary-chip">내공 <b>${this.engine.getMaxMp()}</b></span>
         <span class="bag-summary-chip">공격력 <b>${this.engine.getAttackPower()}</b></span>
-        <span class="bag-summary-chip"><img src="./assets/items/icon_silver.png?v=v12" /><b>${st.silver}</b></span>
+        <span class="bag-summary-chip"><img src="./assets/items/icon_silver.png?v=v13" /><b>${st.silver}</b></span>
         <span class="bag-summary-chip">도감 <b>${st.ownedSwords.length}/${ALL_SWORDS.length}</b> (공격 +${codexPct}%)</span>
       </div>
       <div class="bag-tabs">
@@ -646,7 +646,7 @@ export class GameUI {
               ? ''
               : `<div class="skill-slot-bar"><button class="item-act-btn" ${!canLearn ? "disabled" : ""} type="button">전수 받기</button></div>`;
           card.innerHTML =
-            '<div class="item-icon"><img src="./assets/ui/' + sk.icon + '.png?v=v12" alt="' + sk.name + '" /></div>' +
+            '<div class="item-icon"><img src="./assets/ui/' + sk.icon + '.png?v=v13" alt="' + sk.name + '" /></div>' +
             '<div class="item-info">' +
               '<div class="item-title">' + sk.name + " (내공 " + sk.mp + ")" + (sk.starter ? ' <span class="starter-tag">기본 무공</span>' : "") + "</div>" +
               '<div class="item-desc">' + sk.desc + "</div>" +
@@ -674,7 +674,7 @@ export class GameUI {
       this.el.modalTitle.textContent = "화산 기술연마장 · 8대 무공 연마 & 슬롯 장착";
       const slotsHtml = slots.map((sid, i) => {
         const s = SKILLS[sid] || SKILLS.skill1;
-        return `<div class="dojo-slot-pill"><img src="./assets/ui/${s.icon}.png?v=v12" alt="${s.name}" /><span>슬롯 ${i + 1}: <b>${s.shortName || s.name}</b></span></div>`;
+        return `<div class="dojo-slot-pill"><img src="./assets/ui/${s.icon}.png?v=v13" alt="${s.name}" /><span>슬롯 ${i + 1}: <b>${s.shortName || s.name}</b></span></div>`;
       }).join("");
       body.innerHTML = `
         <div class="dojo-bonus-banner">
@@ -713,7 +713,7 @@ export class GameUI {
             ? '<div class="skill-slot-bar"><button class="item-act-btn dojo-learn-btn" type="button">비급 해금</button></div>'
             : '';
         card.innerHTML = `
-          <div class="item-icon"><img src="./assets/ui/${sk.icon}.png?v=v12" alt="${sk.name}" /></div>
+          <div class="item-icon"><img src="./assets/ui/${sk.icon}.png?v=v13" alt="${sk.name}" /></div>
           <div class="item-info">
             <div class="item-title">${sk.name} <span class="skill-meta">내공 ${sk.mp} · ${statText}</span></div>
             <div class="item-desc">${sk.desc}</div>
@@ -768,13 +768,13 @@ export class GameUI {
       this.el.modalTitle.textContent = "화산 대장간 · 검 제작";
       body.innerHTML = `
         <div class="stat-strip">
-          <div class="stat-chip"><img src="./assets/items/icon_silver.png?v=v12" />은량 ${st.silver}</div>
-          <div class="stat-chip"><img src="./assets/items/icon_shard_sword.png?v=v12" />청강 ${st.shards.shard_steel || 0}</div>
-          <div class="stat-chip"><img src="./assets/items/icon_shard_sword.png?v=v12" />홍매 ${st.shards.shard_plum || 0}</div>
-          <div class="stat-chip"><img src="./assets/items/icon_shard_sword.png?v=v12" />적염 ${st.shards.shard_flame || 0}</div>
+          <div class="stat-chip"><img src="./assets/items/icon_silver.png?v=v13" />은량 ${st.silver}</div>
+          <div class="stat-chip"><img src="./assets/items/icon_shard_sword.png?v=v13" />청강 ${st.shards.shard_steel || 0}</div>
+          <div class="stat-chip"><img src="./assets/items/icon_shard_sword.png?v=v13" />홍매 ${st.shards.shard_plum || 0}</div>
+          <div class="stat-chip"><img src="./assets/items/icon_shard_sword.png?v=v13" />적염 ${st.shards.shard_flame || 0}</div>
         </div>
         <div class="stat-strip mat-strip">
-          ${CRAFT_MATERIALS.map((m) => '<div class="stat-chip"><img src="' + m.icon + '?v=v12" />' + m.name + ' ' + ((st.materials && st.materials[m.id]) || 0) + '</div>').join("")}
+          ${CRAFT_MATERIALS.map((m) => '<div class="stat-chip"><img src="' + m.icon + '?v=v13" />' + m.name + ' ' + ((st.materials && st.materials[m.id]) || 0) + '</div>').join("")}
         </div>
         <div class="item-list" id="smith-list"></div>
       `;
@@ -792,12 +792,12 @@ export class GameUI {
           const m = CRAFT_MATERIAL_MAP[mid];
           const have = (st.materials && st.materials[mid]) || 0;
           const nm = m ? m.name : mid;
-          return '<span class="mat-chip ' + (have >= need ? "met" : "lack") + '"><img src="' + (m ? m.icon : "") + '?v=v12" alt="' + nm + '" />' + nm + ' <b>' + have + '/' + need + '</b></span>';
+          return '<span class="mat-chip ' + (have >= need ? "met" : "lack") + '"><img src="' + (m ? m.icon : "") + '?v=v13" alt="' + nm + '" />' + nm + ' <b>' + have + '/' + need + '</b></span>';
         }).join("") + '</div>';
         const card = document.createElement("div");
         card.className = "item-card" + (eq ? " equipped" : "");
         card.innerHTML = `
-          <div class="item-icon"><img src="./assets/swords/${sw.id}.png?v=v12" alt="${sw.name}" /></div>
+          <div class="item-icon"><img src="./assets/swords/${sw.id}.png?v=v13" alt="${sw.name}" /></div>
           <div class="item-info">
             <div class="item-title">${sw.name} ${this.rarityPillHtml(sw.rarity)} (공격 +${sw.atk})</div>
             <div class="item-desc">${formatSwordPassives(sw)} · 검기: ${sw.fxName}</div>
@@ -829,10 +829,10 @@ export class GameUI {
           <div class="bt-detail">${btLine}</div>
         </div>
         <div class="stat-strip">
-          <div class="stat-chip"><img src="./assets/items/icon_silver.png?v=v12" />보유 은량 ${st.silver}</div>
-          <div class="stat-chip"><img src="./assets/items/icon_elixir_1.png?v=v12" />소환단 조각 ${st.elixirShards.elixir_1 || 0}</div>
-          <div class="stat-chip"><img src="./assets/items/icon_elixir_2.png?v=v12" />대환단 조각 ${st.elixirShards.elixir_2 || 0}</div>
-          <div class="stat-chip"><img src="./assets/items/icon_elixir_3.png?v=v12" />자하영단 조각 ${st.elixirShards.elixir_3 || 0}</div>
+          <div class="stat-chip"><img src="./assets/items/icon_silver.png?v=v13" />보유 은량 ${st.silver}</div>
+          <div class="stat-chip"><img src="./assets/items/icon_elixir_1.png?v=v13" />소환단 조각 ${st.elixirShards.elixir_1 || 0}</div>
+          <div class="stat-chip"><img src="./assets/items/icon_elixir_2.png?v=v13" />대환단 조각 ${st.elixirShards.elixir_2 || 0}</div>
+          <div class="stat-chip"><img src="./assets/items/icon_elixir_3.png?v=v13" />자하영단 조각 ${st.elixirShards.elixir_3 || 0}</div>
         </div>
         <div class="section-heading">영단 조합 및 복용</div>
         <div class="item-list" id="shop-elixirs"></div>
@@ -849,7 +849,7 @@ export class GameUI {
         const card = document.createElement("div");
         card.className = "item-card";
         card.innerHTML = `
-          <div class="item-icon"><img src="./assets/items/${el.icon}.png?v=v12" alt="${el.name}" /></div>
+          <div class="item-icon"><img src="./assets/items/${el.icon}.png?v=v13" alt="${el.name}" /></div>
           <div class="item-info">
             <div class="item-title">${el.tier}단계 · ${el.name} (복용 ${used}회)</div>
             <div class="item-desc">${el.desc}</div>
@@ -869,7 +869,7 @@ export class GameUI {
         const card = document.createElement("div");
         card.className = "item-card";
         card.innerHTML = `
-          <div class="item-icon"><img src="./assets/items/${item.icon}.png?v=v12" alt="${item.name}" /></div>
+          <div class="item-icon"><img src="./assets/items/${item.icon}.png?v=v13" alt="${item.name}" /></div>
           <div class="item-info">
             <div class="item-title">${item.name} (보유 ${ownedCnt})</div>
             <div class="item-desc">${item.desc}</div>
@@ -890,7 +890,7 @@ export class GameUI {
         const card = document.createElement("div");
         card.className = "item-card" + (eq ? " equipped" : "");
         card.innerHTML = `
-          <div class="item-icon"><img src="./assets/swords/${sw.id}.png?v=v12" alt="${sw.name}" /></div>
+          <div class="item-icon"><img src="./assets/swords/${sw.id}.png?v=v13" alt="${sw.name}" /></div>
           <div class="item-info">
             <div class="item-title">${sw.name} ${this.rarityPillHtml(sw.rarity)} (공격 +${sw.atk})</div>
             <div class="item-desc">${formatSwordPassives(sw)}</div>
@@ -1038,7 +1038,7 @@ export class GameUI {
     const hpCnt = this.engine.getHpPotionCount(bestHpId);
     const totalHp = this.engine.getHpPotionCount("all");
     if (this.el.quickHpImg) {
-      const wantSrc = "./assets/items/" + bestPot.icon + ".png?v=v12";
+      const wantSrc = "./assets/items/" + bestPot.icon + ".png?v=v13";
       if (!this.el.quickHpImg.src.endsWith(wantSrc.slice(1))) {
         this.el.quickHpImg.src = wantSrc;
       }
@@ -1068,7 +1068,7 @@ export class GameUI {
       if (!sk) continue;
 
       if (info.slotIdx !== undefined) {
-        const wantSrc = "./assets/ui/" + sk.icon + ".png?v=v12";
+        const wantSrc = "./assets/ui/" + sk.icon + ".png?v=v13";
         if (info.img && !info.img.src.endsWith(wantSrc.slice(1))) {
           info.img.src = wantSrc;
           info.img.alt = sk.name;

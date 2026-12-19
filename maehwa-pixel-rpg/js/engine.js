@@ -3,10 +3,10 @@ import {
   getStageForLevel, expForNextLevel, getSkillScaling,
   ELIXIRS, ELIXIR_MAP, BREAKTHROUGHS, POTION_ITEMS, POTION_MAP,
   SWORDS, SWORD_MAP, SHARD_MAP, CRAFT_MATERIALS, CRAFT_MATERIAL_MAP, SKILLS, QUESTS, SPRITE_META, STORY_SCRIPTS
-} from "./data.js?v=v12";
-import { IMG } from "./assets.js?v=v12";
-import { SFX } from "./audio.js?v=v12";
-import { MAPS, renderMapBackground, getMapLabels } from "./maps.js?v=v12";
+} from "./data.js?v=v13";
+import { IMG } from "./assets.js?v=v13";
+import { SFX } from "./audio.js?v=v13";
+import { MAPS, renderMapBackground, getMapLabels } from "./maps.js?v=v13";
 
 const SAVE_KEY = "maehwa_v5_save";
 
@@ -31,6 +31,8 @@ export class GameEngine {
     this.tintCanvas.width = 96;
     this.tintCanvas.height = 96;
     this.tintCtx = this.tintCanvas.getContext("2d");
+    // v13 무공 이펙트: 장착 검 색 기반 휘도 보존 틴트 캐시
+    this.swordTintCache = new Map();
     this.delayedSkillEvents = [];
     this.flashCtx.imageSmoothingEnabled = false;
 
@@ -636,7 +638,8 @@ export class GameEngine {
     } else if (actId === "skill1") {
       p.anim = "attack1";
       p.vx = p.dir * 55;
-      this.spawnSlashFx(p.x + p.dir * 28, p.y - 34, p.dir, sw, 1.3 * sc.rangeMult, 0);
+      // v13 낙화: 검 참격 대신 떨어지는 매화 빛무리 이펙트(장착 검 색 틴트)
+      this.spawnSwordParticles(p.x + p.dir * 28, p.y - 34, "plum", 8, p.dir, sw.color);
       const life = 0.72 * (1 + sc.tier * 0.04);
       this.projectiles.push({
         x: p.x + p.dir * 26,
@@ -649,7 +652,10 @@ export class GameEngine {
         scale: Math.min(2.1, sc.rangeMult),
         hitRadius: Math.round(30 * sc.rangeMult),
         sw,
-        fxKey: sw.fx,
+        fxKey: "fx_nakhwa",
+        skillVfx: true,
+        noSpin: true,
+        rot: 0,
         dmg: Math.round(this.getAttackPower() * sk.mult * sc.powerMult * swSkillMult),
         hitIds: new Set()
       });
@@ -659,24 +665,39 @@ export class GameEngine {
       p.skill2Swing = 0;
       p.queuedSkill2 = 2;
       p.queuedSkill2T = Math.max(0.055, 0.11 / sc.speedMult);
-      this.spawnSlashFx(p.x + p.dir * 34, p.y - 34, p.dir, sw, 1.25 * sc.rangeMult, -0.25);
+      this.spawnSamyeonFx(p.x, p.y, p.dir, sw, sc, 0);
     } else if (actId === "skill3") {
       p.anim = "attack3";
       p.vx = 0;
       this.addShake(0.28, 6 + sc.tier * 0.6);
-      const ringR = Math.round(34 * sc.rangeMult);
-      const petals = Math.min(10, 6 + Math.floor(sc.tier / 2));
-      for (let i = 0; i < petals; i++) {
-        const ang = (i / petals) * Math.PI * 2;
+      // v13 만개: 주변에 활짝 핀 매화 꽃이 크게 피어남(장착 검 색 틴트)
+      this.fxList.push({
+        fxKey: "fx_mangae",
+        skillVfx: true,
+        x: p.x,
+        y: p.y - 34,
+        dir: p.dir,
+        rot: 0,
+        noSpin: true,
+        scale: Math.min(2.9, 2.05 * sc.rangeMult),
+        life: 0.5,
+        maxLife: 0.5,
+        color: sw.color
+      });
+      const ringR = Math.round(40 * sc.rangeMult);
+      for (let i = 0; i < 4; i++) {
+        const ang = (i / 4) * Math.PI * 2 + Math.PI / 4;
         this.fxList.push({
-          fxKey: sw.fx,
+          fxKey: "fx_mangae",
+          skillVfx: true,
           x: p.x + Math.cos(ang) * ringR,
-          y: p.y - 34 + Math.sin(ang) * Math.round(ringR * 0.56),
-          dir: Math.cos(ang) >= 0 ? 1 : -1,
+          y: p.y - 34 + Math.sin(ang) * Math.round(ringR * 0.5),
+          dir: 1,
           rot: ang,
-          scale: Math.min(2.2, 1.4 * sc.rangeMult),
-          life: 0.36,
-          maxLife: 0.36,
+          noSpin: true,
+          scale: Math.min(1.5, 1.0 * sc.rangeMult),
+          life: 0.42,
+          maxLife: 0.42,
           color: sw.color
         });
       }
@@ -709,11 +730,12 @@ export class GameEngine {
               hitRadius: Math.round(28 * sc.rangeMult),
               sw,
               fxKey: "fx_seven_plum",
+              skillVfx: true,
               particleStyle: "plum",
               dmg,
               hitIds: new Set()
             });
-            this.spawnSwordParticles(p.x + p.dir * 26, p.y - 36, "plum", 3, p.dir, "#ff85b3");
+            this.spawnSwordParticles(p.x + p.dir * 26, p.y - 36, "plum", 3, p.dir, sw.color);
           }
         });
       }
@@ -734,6 +756,7 @@ export class GameEngine {
           run: () => {
             this.fxList.push({
               fxKey: "fx_plum_triple",
+              skillVfx: true,
               x: ex,
               y: GROUND_Y - 34,
               dir,
@@ -742,12 +765,12 @@ export class GameEngine {
               scale: Math.min(2.35, (1.28 + i * 0.16) * sc.rangeMult),
               life: 0.44,
               maxLife: 0.44,
-              color: "#ff5c8a"
+              color: sw.color
             });
             this.addShake(0.20, 5 + i * 1.4);
             SFX.playSwing("flame");
-            this.spawnSwordParticles(ex, GROUND_Y - 26, "plum", 16, dir, "#ff6699");
-            this.spawnSwordParticles(ex, GROUND_Y - 20, "flame", 8, dir, "#ff9955");
+            this.spawnSwordParticles(ex, GROUND_Y - 26, "plum", 16, dir, sw.color);
+            this.spawnSwordParticles(ex, GROUND_Y - 20, "flame", 8, dir, sw.color);
             this.performAoeHitAt(ex, blastR, dmg);
           }
         });
@@ -762,6 +785,7 @@ export class GameEngine {
       SFX.playChime(true);
       this.fxList.push({
         fxKey: "fx_violet_aura",
+        skillVfx: true,
         x: p.x,
         y: p.y - 36,
         dir: p.dir,
@@ -770,10 +794,10 @@ export class GameEngine {
         scale: Math.min(2.1, 1.55 * sc.rangeMult),
         life: 0.55,
         maxLife: 0.55,
-        color: "#c266ff"
+        color: sw.color
       });
-      this.spawnSwordParticles(p.x, p.y - 34, "dark", 14, p.dir, "#c266ff");
-      this.spawnSwordParticles(p.x, p.y - 34, "celestial", 14, p.dir, "#e6b3ff");
+      this.spawnSwordParticles(p.x, p.y - 34, "dark", 14, p.dir, sw.color);
+      this.spawnSwordParticles(p.x, p.y - 34, "celestial", 14, p.dir, sw.color);
       this.addFloater(p.x, p.y - 76, "자하신공 발동! (" + Math.round(dur) + "초)", "#d896ff");
     } else if (actId === "skill7") {
       // 매화검우: 하늘에서 불타는 붉은 영검 10~14자루가 대각선으로 비처럼 쏟아짐!
@@ -815,6 +839,7 @@ export class GameEngine {
               groundImpact: true,
               sw,
               fxKey: "fx_sword_rain",
+              skillVfx: true,
               particleStyle: "plum",
               dmg,
               hitIds: new Set()
@@ -843,6 +868,7 @@ export class GameEngine {
             this.afterimages.push({ x: p.x, y: p.y, dir: p.dir, tier: this.getCurrentStage().tier, life: 0.24, maxLife: 0.24 });
             this.fxList.push({
               fxKey: "fx_24_bloom",
+              skillVfx: true,
               x: cx,
               y: cy,
               dir: i % 2 === 0 ? 1 : -1,
@@ -850,11 +876,11 @@ export class GameEngine {
               scale: Math.min(2.6, 1.75 * sc.rangeMult),
               life: 0.48,
               maxLife: 0.48,
-              color: "#ffd452"
+              color: sw.color
             });
             SFX.playSwing("legend");
-            this.spawnSwordParticles(cx, cy, "plum", 16, i % 2 === 0 ? 1 : -1, "#ff6699");
-            this.spawnSwordParticles(cx, cy, "celestial", 12, i % 2 === 0 ? -1 : 1, "#ffd452");
+            this.spawnSwordParticles(cx, cy, "plum", 16, i % 2 === 0 ? 1 : -1, sw.color);
+            this.spawnSwordParticles(cx, cy, "celestial", 12, i % 2 === 0 ? -1 : 1, sw.color);
             // 화면 전체 적 광역 참격
             this.performScreenCleave(dmg);
           }
@@ -1169,6 +1195,84 @@ export class GameEngine {
     return true;
   }
 
+  // v13: 무공 이펙트 원본 픽셀랩 모양은 유지하고, 장착 검의 이펙트 색을 기본 색으로 입힌다.
+  // 휘도(L)를 보존해 어두운 외곽선·중간톤·밝은 하이라이트의 도트 대비를 살린다. 결과는 캐시.
+  getSwordTintedVfx(fxKey, hexColor) {
+    const img = IMG[fxKey];
+    if (!img) return null;
+    const hex = (hexColor || "#ff77a3").toLowerCase();
+    const key = fxKey + "|" + hex;
+    const cached = this.swordTintCache.get(key);
+    if (cached) return cached;
+    const w = img.naturalWidth || img.width || 64;
+    const h = img.naturalHeight || img.height || 64;
+    const c = document.createElement("canvas");
+    c.width = w;
+    c.height = h;
+    const cx = c.getContext("2d", { willReadFrequently: true });
+    cx.imageSmoothingEnabled = false;
+    cx.drawImage(img, 0, 0);
+    let tr = 255, tg = 119, tb = 163;
+    const m = /^#?([0-9a-f]{6})$/i.exec(hex);
+    if (m) {
+      const v = parseInt(m[1], 16);
+      tr = (v >> 16) & 255; tg = (v >> 8) & 255; tb = v & 255;
+    }
+    const id = cx.getImageData(0, 0, w, h);
+    const d = id.data;
+    for (let i = 0; i < d.length; i += 4) {
+      if (d[i + 3] === 0) continue;
+      const L = (0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]) / 255;
+      let r, g, b;
+      if (L < 0.18) {
+        // 어두운 외곽선: 검 색을 아주 어둡게 깔아 윤곽을 또렷하게
+        const k = 0.25 * (0.55 + 0.45 * (L / 0.18));
+        r = tr * k; g = tg * k; b = tb * k;
+      } else if (L <= 0.72) {
+        // 중간톤: 검 색으로 선명하게, 명암 단계는 그대로
+        const t = (L - 0.18) / (0.72 - 0.18);
+        const k = 0.58 + 0.52 * t;
+        r = tr * k; g = tg * k; b = tb * k;
+      } else {
+        // 하이라이트: 검 색이 살짝 섞인 흰빛으로 부드럽게 밝아지는 발광 중심
+        const t = (L - 0.72) / 0.28;
+        const wmix = 0.45 + 0.5 * t;
+        r = tr * 1.1 * (1 - wmix) + 255 * wmix;
+        g = tg * 1.1 * (1 - wmix) + 255 * wmix;
+        b = tb * 1.1 * (1 - wmix) + 255 * wmix;
+      }
+      d[i] = Math.max(0, Math.min(255, Math.round(r)));
+      d[i + 1] = Math.max(0, Math.min(255, Math.round(g)));
+      d[i + 2] = Math.max(0, Math.min(255, Math.round(b)));
+    }
+    cx.putImageData(id, 0, 0);
+    this.swordTintCache.set(key, c);
+    return c;
+  }
+
+  getActiveSwordColor() {
+    const sw = SWORD_MAP[this.state.equippedSword] || SWORDS[0];
+    return (sw && sw.color) || "#ff77a3";
+  }
+
+  // v13 삼연참: 연속 3연격마다 매화 꽃잎 3장 이펙트가 앞으로 튀어나감
+  spawnSamyeonFx(px, py, dir, sw, sc, swing) {
+    this.fxList.push({
+      fxKey: "fx_samyeon",
+      skillVfx: true,
+      x: px + dir * (40 + swing * 8),
+      y: py - 34 + (swing === 1 ? -4 : swing === 2 ? 4 : 0),
+      dir,
+      rot: swing === 1 ? 0.18 : swing === 2 ? -0.18 : 0,
+      noSpin: true,
+      scale: Math.min(1.9, (1.15 + swing * 0.08) * sc.rangeMult),
+      life: 0.26,
+      maxLife: 0.26,
+      color: sw.color
+    });
+    this.spawnSwordParticles(px + dir * 40, py - 34, sw.element || sw.particle, 7, dir, sw.color);
+  }
+
   spawnSlashFx(x, y, dir, sw, scale = 1.0, rotOffset = 0) {
     const elem = (sw && sw.element) || (sw && sw.particle) || "wind";
     const col = (sw && sw.color) || "#f4ead5";
@@ -1341,7 +1445,7 @@ export class GameEngine {
         if (p.attackT < minAtkT) p.attackT = minAtkT;
         p.vx = p.dir * Math.round(145 * Math.min(1.5, sc.speedMult));
         SFX.playSwing(sw.sfx);
-        this.spawnSlashFx(p.x + p.dir * 34, p.y - 32, p.dir, sw, 1.3 * sc.rangeMult, p.queuedSkill2 === 1 ? 0.3 : -0.3);
+        this.spawnSamyeonFx(p.x, p.y, p.dir, sw, sc, p.skill2Swing);
         this.performMeleeHit(Math.round((sw.range + 18) * sc.rangeMult), Math.round(this.getAttackPower() * SKILLS.skill2.mult * sc.powerMult * swSkillMult), true);
       }
     }
@@ -1896,6 +2000,7 @@ export class GameEngine {
         // 매화검우 지면 충돌 폭발!
         this.fxList.push({
           fxKey: "fx_plum_triple",
+          skillVfx: true,
           x: pr.x,
           y: GROUND_Y - 20,
           dir: 1,
@@ -1904,9 +2009,9 @@ export class GameEngine {
           scale: 0.72 * (pr.scale || 1),
           life: 0.28,
           maxLife: 0.28,
-          color: "#ff5c8a"
+          color: pr.sw.color
         });
-        this.spawnSwordParticles(pr.x, GROUND_Y - 16, "plum", 7, 1, "#ff6699");
+        this.spawnSwordParticles(pr.x, GROUND_Y - 16, "plum", 7, 1, pr.sw.color);
         this.performAoeHitAt(pr.x, pr.hitRadius || 38, pr.dmg);
         this.projectiles.splice(i, 1);
         continue;
@@ -2369,7 +2474,8 @@ export class GameEngine {
       ctx.translate(sx, Math.round(p.y - 34));
       ctx.globalCompositeOperation = "lighter";
       ctx.globalAlpha = 0.65;
-      ctx.drawImage(IMG.fx_violet_aura, -sz / 2, -sz / 2, sz, sz);
+      const auraImg = this.getSwordTintedVfx("fx_violet_aura", this.getActiveSwordColor()) || IMG.fx_violet_aura;
+      ctx.drawImage(auraImg, -sz / 2, -sz / 2, sz, sz);
       ctx.restore();
     }
     this.drawSheetChar(ctx, tier, p.anim, p.frame, sx, p.y, p.dir, p.flashT > 0, 1.0);
@@ -2472,7 +2578,13 @@ export class GameEngine {
       if (fx.dir < 0) ctx.scale(-1, 1);
       ctx.rotate(fx.rot + (fx.noSpin ? 0 : t * 0.45));
       ctx.globalAlpha = alpha;
-      if (fx.isUnifiedSlash && fx.tintColor) {
+      if (fx.skillVfx) {
+        const tinted = this.getSwordTintedVfx(fx.fxKey, this.getActiveSwordColor()) || img;
+        ctx.drawImage(tinted, -sz / 2, -sz / 2, sz, sz);
+        ctx.globalCompositeOperation = "lighter";
+        ctx.globalAlpha = alpha * 0.35;
+        ctx.drawImage(tinted, -sz / 2, -sz / 2, sz, sz);
+      } else if (fx.isUnifiedSlash && fx.tintColor) {
         const tinted = this.drawTintedSprite(img, fx.tintColor);
         ctx.drawImage(tinted.canvas, 0, 0, tinted.w, tinted.h, -sz / 2, -sz / 2, sz, sz);
         ctx.globalCompositeOperation = "lighter";
@@ -2488,17 +2600,18 @@ export class GameEngine {
     }
 
     for (const pr of this.projectiles) {
-      const img = IMG[pr.fxKey || pr.sw.fx];
+      const img = IMG[pr.fxKey || "fx_nakhwa"];
       if (!img) continue;
       const sz = Math.round(64 * (pr.scale || 1));
       ctx.save();
       ctx.translate(Math.round(pr.x - camX), Math.round(pr.y));
       if (pr.dir < 0) ctx.scale(-1, 1);
       ctx.rotate(pr.rot !== undefined ? pr.rot : 0.4);
-      ctx.drawImage(img, -sz / 2, -sz / 2, sz, sz);
+      const pimg = pr.skillVfx ? (this.getSwordTintedVfx(pr.fxKey || "fx_nakhwa", this.getActiveSwordColor()) || img) : img;
+      ctx.drawImage(pimg, -sz / 2, -sz / 2, sz, sz);
       ctx.globalCompositeOperation = "lighter";
-      ctx.globalAlpha = 0.5;
-      ctx.drawImage(img, -sz * 0.54, -sz * 0.54, sz * 1.08, sz * 1.08);
+      ctx.globalAlpha = pr.skillVfx ? 0.35 : 0.5;
+      ctx.drawImage(pimg, -sz * 0.54, -sz * 0.54, sz * 1.08, sz * 1.08);
       ctx.restore();
     }
   }
