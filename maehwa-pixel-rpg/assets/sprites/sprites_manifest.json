@@ -458,281 +458,1001 @@
     "attack": [
      {
       "col": 0,
-      "lunge": 0,
+      "bbox": [
+       27,
+       33,
+       63,
+       92
+      ],
       "bboxBottom": 92,
       "hand": [
-       53,
+       52,
        77
-      ]
+      ],
+      "body": {
+       "upper": [
+        0,
+        0
+       ],
+       "lean": 0,
+       "backFoot": [
+        0,
+        0
+       ],
+       "frontFoot": [
+        0,
+        0
+       ],
+       "hair": [
+        0,
+        0
+       ]
+      }
      },
      {
       "col": 1,
-      "lunge": 0,
+      "bbox": [
+       21,
+       34,
+       63,
+       92
+      ],
       "bboxBottom": 92,
       "hand": [
-       65,
-       54
-      ]
+       61,
+       55
+      ],
+      "body": {
+       "upper": [
+        -3,
+        1
+       ],
+       "lean": -1,
+       "backFoot": [
+        -2,
+        0
+       ],
+       "frontFoot": [
+        -1,
+        -1
+       ],
+       "hair": [
+        -2,
+        1
+       ]
+      }
      },
      {
       "col": 2,
-      "lunge": 0,
+      "bbox": [
+       29,
+       32,
+       74,
+       92
+      ],
       "bboxBottom": 92,
       "hand": [
-       68,
-       52
-      ]
+       72,
+       57
+      ],
+      "body": {
+       "upper": [
+        3,
+        2
+       ],
+       "lean": 2,
+       "backFoot": [
+        -4,
+        0
+       ],
+       "frontFoot": [
+        5,
+        0
+       ],
+       "hair": [
+        -4,
+        -3
+       ]
+      }
      },
      {
       "col": 3,
-      "lunge": 0,
+      "bbox": [
+       32,
+       34,
+       70,
+       92
+      ],
       "bboxBottom": 92,
       "hand": [
-       63,
-       66
-      ]
+       68,
+       68
+      ],
+      "body": {
+       "upper": [
+        4,
+        2
+       ],
+       "lean": 2,
+       "backFoot": [
+        -4,
+        0
+       ],
+       "frontFoot": [
+        5,
+        0
+       ],
+       "hair": [
+        -2,
+        -1
+       ]
+      }
      },
      {
       "col": 4,
-      "lunge": 0,
+      "bbox": [
+       31,
+       34,
+       66,
+       92
+      ],
       "bboxBottom": 92,
       "hand": [
-       62,
+       64,
        76
-      ]
+      ],
+      "body": {
+       "upper": [
+        2,
+        1
+       ],
+       "lean": 1,
+       "backFoot": [
+        -2,
+        0
+       ],
+       "frontFoot": [
+        3,
+        0
+       ],
+       "hair": [
+        1,
+        1
+       ]
+      }
      },
      {
       "col": 5,
-      "lunge": 0,
+      "bbox": [
+       27,
+       33,
+       63,
+       92
+      ],
       "bboxBottom": 92,
       "hand": [
        56,
-       78
-      ]
+       77
+      ],
+      "body": {
+       "upper": [
+        0,
+        0
+       ],
+       "lean": 0,
+       "backFoot": [
+        0,
+        0
+       ],
+       "frontFoot": [
+        1,
+        0
+       ],
+       "hair": [
+        0,
+        0
+       ]
+      }
      }
     ],
     "attack1": [
      {
       "col": 0,
-      "lunge": 0,
+      "bbox": [
+       27,
+       33,
+       63,
+       92
+      ],
       "bboxBottom": 92,
       "hand": [
-       53,
+       52,
        77
-      ]
+      ],
+      "body": {
+       "upper": [
+        0,
+        0
+       ],
+       "lean": 0,
+       "backFoot": [
+        0,
+        0
+       ],
+       "frontFoot": [
+        0,
+        0
+       ],
+       "hair": [
+        0,
+        0
+       ]
+      }
      },
      {
       "col": 1,
-      "lunge": 0,
+      "bbox": [
+       21,
+       34,
+       63,
+       92
+      ],
       "bboxBottom": 92,
       "hand": [
-       65,
-       54
-      ]
+       61,
+       55
+      ],
+      "body": {
+       "upper": [
+        -3,
+        1
+       ],
+       "lean": -1,
+       "backFoot": [
+        -2,
+        0
+       ],
+       "frontFoot": [
+        -1,
+        -1
+       ],
+       "hair": [
+        -2,
+        1
+       ]
+      }
      },
      {
       "col": 2,
-      "lunge": 0,
+      "bbox": [
+       29,
+       32,
+       74,
+       92
+      ],
       "bboxBottom": 92,
       "hand": [
-       68,
-       52
-      ]
+       72,
+       57
+      ],
+      "body": {
+       "upper": [
+        3,
+        2
+       ],
+       "lean": 2,
+       "backFoot": [
+        -4,
+        0
+       ],
+       "frontFoot": [
+        5,
+        0
+       ],
+       "hair": [
+        -4,
+        -3
+       ]
+      }
      },
      {
       "col": 3,
-      "lunge": 0,
+      "bbox": [
+       32,
+       34,
+       70,
+       92
+      ],
       "bboxBottom": 92,
       "hand": [
-       63,
-       66
-      ]
+       68,
+       68
+      ],
+      "body": {
+       "upper": [
+        4,
+        2
+       ],
+       "lean": 2,
+       "backFoot": [
+        -4,
+        0
+       ],
+       "frontFoot": [
+        5,
+        0
+       ],
+       "hair": [
+        -2,
+        -1
+       ]
+      }
      },
      {
       "col": 4,
-      "lunge": 0,
+      "bbox": [
+       31,
+       34,
+       66,
+       92
+      ],
       "bboxBottom": 92,
       "hand": [
-       62,
+       64,
        76
-      ]
+      ],
+      "body": {
+       "upper": [
+        2,
+        1
+       ],
+       "lean": 1,
+       "backFoot": [
+        -2,
+        0
+       ],
+       "frontFoot": [
+        3,
+        0
+       ],
+       "hair": [
+        1,
+        1
+       ]
+      }
      },
      {
       "col": 5,
-      "lunge": 0,
+      "bbox": [
+       27,
+       33,
+       63,
+       92
+      ],
       "bboxBottom": 92,
       "hand": [
        56,
-       78
-      ]
+       77
+      ],
+      "body": {
+       "upper": [
+        0,
+        0
+       ],
+       "lean": 0,
+       "backFoot": [
+        0,
+        0
+       ],
+       "frontFoot": [
+        1,
+        0
+       ],
+       "hair": [
+        0,
+        0
+       ]
+      }
      }
     ],
     "attack2": [
      {
       "col": 0,
-      "lunge": 0,
+      "bbox": [
+       26,
+       33,
+       62,
+       92
+      ],
       "bboxBottom": 92,
       "hand": [
-       54,
-       77
-      ]
+       53,
+       76
+      ],
+      "body": {
+       "upper": [
+        -1,
+        0
+       ],
+       "lean": 0,
+       "backFoot": [
+        -1,
+        0
+       ],
+       "frontFoot": [
+        1,
+        0
+       ],
+       "hair": [
+        0,
+        0
+       ]
+      }
      },
      {
       "col": 1,
-      "lunge": 0,
+      "bbox": [
+       21,
+       34,
+       59,
+       92
+      ],
       "bboxBottom": 92,
       "hand": [
-       48,
+       44,
        71
-      ]
+      ],
+      "body": {
+       "upper": [
+        -3,
+        1
+       ],
+       "lean": -1,
+       "backFoot": [
+        -3,
+        0
+       ],
+       "frontFoot": [
+        2,
+        0
+       ],
+       "hair": [
+        -2,
+        0
+       ]
+      }
      },
      {
       "col": 2,
-      "lunge": 0,
+      "bbox": [
+       19,
+       34,
+       58,
+       92
+      ],
       "bboxBottom": 92,
       "hand": [
-       45,
+       40,
        69
-      ]
+      ],
+      "body": {
+       "upper": [
+        -3,
+        1
+       ],
+       "lean": -2,
+       "backFoot": [
+        -3,
+        0
+       ],
+       "frontFoot": [
+        2,
+        0
+       ],
+       "hair": [
+        -3,
+        0
+       ]
+      }
      },
      {
       "col": 3,
-      "lunge": 0,
+      "bbox": [
+       29,
+       33,
+       69,
+       92
+      ],
       "bboxBottom": 92,
       "hand": [
-       57,
+       63,
        69
-      ]
+      ],
+      "body": {
+       "upper": [
+        4,
+        1
+       ],
+       "lean": 2,
+       "backFoot": [
+        -3,
+        0
+       ],
+       "frontFoot": [
+        4,
+        0
+       ],
+       "hair": [
+        -4,
+        -1
+       ]
+      }
      },
      {
       "col": 4,
-      "lunge": 0,
+      "bbox": [
+       27,
+       34,
+       70,
+       92
+      ],
       "bboxBottom": 92,
       "hand": [
-       64,
+       68,
        68
-      ]
+      ],
+      "body": {
+       "upper": [
+        4,
+        1
+       ],
+       "lean": 1,
+       "backFoot": [
+        -3,
+        0
+       ],
+       "frontFoot": [
+        4,
+        0
+       ],
+       "hair": [
+        -5,
+        0
+       ]
+      }
      },
      {
       "col": 5,
-      "lunge": 0,
+      "bbox": [
+       26,
+       33,
+       67,
+       92
+      ],
       "bboxBottom": 92,
       "hand": [
        65,
-       71
-      ]
+       70
+      ],
+      "body": {
+       "upper": [
+        1,
+        0
+       ],
+       "lean": 0,
+       "backFoot": [
+        -1,
+        0
+       ],
+       "frontFoot": [
+        2,
+        0
+       ],
+       "hair": [
+        -2,
+        0
+       ]
+      }
      }
     ],
     "attack3": [
      {
       "col": 0,
-      "lunge": 0,
+      "bbox": [
+       27,
+       34,
+       63,
+       92
+      ],
       "bboxBottom": 92,
       "hand": [
        54,
        77
-      ]
+      ],
+      "body": {
+       "upper": [
+        0,
+        1
+       ],
+       "lean": 0,
+       "backFoot": [
+        -1,
+        0
+       ],
+       "frontFoot": [
+        1,
+        0
+       ],
+       "hair": [
+        0,
+        0
+       ]
+      }
      },
      {
       "col": 1,
-      "lunge": 0,
+      "bbox": [
+       30,
+       36,
+       65,
+       92
+      ],
       "bboxBottom": 92,
       "hand": [
-       58,
-       80
-      ]
+       59,
+       81
+      ],
+      "body": {
+       "upper": [
+        0,
+        3
+       ],
+       "lean": 1,
+       "backFoot": [
+        -3,
+        0
+       ],
+       "frontFoot": [
+        3,
+        0
+       ],
+       "hair": [
+        1,
+        1
+       ]
+      }
      },
      {
       "col": 2,
-      "lunge": 0,
+      "bbox": [
+       31,
+       35,
+       65,
+       92
+      ],
       "bboxBottom": 92,
       "hand": [
-       61,
-       75
-      ]
+       63,
+       76
+      ],
+      "body": {
+       "upper": [
+        1,
+        2
+       ],
+       "lean": 1,
+       "backFoot": [
+        -2,
+        0
+       ],
+       "frontFoot": [
+        3,
+        0
+       ],
+       "hair": [
+        2,
+        1
+       ]
+      }
      },
      {
       "col": 3,
-      "lunge": 0,
-      "bboxBottom": 92,
+      "bbox": [
+       27,
+       31,
+       68,
+       89
+      ],
+      "bboxBottom": 89,
       "hand": [
-       63,
-       67
-      ]
+       66,
+       63
+      ],
+      "body": {
+       "upper": [
+        3,
+        -3
+       ],
+       "lean": 1,
+       "backFoot": [
+        1,
+        -3
+       ],
+       "frontFoot": [
+        4,
+        -2
+       ],
+       "hair": [
+        -3,
+        2
+       ]
+      }
      },
      {
       "col": 4,
-      "lunge": 0,
-      "bboxBottom": 92,
+      "bbox": [
+       25,
+       31,
+       67,
+       89
+      ],
+      "bboxBottom": 89,
       "hand": [
-       63,
-       56
-      ]
+       65,
+       54
+      ],
+      "body": {
+       "upper": [
+        3,
+        -3
+       ],
+       "lean": 0,
+       "backFoot": [
+        1,
+        -3
+       ],
+       "frontFoot": [
+        4,
+        -1
+       ],
+       "hair": [
+        -4,
+        3
+       ]
+      }
      },
      {
       "col": 5,
-      "lunge": 0,
+      "bbox": [
+       27,
+       32,
+       69,
+       92
+      ],
       "bboxBottom": 92,
       "hand": [
        67,
-       53
-      ]
+       55
+      ],
+      "body": {
+       "upper": [
+        1,
+        1
+       ],
+       "lean": 0,
+       "backFoot": [
+        -1,
+        0
+       ],
+       "frontFoot": [
+        2,
+        0
+       ],
+       "hair": [
+        -1,
+        -2
+       ]
+      }
      }
     ],
     "attack4": [
      {
       "col": 0,
-      "lunge": 0,
+      "bbox": [
+       26,
+       33,
+       62,
+       92
+      ],
       "bboxBottom": 92,
       "hand": [
-       51,
+       50,
        76
-      ]
+      ],
+      "body": {
+       "upper": [
+        -1,
+        0
+       ],
+       "lean": 0,
+       "backFoot": [
+        0,
+        0
+       ],
+       "frontFoot": [
+        0,
+        0
+       ],
+       "hair": [
+        0,
+        0
+       ]
+      }
      },
      {
       "col": 1,
-      "lunge": 0,
+      "bbox": [
+       19,
+       35,
+       57,
+       92
+      ],
       "bboxBottom": 92,
       "hand": [
-       46,
-       73
-      ]
+       41,
+       74
+      ],
+      "body": {
+       "upper": [
+        -4,
+        2
+       ],
+       "lean": -2,
+       "backFoot": [
+        -3,
+        0
+       ],
+       "frontFoot": [
+        -1,
+        0
+       ],
+       "hair": [
+        -2,
+        1
+       ]
+      }
      },
      {
       "col": 2,
-      "lunge": 1,
+      "bbox": [
+       26,
+       35,
+       65,
+       92
+      ],
       "bboxBottom": 92,
       "hand": [
-       54,
-       72
-      ]
+       55,
+       73
+      ],
+      "body": {
+       "upper": [
+        1,
+        2
+       ],
+       "lean": 1,
+       "backFoot": [
+        -4,
+        0
+       ],
+       "frontFoot": [
+        3,
+        0
+       ],
+       "hair": [
+        -3,
+        0
+       ]
+      }
      },
      {
       "col": 3,
-      "lunge": 2,
+      "bbox": [
+       29,
+       34,
+       71,
+       92
+      ],
       "bboxBottom": 92,
       "hand": [
-       64,
-       68
-      ]
+       68,
+       69
+      ],
+      "body": {
+       "upper": [
+        5,
+        2
+       ],
+       "lean": 2,
+       "backFoot": [
+        -6,
+        0
+       ],
+       "frontFoot": [
+        6,
+        0
+       ],
+       "hair": [
+        -6,
+        -1
+       ]
+      }
      },
      {
       "col": 4,
-      "lunge": 3,
+      "bbox": [
+       29,
+       34,
+       75,
+       92
+      ],
       "bboxBottom": 92,
       "hand": [
-       69,
-       68
-      ]
+       73,
+       69
+      ],
+      "body": {
+       "upper": [
+        5,
+        2
+       ],
+       "lean": 3,
+       "backFoot": [
+        -6,
+        0
+       ],
+       "frontFoot": [
+        6,
+        0
+       ],
+       "hair": [
+        -7,
+        -1
+       ]
+      }
      },
      {
       "col": 5,
-      "lunge": 1,
+      "bbox": [
+       26,
+       33,
+       64,
+       92
+      ],
       "bboxBottom": 92,
       "hand": [
        59,
-       74
-      ]
+       73
+      ],
+      "body": {
+       "upper": [
+        1,
+        0
+       ],
+       "lean": 0,
+       "backFoot": [
+        -1,
+        0
+       ],
+       "frontFoot": [
+        1,
+        0
+       ],
+       "hair": [
+        -2,
+        0
+       ]
+      }
      }
     ]
    },
@@ -801,73 +1521,73 @@
     "attack": {
      "perFrame": [
       [
-       53,
+       52,
        77
       ],
       [
-       65,
-       54
+       61,
+       55
+      ],
+      [
+       72,
+       57
       ],
       [
        68,
-       52
+       68
       ],
       [
-       63,
-       66
-      ],
-      [
-       62,
+       64,
        76
       ],
       [
        56,
-       78
+       77
       ]
      ],
      "swordAngleRad": [
       1.5063,
       -0.9372,
       -0.1518,
-      1.2445,
+      1.6808,
       2.0299,
       2.2044
      ]
     },
     "coords": "cell-local pixels (x from cell left, y from cell top), grip centre of the front/weapon hand",
-    "note": "v7: four south-east (front-3/4) attack motions with arm/hand re-posed per frame; handAnchor = grip centre of the moving weapon hand; swordAngleRad = canvas rotation that points the blade along the swing.",
+    "note": "v8: full-body choreography for all four south-east attack motions (legs/feet stride & lunge, crouch, hop, torso lean, head tilt, trailing hair/ribbon, plus weapon arm); handAnchor = grip centre of the moving weapon hand measured on the re-posed body; swordAngleRad = canvas rotation that points the blade along the swing.",
     "attack1": {
      "perFrame": [
       [
-       53,
+       52,
        77
       ],
       [
-       65,
-       54
+       61,
+       55
+      ],
+      [
+       72,
+       57
       ],
       [
        68,
-       52
+       68
       ],
       [
-       63,
-       66
-      ],
-      [
-       62,
+       64,
        76
       ],
       [
        56,
-       78
+       77
       ]
      ],
      "swordAngleRad": [
       1.5063,
       -0.9372,
       -0.1518,
-      1.2445,
+      1.6808,
       2.0299,
       2.2044
      ]
@@ -875,28 +1595,28 @@
     "attack2": {
      "perFrame": [
       [
-       54,
-       77
+       53,
+       76
       ],
       [
-       48,
+       44,
        71
       ],
       [
-       45,
+       40,
        69
       ],
       [
-       57,
+       63,
        69
       ],
       [
-       64,
+       68,
        68
       ],
       [
        65,
-       71
+       70
       ]
      ],
      "swordAngleRad": [
@@ -915,24 +1635,24 @@
        77
       ],
       [
-       58,
-       80
-      ],
-      [
-       61,
-       75
+       59,
+       81
       ],
       [
        63,
-       67
+       76
       ],
       [
-       63,
-       56
+       66,
+       63
+      ],
+      [
+       65,
+       54
       ],
       [
        67,
-       53
+       55
       ]
      ],
      "swordAngleRad": [
@@ -947,28 +1667,28 @@
     "attack4": {
      "perFrame": [
       [
-       51,
+       50,
        76
       ],
       [
-       46,
+       41,
+       74
+      ],
+      [
+       55,
        73
       ],
       [
-       54,
-       72
+       68,
+       69
       ],
       [
-       64,
-       68
-      ],
-      [
-       69,
-       68
+       73,
+       69
       ],
       [
        59,
-       74
+       73
       ]
      ],
      "swordAngleRad": [
@@ -1445,281 +2165,1001 @@
     "attack": [
      {
       "col": 0,
-      "lunge": 0,
+      "bbox": [
+       20,
+       31,
+       66,
+       92
+      ],
       "bboxBottom": 92,
       "hand": [
-       54,
+       53,
        77
-      ]
+      ],
+      "body": {
+       "upper": [
+        0,
+        0
+       ],
+       "lean": 0,
+       "backFoot": [
+        0,
+        0
+       ],
+       "frontFoot": [
+        0,
+        0
+       ],
+       "hair": [
+        0,
+        0
+       ]
+      }
      },
      {
       "col": 1,
-      "lunge": 0,
+      "bbox": [
+       16,
+       32,
+       64,
+       92
+      ],
       "bboxBottom": 92,
       "hand": [
-       66,
-       54
-      ]
+       62,
+       55
+      ],
+      "body": {
+       "upper": [
+        -3,
+        1
+       ],
+       "lean": -1,
+       "backFoot": [
+        -2,
+        0
+       ],
+       "frontFoot": [
+        -1,
+        -1
+       ],
+       "hair": [
+        -2,
+        1
+       ]
+      }
      },
      {
       "col": 2,
-      "lunge": 0,
+      "bbox": [
+       22,
+       33,
+       75,
+       92
+      ],
       "bboxBottom": 92,
       "hand": [
-       69,
-       52
-      ]
+       73,
+       57
+      ],
+      "body": {
+       "upper": [
+        3,
+        2
+       ],
+       "lean": 2,
+       "backFoot": [
+        -4,
+        0
+       ],
+       "frontFoot": [
+        5,
+        0
+       ],
+       "hair": [
+        -4,
+        -3
+       ]
+      }
      },
      {
       "col": 3,
-      "lunge": 0,
+      "bbox": [
+       25,
+       33,
+       73,
+       92
+      ],
       "bboxBottom": 92,
       "hand": [
-       64,
-       66
-      ]
+       69,
+       68
+      ],
+      "body": {
+       "upper": [
+        4,
+        2
+       ],
+       "lean": 2,
+       "backFoot": [
+        -4,
+        0
+       ],
+       "frontFoot": [
+        5,
+        0
+       ],
+       "hair": [
+        -2,
+        -1
+       ]
+      }
      },
      {
       "col": 4,
-      "lunge": 0,
+      "bbox": [
+       24,
+       32,
+       69,
+       92
+      ],
       "bboxBottom": 92,
       "hand": [
-       63,
+       65,
        76
-      ]
+      ],
+      "body": {
+       "upper": [
+        2,
+        1
+       ],
+       "lean": 1,
+       "backFoot": [
+        -2,
+        0
+       ],
+       "frontFoot": [
+        3,
+        0
+       ],
+       "hair": [
+        1,
+        1
+       ]
+      }
      },
      {
       "col": 5,
-      "lunge": 0,
+      "bbox": [
+       20,
+       31,
+       66,
+       92
+      ],
       "bboxBottom": 92,
       "hand": [
        57,
-       78
-      ]
+       77
+      ],
+      "body": {
+       "upper": [
+        0,
+        0
+       ],
+       "lean": 0,
+       "backFoot": [
+        0,
+        0
+       ],
+       "frontFoot": [
+        1,
+        0
+       ],
+       "hair": [
+        0,
+        0
+       ]
+      }
      }
     ],
     "attack1": [
      {
       "col": 0,
-      "lunge": 0,
+      "bbox": [
+       20,
+       31,
+       66,
+       92
+      ],
       "bboxBottom": 92,
       "hand": [
-       54,
+       53,
        77
-      ]
+      ],
+      "body": {
+       "upper": [
+        0,
+        0
+       ],
+       "lean": 0,
+       "backFoot": [
+        0,
+        0
+       ],
+       "frontFoot": [
+        0,
+        0
+       ],
+       "hair": [
+        0,
+        0
+       ]
+      }
      },
      {
       "col": 1,
-      "lunge": 0,
+      "bbox": [
+       16,
+       32,
+       64,
+       92
+      ],
       "bboxBottom": 92,
       "hand": [
-       66,
-       54
-      ]
+       62,
+       55
+      ],
+      "body": {
+       "upper": [
+        -3,
+        1
+       ],
+       "lean": -1,
+       "backFoot": [
+        -2,
+        0
+       ],
+       "frontFoot": [
+        -1,
+        -1
+       ],
+       "hair": [
+        -2,
+        1
+       ]
+      }
      },
      {
       "col": 2,
-      "lunge": 0,
+      "bbox": [
+       22,
+       33,
+       75,
+       92
+      ],
       "bboxBottom": 92,
       "hand": [
-       69,
-       52
-      ]
+       73,
+       57
+      ],
+      "body": {
+       "upper": [
+        3,
+        2
+       ],
+       "lean": 2,
+       "backFoot": [
+        -4,
+        0
+       ],
+       "frontFoot": [
+        5,
+        0
+       ],
+       "hair": [
+        -4,
+        -3
+       ]
+      }
      },
      {
       "col": 3,
-      "lunge": 0,
+      "bbox": [
+       25,
+       33,
+       73,
+       92
+      ],
       "bboxBottom": 92,
       "hand": [
-       64,
-       66
-      ]
+       69,
+       68
+      ],
+      "body": {
+       "upper": [
+        4,
+        2
+       ],
+       "lean": 2,
+       "backFoot": [
+        -4,
+        0
+       ],
+       "frontFoot": [
+        5,
+        0
+       ],
+       "hair": [
+        -2,
+        -1
+       ]
+      }
      },
      {
       "col": 4,
-      "lunge": 0,
+      "bbox": [
+       24,
+       32,
+       69,
+       92
+      ],
       "bboxBottom": 92,
       "hand": [
-       63,
+       65,
        76
-      ]
+      ],
+      "body": {
+       "upper": [
+        2,
+        1
+       ],
+       "lean": 1,
+       "backFoot": [
+        -2,
+        0
+       ],
+       "frontFoot": [
+        3,
+        0
+       ],
+       "hair": [
+        1,
+        1
+       ]
+      }
      },
      {
       "col": 5,
-      "lunge": 0,
+      "bbox": [
+       20,
+       31,
+       66,
+       92
+      ],
       "bboxBottom": 92,
       "hand": [
        57,
-       78
-      ]
+       77
+      ],
+      "body": {
+       "upper": [
+        0,
+        0
+       ],
+       "lean": 0,
+       "backFoot": [
+        0,
+        0
+       ],
+       "frontFoot": [
+        1,
+        0
+       ],
+       "hair": [
+        0,
+        0
+       ]
+      }
      }
     ],
     "attack2": [
      {
       "col": 0,
-      "lunge": 0,
+      "bbox": [
+       19,
+       31,
+       65,
+       92
+      ],
       "bboxBottom": 92,
       "hand": [
-       55,
-       77
-      ]
+       54,
+       76
+      ],
+      "body": {
+       "upper": [
+        -1,
+        0
+       ],
+       "lean": 0,
+       "backFoot": [
+        -1,
+        0
+       ],
+       "frontFoot": [
+        1,
+        0
+       ],
+       "hair": [
+        0,
+        0
+       ]
+      }
      },
      {
       "col": 1,
-      "lunge": 0,
+      "bbox": [
+       16,
+       32,
+       62,
+       92
+      ],
       "bboxBottom": 92,
       "hand": [
-       49,
+       45,
        71
-      ]
+      ],
+      "body": {
+       "upper": [
+        -3,
+        1
+       ],
+       "lean": -1,
+       "backFoot": [
+        -3,
+        0
+       ],
+       "frontFoot": [
+        2,
+        0
+       ],
+       "hair": [
+        -2,
+        0
+       ]
+      }
      },
      {
       "col": 2,
-      "lunge": 0,
+      "bbox": [
+       16,
+       32,
+       62,
+       92
+      ],
       "bboxBottom": 92,
       "hand": [
-       46,
+       41,
        69
-      ]
+      ],
+      "body": {
+       "upper": [
+        -3,
+        1
+       ],
+       "lean": -2,
+       "backFoot": [
+        -3,
+        0
+       ],
+       "frontFoot": [
+        2,
+        0
+       ],
+       "hair": [
+        -3,
+        0
+       ]
+      }
      },
      {
       "col": 3,
-      "lunge": 0,
+      "bbox": [
+       22,
+       32,
+       72,
+       92
+      ],
       "bboxBottom": 92,
       "hand": [
-       58,
+       64,
        69
-      ]
+      ],
+      "body": {
+       "upper": [
+        4,
+        1
+       ],
+       "lean": 2,
+       "backFoot": [
+        -3,
+        0
+       ],
+       "frontFoot": [
+        4,
+        0
+       ],
+       "hair": [
+        -4,
+        -1
+       ]
+      }
      },
      {
       "col": 4,
-      "lunge": 0,
+      "bbox": [
+       20,
+       32,
+       71,
+       92
+      ],
       "bboxBottom": 92,
       "hand": [
-       65,
+       69,
        68
-      ]
+      ],
+      "body": {
+       "upper": [
+        4,
+        1
+       ],
+       "lean": 1,
+       "backFoot": [
+        -3,
+        0
+       ],
+       "frontFoot": [
+        4,
+        0
+       ],
+       "hair": [
+        -5,
+        0
+       ]
+      }
      },
      {
       "col": 5,
-      "lunge": 0,
+      "bbox": [
+       19,
+       31,
+       68,
+       92
+      ],
       "bboxBottom": 92,
       "hand": [
        66,
-       71
-      ]
+       70
+      ],
+      "body": {
+       "upper": [
+        1,
+        0
+       ],
+       "lean": 0,
+       "backFoot": [
+        -1,
+        0
+       ],
+       "frontFoot": [
+        2,
+        0
+       ],
+       "hair": [
+        -2,
+        0
+       ]
+      }
      }
     ],
     "attack3": [
      {
       "col": 0,
-      "lunge": 0,
+      "bbox": [
+       20,
+       32,
+       66,
+       92
+      ],
       "bboxBottom": 92,
       "hand": [
        55,
        77
-      ]
+      ],
+      "body": {
+       "upper": [
+        0,
+        1
+       ],
+       "lean": 0,
+       "backFoot": [
+        -1,
+        0
+       ],
+       "frontFoot": [
+        1,
+        0
+       ],
+       "hair": [
+        0,
+        0
+       ]
+      }
      },
      {
       "col": 1,
-      "lunge": 0,
+      "bbox": [
+       23,
+       34,
+       68,
+       92
+      ],
       "bboxBottom": 92,
       "hand": [
-       59,
-       80
-      ]
+       60,
+       81
+      ],
+      "body": {
+       "upper": [
+        0,
+        3
+       ],
+       "lean": 1,
+       "backFoot": [
+        -3,
+        0
+       ],
+       "frontFoot": [
+        3,
+        0
+       ],
+       "hair": [
+        1,
+        1
+       ]
+      }
      },
      {
       "col": 2,
-      "lunge": 0,
+      "bbox": [
+       24,
+       33,
+       68,
+       92
+      ],
       "bboxBottom": 92,
       "hand": [
-       62,
-       75
-      ]
+       64,
+       76
+      ],
+      "body": {
+       "upper": [
+        1,
+        2
+       ],
+       "lean": 1,
+       "backFoot": [
+        -2,
+        0
+       ],
+       "frontFoot": [
+        3,
+        0
+       ],
+       "hair": [
+        2,
+        1
+       ]
+      }
      },
      {
       "col": 3,
-      "lunge": 0,
-      "bboxBottom": 92,
+      "bbox": [
+       20,
+       30,
+       70,
+       89
+      ],
+      "bboxBottom": 89,
       "hand": [
-       64,
-       67
-      ]
+       67,
+       63
+      ],
+      "body": {
+       "upper": [
+        3,
+        -3
+       ],
+       "lean": 1,
+       "backFoot": [
+        1,
+        -3
+       ],
+       "frontFoot": [
+        4,
+        -2
+       ],
+       "hair": [
+        -3,
+        2
+       ]
+      }
      },
      {
       "col": 4,
-      "lunge": 0,
-      "bboxBottom": 92,
+      "bbox": [
+       18,
+       30,
+       69,
+       89
+      ],
+      "bboxBottom": 89,
       "hand": [
-       64,
-       56
-      ]
+       66,
+       54
+      ],
+      "body": {
+       "upper": [
+        3,
+        -3
+       ],
+       "lean": 0,
+       "backFoot": [
+        1,
+        -3
+       ],
+       "frontFoot": [
+        4,
+        -1
+       ],
+       "hair": [
+        -4,
+        3
+       ]
+      }
      },
      {
       "col": 5,
-      "lunge": 0,
+      "bbox": [
+       20,
+       32,
+       70,
+       92
+      ],
       "bboxBottom": 92,
       "hand": [
        68,
-       53
-      ]
+       55
+      ],
+      "body": {
+       "upper": [
+        1,
+        1
+       ],
+       "lean": 0,
+       "backFoot": [
+        -1,
+        0
+       ],
+       "frontFoot": [
+        2,
+        0
+       ],
+       "hair": [
+        -1,
+        -2
+       ]
+      }
      }
     ],
     "attack4": [
      {
       "col": 0,
-      "lunge": 0,
+      "bbox": [
+       19,
+       31,
+       65,
+       92
+      ],
       "bboxBottom": 92,
       "hand": [
-       52,
+       51,
        76
-      ]
+      ],
+      "body": {
+       "upper": [
+        -1,
+        0
+       ],
+       "lean": 0,
+       "backFoot": [
+        0,
+        0
+       ],
+       "frontFoot": [
+        0,
+        0
+       ],
+       "hair": [
+        0,
+        0
+       ]
+      }
      },
      {
       "col": 1,
-      "lunge": 0,
+      "bbox": [
+       16,
+       33,
+       61,
+       92
+      ],
       "bboxBottom": 92,
       "hand": [
-       47,
-       73
-      ]
+       42,
+       74
+      ],
+      "body": {
+       "upper": [
+        -4,
+        2
+       ],
+       "lean": -2,
+       "backFoot": [
+        -3,
+        0
+       ],
+       "frontFoot": [
+        -1,
+        0
+       ],
+       "hair": [
+        -2,
+        1
+       ]
+      }
      },
      {
       "col": 2,
-      "lunge": 1,
+      "bbox": [
+       19,
+       33,
+       68,
+       92
+      ],
       "bboxBottom": 92,
       "hand": [
-       55,
-       72
-      ]
+       56,
+       73
+      ],
+      "body": {
+       "upper": [
+        1,
+        2
+       ],
+       "lean": 1,
+       "backFoot": [
+        -4,
+        0
+       ],
+       "frontFoot": [
+        3,
+        0
+       ],
+       "hair": [
+        -3,
+        0
+       ]
+      }
      },
      {
       "col": 3,
-      "lunge": 2,
+      "bbox": [
+       22,
+       33,
+       74,
+       92
+      ],
       "bboxBottom": 92,
       "hand": [
-       65,
-       68
-      ]
+       69,
+       69
+      ],
+      "body": {
+       "upper": [
+        5,
+        2
+       ],
+       "lean": 2,
+       "backFoot": [
+        -6,
+        0
+       ],
+       "frontFoot": [
+        6,
+        0
+       ],
+       "hair": [
+        -6,
+        -1
+       ]
+      }
      },
      {
       "col": 4,
-      "lunge": 3,
+      "bbox": [
+       22,
+       33,
+       75,
+       92
+      ],
       "bboxBottom": 92,
       "hand": [
-       70,
-       68
-      ]
+       73,
+       69
+      ],
+      "body": {
+       "upper": [
+        5,
+        2
+       ],
+       "lean": 3,
+       "backFoot": [
+        -6,
+        0
+       ],
+       "frontFoot": [
+        6,
+        0
+       ],
+       "hair": [
+        -7,
+        -1
+       ]
+      }
      },
      {
       "col": 5,
-      "lunge": 1,
+      "bbox": [
+       19,
+       31,
+       67,
+       92
+      ],
       "bboxBottom": 92,
       "hand": [
        60,
-       74
-      ]
+       73
+      ],
+      "body": {
+       "upper": [
+        1,
+        0
+       ],
+       "lean": 0,
+       "backFoot": [
+        -1,
+        0
+       ],
+       "frontFoot": [
+        1,
+        0
+       ],
+       "hair": [
+        -2,
+        0
+       ]
+      }
      }
     ]
    },
@@ -1788,73 +3228,73 @@
     "attack": {
      "perFrame": [
       [
-       54,
+       53,
        77
       ],
       [
-       66,
-       54
+       62,
+       55
+      ],
+      [
+       73,
+       57
       ],
       [
        69,
-       52
+       68
       ],
       [
-       64,
-       66
-      ],
-      [
-       63,
+       65,
        76
       ],
       [
        57,
-       78
+       77
       ]
      ],
      "swordAngleRad": [
       1.5063,
       -0.9372,
       -0.1518,
-      1.2445,
+      1.6808,
       2.0299,
       2.2044
      ]
     },
     "coords": "cell-local pixels (x from cell left, y from cell top), grip centre of the front/weapon hand",
-    "note": "v7: four south-east (front-3/4) attack motions with arm/hand re-posed per frame; handAnchor = grip centre of the moving weapon hand; swordAngleRad = canvas rotation that points the blade along the swing.",
+    "note": "v8: full-body choreography for all four south-east attack motions (legs/feet stride & lunge, crouch, hop, torso lean, head tilt, trailing hair/ribbon, plus weapon arm); handAnchor = grip centre of the moving weapon hand measured on the re-posed body; swordAngleRad = canvas rotation that points the blade along the swing.",
     "attack1": {
      "perFrame": [
       [
-       54,
+       53,
        77
       ],
       [
-       66,
-       54
+       62,
+       55
+      ],
+      [
+       73,
+       57
       ],
       [
        69,
-       52
+       68
       ],
       [
-       64,
-       66
-      ],
-      [
-       63,
+       65,
        76
       ],
       [
        57,
-       78
+       77
       ]
      ],
      "swordAngleRad": [
       1.5063,
       -0.9372,
       -0.1518,
-      1.2445,
+      1.6808,
       2.0299,
       2.2044
      ]
@@ -1862,28 +3302,28 @@
     "attack2": {
      "perFrame": [
       [
-       55,
-       77
+       54,
+       76
       ],
       [
-       49,
+       45,
        71
       ],
       [
-       46,
+       41,
        69
       ],
       [
-       58,
+       64,
        69
       ],
       [
-       65,
+       69,
        68
       ],
       [
        66,
-       71
+       70
       ]
      ],
      "swordAngleRad": [
@@ -1902,24 +3342,24 @@
        77
       ],
       [
-       59,
-       80
-      ],
-      [
-       62,
-       75
+       60,
+       81
       ],
       [
        64,
-       67
+       76
       ],
       [
-       64,
-       56
+       67,
+       63
+      ],
+      [
+       66,
+       54
       ],
       [
        68,
-       53
+       55
       ]
      ],
      "swordAngleRad": [
@@ -1934,28 +3374,28 @@
     "attack4": {
      "perFrame": [
       [
-       52,
+       51,
        76
       ],
       [
-       47,
+       42,
+       74
+      ],
+      [
+       56,
        73
       ],
       [
-       55,
-       72
+       69,
+       69
       ],
       [
-       65,
-       68
-      ],
-      [
-       70,
-       68
+       73,
+       69
       ],
       [
        60,
-       74
+       73
       ]
      ],
      "swordAngleRad": [
@@ -2432,281 +3872,1001 @@
     "attack": [
      {
       "col": 0,
-      "lunge": 0,
+      "bbox": [
+       17,
+       31,
+       66,
+       92
+      ],
       "bboxBottom": 92,
       "hand": [
-       55,
+       54,
        80
-      ]
+      ],
+      "body": {
+       "upper": [
+        0,
+        0
+       ],
+       "lean": 0,
+       "backFoot": [
+        0,
+        0
+       ],
+       "frontFoot": [
+        0,
+        0
+       ],
+       "hair": [
+        0,
+        0
+       ]
+      }
      },
      {
       "col": 1,
-      "lunge": 0,
+      "bbox": [
+       16,
+       32,
+       65,
+       92
+      ],
       "bboxBottom": 92,
       "hand": [
-       67,
-       57
-      ]
+       63,
+       58
+      ],
+      "body": {
+       "upper": [
+        -3,
+        1
+       ],
+       "lean": -1,
+       "backFoot": [
+        -2,
+        0
+       ],
+       "frontFoot": [
+        -1,
+        -1
+       ],
+       "hair": [
+        -2,
+        1
+       ]
+      }
      },
      {
       "col": 2,
-      "lunge": 0,
+      "bbox": [
+       19,
+       33,
+       75,
+       92
+      ],
       "bboxBottom": 92,
       "hand": [
-       70,
-       55
-      ]
+       73,
+       60
+      ],
+      "body": {
+       "upper": [
+        3,
+        2
+       ],
+       "lean": 2,
+       "backFoot": [
+        -4,
+        0
+       ],
+       "frontFoot": [
+        5,
+        0
+       ],
+       "hair": [
+        -4,
+        -3
+       ]
+      }
      },
      {
       "col": 3,
-      "lunge": 0,
+      "bbox": [
+       22,
+       33,
+       72,
+       92
+      ],
       "bboxBottom": 92,
       "hand": [
-       65,
-       69
-      ]
+       69,
+       71
+      ],
+      "body": {
+       "upper": [
+        4,
+        2
+       ],
+       "lean": 2,
+       "backFoot": [
+        -4,
+        0
+       ],
+       "frontFoot": [
+        5,
+        0
+       ],
+       "hair": [
+        -2,
+        -1
+       ]
+      }
      },
      {
       "col": 4,
-      "lunge": 0,
+      "bbox": [
+       21,
+       32,
+       68,
+       92
+      ],
       "bboxBottom": 92,
       "hand": [
-       64,
+       66,
        79
-      ]
+      ],
+      "body": {
+       "upper": [
+        2,
+        1
+       ],
+       "lean": 1,
+       "backFoot": [
+        -2,
+        0
+       ],
+       "frontFoot": [
+        3,
+        0
+       ],
+       "hair": [
+        1,
+        1
+       ]
+      }
      },
      {
       "col": 5,
-      "lunge": 0,
+      "bbox": [
+       17,
+       31,
+       66,
+       92
+      ],
       "bboxBottom": 92,
       "hand": [
        58,
-       81
-      ]
+       80
+      ],
+      "body": {
+       "upper": [
+        0,
+        0
+       ],
+       "lean": 0,
+       "backFoot": [
+        0,
+        0
+       ],
+       "frontFoot": [
+        1,
+        0
+       ],
+       "hair": [
+        0,
+        0
+       ]
+      }
      }
     ],
     "attack1": [
      {
       "col": 0,
-      "lunge": 0,
+      "bbox": [
+       17,
+       31,
+       66,
+       92
+      ],
       "bboxBottom": 92,
       "hand": [
-       55,
+       54,
        80
-      ]
+      ],
+      "body": {
+       "upper": [
+        0,
+        0
+       ],
+       "lean": 0,
+       "backFoot": [
+        0,
+        0
+       ],
+       "frontFoot": [
+        0,
+        0
+       ],
+       "hair": [
+        0,
+        0
+       ]
+      }
      },
      {
       "col": 1,
-      "lunge": 0,
+      "bbox": [
+       16,
+       32,
+       65,
+       92
+      ],
       "bboxBottom": 92,
       "hand": [
-       67,
-       57
-      ]
+       63,
+       58
+      ],
+      "body": {
+       "upper": [
+        -3,
+        1
+       ],
+       "lean": -1,
+       "backFoot": [
+        -2,
+        0
+       ],
+       "frontFoot": [
+        -1,
+        -1
+       ],
+       "hair": [
+        -2,
+        1
+       ]
+      }
      },
      {
       "col": 2,
-      "lunge": 0,
+      "bbox": [
+       19,
+       33,
+       75,
+       92
+      ],
       "bboxBottom": 92,
       "hand": [
-       70,
-       55
-      ]
+       73,
+       60
+      ],
+      "body": {
+       "upper": [
+        3,
+        2
+       ],
+       "lean": 2,
+       "backFoot": [
+        -4,
+        0
+       ],
+       "frontFoot": [
+        5,
+        0
+       ],
+       "hair": [
+        -4,
+        -3
+       ]
+      }
      },
      {
       "col": 3,
-      "lunge": 0,
+      "bbox": [
+       22,
+       33,
+       72,
+       92
+      ],
       "bboxBottom": 92,
       "hand": [
-       65,
-       69
-      ]
+       69,
+       71
+      ],
+      "body": {
+       "upper": [
+        4,
+        2
+       ],
+       "lean": 2,
+       "backFoot": [
+        -4,
+        0
+       ],
+       "frontFoot": [
+        5,
+        0
+       ],
+       "hair": [
+        -2,
+        -1
+       ]
+      }
      },
      {
       "col": 4,
-      "lunge": 0,
+      "bbox": [
+       21,
+       32,
+       68,
+       92
+      ],
       "bboxBottom": 92,
       "hand": [
-       64,
+       66,
        79
-      ]
+      ],
+      "body": {
+       "upper": [
+        2,
+        1
+       ],
+       "lean": 1,
+       "backFoot": [
+        -2,
+        0
+       ],
+       "frontFoot": [
+        3,
+        0
+       ],
+       "hair": [
+        1,
+        1
+       ]
+      }
      },
      {
       "col": 5,
-      "lunge": 0,
+      "bbox": [
+       17,
+       31,
+       66,
+       92
+      ],
       "bboxBottom": 92,
       "hand": [
        58,
-       81
-      ]
+       80
+      ],
+      "body": {
+       "upper": [
+        0,
+        0
+       ],
+       "lean": 0,
+       "backFoot": [
+        0,
+        0
+       ],
+       "frontFoot": [
+        1,
+        0
+       ],
+       "hair": [
+        0,
+        0
+       ]
+      }
      }
     ],
     "attack2": [
      {
       "col": 0,
-      "lunge": 0,
+      "bbox": [
+       16,
+       31,
+       65,
+       92
+      ],
       "bboxBottom": 92,
       "hand": [
-       56,
-       80
-      ]
+       55,
+       79
+      ],
+      "body": {
+       "upper": [
+        -1,
+        0
+       ],
+       "lean": 0,
+       "backFoot": [
+        -1,
+        0
+       ],
+       "frontFoot": [
+        1,
+        0
+       ],
+       "hair": [
+        0,
+        0
+       ]
+      }
      },
      {
       "col": 1,
-      "lunge": 0,
+      "bbox": [
+       16,
+       32,
+       63,
+       92
+      ],
       "bboxBottom": 92,
       "hand": [
-       50,
+       46,
        74
-      ]
+      ],
+      "body": {
+       "upper": [
+        -3,
+        1
+       ],
+       "lean": -1,
+       "backFoot": [
+        -3,
+        0
+       ],
+       "frontFoot": [
+        2,
+        0
+       ],
+       "hair": [
+        -2,
+        0
+       ]
+      }
      },
      {
       "col": 2,
-      "lunge": 0,
+      "bbox": [
+       16,
+       32,
+       63,
+       92
+      ],
       "bboxBottom": 92,
       "hand": [
-       47,
+       43,
        72
-      ]
+      ],
+      "body": {
+       "upper": [
+        -3,
+        1
+       ],
+       "lean": -2,
+       "backFoot": [
+        -3,
+        0
+       ],
+       "frontFoot": [
+        2,
+        0
+       ],
+       "hair": [
+        -3,
+        0
+       ]
+      }
      },
      {
       "col": 3,
-      "lunge": 0,
+      "bbox": [
+       19,
+       32,
+       71,
+       92
+      ],
       "bboxBottom": 92,
       "hand": [
-       59,
+       64,
        72
-      ]
+      ],
+      "body": {
+       "upper": [
+        4,
+        1
+       ],
+       "lean": 2,
+       "backFoot": [
+        -3,
+        0
+       ],
+       "frontFoot": [
+        4,
+        0
+       ],
+       "hair": [
+        -4,
+        -1
+       ]
+      }
      },
      {
       "col": 4,
-      "lunge": 0,
+      "bbox": [
+       17,
+       32,
+       72,
+       92
+      ],
       "bboxBottom": 92,
       "hand": [
-       66,
+       70,
        71
-      ]
+      ],
+      "body": {
+       "upper": [
+        4,
+        1
+       ],
+       "lean": 1,
+       "backFoot": [
+        -3,
+        0
+       ],
+       "frontFoot": [
+        4,
+        0
+       ],
+       "hair": [
+        -5,
+        0
+       ]
+      }
      },
      {
       "col": 5,
-      "lunge": 0,
+      "bbox": [
+       16,
+       31,
+       69,
+       92
+      ],
       "bboxBottom": 92,
       "hand": [
        67,
-       74
-      ]
+       73
+      ],
+      "body": {
+       "upper": [
+        1,
+        0
+       ],
+       "lean": 0,
+       "backFoot": [
+        -1,
+        0
+       ],
+       "frontFoot": [
+        2,
+        0
+       ],
+       "hair": [
+        -2,
+        0
+       ]
+      }
      }
     ],
     "attack3": [
      {
       "col": 0,
-      "lunge": 0,
+      "bbox": [
+       17,
+       32,
+       66,
+       92
+      ],
       "bboxBottom": 92,
       "hand": [
        56,
        80
-      ]
+      ],
+      "body": {
+       "upper": [
+        0,
+        1
+       ],
+       "lean": 0,
+       "backFoot": [
+        -1,
+        0
+       ],
+       "frontFoot": [
+        1,
+        0
+       ],
+       "hair": [
+        0,
+        0
+       ]
+      }
      },
      {
       "col": 1,
-      "lunge": 0,
+      "bbox": [
+       20,
+       34,
+       67,
+       92
+      ],
       "bboxBottom": 92,
       "hand": [
-       60,
-       83
-      ]
+       61,
+       84
+      ],
+      "body": {
+       "upper": [
+        0,
+        3
+       ],
+       "lean": 1,
+       "backFoot": [
+        -3,
+        0
+       ],
+       "frontFoot": [
+        3,
+        0
+       ],
+       "hair": [
+        1,
+        1
+       ]
+      }
      },
      {
       "col": 2,
-      "lunge": 0,
+      "bbox": [
+       21,
+       33,
+       67,
+       92
+      ],
       "bboxBottom": 92,
       "hand": [
-       63,
-       78
-      ]
+       65,
+       79
+      ],
+      "body": {
+       "upper": [
+        1,
+        2
+       ],
+       "lean": 1,
+       "backFoot": [
+        -2,
+        0
+       ],
+       "frontFoot": [
+        3,
+        0
+       ],
+       "hair": [
+        2,
+        1
+       ]
+      }
      },
      {
       "col": 3,
-      "lunge": 0,
-      "bboxBottom": 92,
+      "bbox": [
+       17,
+       30,
+       70,
+       89
+      ],
+      "bboxBottom": 89,
       "hand": [
-       65,
-       70
-      ]
+       68,
+       66
+      ],
+      "body": {
+       "upper": [
+        3,
+        -3
+       ],
+       "lean": 1,
+       "backFoot": [
+        1,
+        -3
+       ],
+       "frontFoot": [
+        4,
+        -2
+       ],
+       "hair": [
+        -3,
+        2
+       ]
+      }
      },
      {
       "col": 4,
-      "lunge": 0,
-      "bboxBottom": 92,
+      "bbox": [
+       16,
+       30,
+       69,
+       89
+      ],
+      "bboxBottom": 89,
       "hand": [
-       65,
-       59
-      ]
+       67,
+       57
+      ],
+      "body": {
+       "upper": [
+        3,
+        -3
+       ],
+       "lean": 0,
+       "backFoot": [
+        1,
+        -3
+       ],
+       "frontFoot": [
+        4,
+        -1
+       ],
+       "hair": [
+        -4,
+        3
+       ]
+      }
      },
      {
       "col": 5,
-      "lunge": 0,
+      "bbox": [
+       17,
+       32,
+       71,
+       92
+      ],
       "bboxBottom": 92,
       "hand": [
        69,
-       56
-      ]
+       58
+      ],
+      "body": {
+       "upper": [
+        1,
+        1
+       ],
+       "lean": 0,
+       "backFoot": [
+        -1,
+        0
+       ],
+       "frontFoot": [
+        2,
+        0
+       ],
+       "hair": [
+        -1,
+        -2
+       ]
+      }
      }
     ],
     "attack4": [
      {
       "col": 0,
-      "lunge": 0,
+      "bbox": [
+       16,
+       31,
+       65,
+       92
+      ],
       "bboxBottom": 92,
       "hand": [
-       53,
+       52,
        79
-      ]
+      ],
+      "body": {
+       "upper": [
+        -1,
+        0
+       ],
+       "lean": 0,
+       "backFoot": [
+        0,
+        0
+       ],
+       "frontFoot": [
+        0,
+        0
+       ],
+       "hair": [
+        0,
+        0
+       ]
+      }
      },
      {
       "col": 1,
-      "lunge": 0,
+      "bbox": [
+       16,
+       33,
+       62,
+       92
+      ],
       "bboxBottom": 92,
       "hand": [
-       48,
-       76
-      ]
+       44,
+       77
+      ],
+      "body": {
+       "upper": [
+        -4,
+        2
+       ],
+       "lean": -2,
+       "backFoot": [
+        -3,
+        0
+       ],
+       "frontFoot": [
+        -1,
+        0
+       ],
+       "hair": [
+        -2,
+        1
+       ]
+      }
      },
      {
       "col": 2,
-      "lunge": 1,
+      "bbox": [
+       16,
+       33,
+       67,
+       92
+      ],
       "bboxBottom": 92,
       "hand": [
-       56,
-       75
-      ]
+       57,
+       76
+      ],
+      "body": {
+       "upper": [
+        1,
+        2
+       ],
+       "lean": 1,
+       "backFoot": [
+        -4,
+        0
+       ],
+       "frontFoot": [
+        3,
+        0
+       ],
+       "hair": [
+        -3,
+        0
+       ]
+      }
      },
      {
       "col": 3,
-      "lunge": 2,
+      "bbox": [
+       19,
+       33,
+       73,
+       92
+      ],
       "bboxBottom": 92,
       "hand": [
-       66,
-       71
-      ]
+       69,
+       72
+      ],
+      "body": {
+       "upper": [
+        5,
+        2
+       ],
+       "lean": 2,
+       "backFoot": [
+        -6,
+        0
+       ],
+       "frontFoot": [
+        6,
+        0
+       ],
+       "hair": [
+        -6,
+        -1
+       ]
+      }
      },
      {
       "col": 4,
-      "lunge": 3,
+      "bbox": [
+       19,
+       33,
+       76,
+       92
+      ],
       "bboxBottom": 92,
       "hand": [
-       71,
-       71
-      ]
+       74,
+       72
+      ],
+      "body": {
+       "upper": [
+        5,
+        2
+       ],
+       "lean": 3,
+       "backFoot": [
+        -6,
+        0
+       ],
+       "frontFoot": [
+        6,
+        0
+       ],
+       "hair": [
+        -7,
+        -1
+       ]
+      }
      },
      {
       "col": 5,
-      "lunge": 1,
+      "bbox": [
+       16,
+       31,
+       67,
+       92
+      ],
       "bboxBottom": 92,
       "hand": [
        61,
-       77
-      ]
+       76
+      ],
+      "body": {
+       "upper": [
+        1,
+        0
+       ],
+       "lean": 0,
+       "backFoot": [
+        -1,
+        0
+       ],
+       "frontFoot": [
+        1,
+        0
+       ],
+       "hair": [
+        -2,
+        0
+       ]
+      }
      }
     ]
    },
@@ -2775,73 +4935,73 @@
     "attack": {
      "perFrame": [
       [
-       55,
+       54,
        80
       ],
       [
-       67,
-       57
+       63,
+       58
       ],
       [
-       70,
-       55
+       73,
+       60
       ],
       [
-       65,
-       69
+       69,
+       71
       ],
       [
-       64,
+       66,
        79
       ],
       [
        58,
-       81
+       80
       ]
      ],
      "swordAngleRad": [
       1.5063,
       -0.9372,
       -0.1518,
-      1.2445,
+      1.6808,
       2.0299,
       2.2044
      ]
     },
     "coords": "cell-local pixels (x from cell left, y from cell top), grip centre of the front/weapon hand",
-    "note": "v7: four south-east (front-3/4) attack motions with arm/hand re-posed per frame; handAnchor = grip centre of the moving weapon hand; swordAngleRad = canvas rotation that points the blade along the swing.",
+    "note": "v8: full-body choreography for all four south-east attack motions (legs/feet stride & lunge, crouch, hop, torso lean, head tilt, trailing hair/ribbon, plus weapon arm); handAnchor = grip centre of the moving weapon hand measured on the re-posed body; swordAngleRad = canvas rotation that points the blade along the swing.",
     "attack1": {
      "perFrame": [
       [
-       55,
+       54,
        80
       ],
       [
-       67,
-       57
+       63,
+       58
       ],
       [
-       70,
-       55
+       73,
+       60
       ],
       [
-       65,
-       69
+       69,
+       71
       ],
       [
-       64,
+       66,
        79
       ],
       [
        58,
-       81
+       80
       ]
      ],
      "swordAngleRad": [
       1.5063,
       -0.9372,
       -0.1518,
-      1.2445,
+      1.6808,
       2.0299,
       2.2044
      ]
@@ -2849,28 +5009,28 @@
     "attack2": {
      "perFrame": [
       [
-       56,
-       80
+       55,
+       79
       ],
       [
-       50,
+       46,
        74
       ],
       [
-       47,
+       43,
        72
       ],
       [
-       59,
+       64,
        72
       ],
       [
-       66,
+       70,
        71
       ],
       [
        67,
-       74
+       73
       ]
      ],
      "swordAngleRad": [
@@ -2889,24 +5049,24 @@
        80
       ],
       [
-       60,
-       83
-      ],
-      [
-       63,
-       78
+       61,
+       84
       ],
       [
        65,
-       70
+       79
       ],
       [
-       65,
-       59
+       68,
+       66
+      ],
+      [
+       67,
+       57
       ],
       [
        69,
-       56
+       58
       ]
      ],
      "swordAngleRad": [
@@ -2921,28 +5081,28 @@
     "attack4": {
      "perFrame": [
       [
-       53,
+       52,
        79
       ],
       [
-       48,
+       44,
+       77
+      ],
+      [
+       57,
        76
       ],
       [
-       56,
-       75
+       69,
+       72
       ],
       [
-       66,
-       71
-      ],
-      [
-       71,
-       71
+       74,
+       72
       ],
       [
        61,
-       77
+       76
       ]
      ],
      "swordAngleRad": [

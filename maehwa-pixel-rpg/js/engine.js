@@ -938,6 +938,56 @@ export class GameEngine {
     p.animT += dt * fps;
     const maxFrames = meta.rows[p.anim] || 4;
     p.frame = isAtk ? Math.min(maxFrames - 1, Math.floor(p.animT)) : Math.floor(p.animT) % maxFrames;
+    // v8: full-body attack footwork -> forward step momentum + foot-dust puffs on the planting / landing frames
+    if (isAtk && p.attackT > 0) {
+      const key = p.anim + ":" + p.frame;
+      if (p.stepFxKey !== key) {
+        p.stepFxKey = key;
+        this.onAttackStepFrame(p, p.anim, p.frame);
+      }
+    } else if (!isAtk) {
+      p.stepFxKey = null;
+    }
+  }
+
+  onAttackStepFrame(p, anim, frame) {
+    // [forward impulse px/s, dust: null | "front" | "back" | "both" | "land"]
+    const STEP = {
+      attack1: { 1: [0, "back"], 2: [120, "front"], 3: [40, null] },
+      attack2: { 1: [0, null], 3: [80, "front"] },
+      attack3: { 1: [0, "both"], 3: [60, null], 5: [0, "land"] },
+      attack4: { 1: [0, "back"], 2: [90, null], 3: [170, "front"], 4: [60, null], 5: [0, "back"] }
+    };
+    const ev = STEP[anim] && STEP[anim][frame];
+    if (!ev) return;
+    if (ev[0]) p.vx = p.dir * Math.max(Math.abs(p.vx), ev[0]) * (p.vx * p.dir < 0 ? 1 : 1);
+    if (ev[1]) this.spawnFootDust(p, ev[1]);
+  }
+
+  spawnFootDust(p, where) {
+    const spots = [];
+    if (where === "front" || where === "both") spots.push(p.dir * 9);
+    if (where === "back" || where === "both") spots.push(-p.dir * 8);
+    if (where === "land") { spots.push(-7, 7); }
+    const cols = ["#f1e3c4", "#dcc49a", "#fff4dc", "#c9ab80"];
+    for (const off of spots) {
+      const n = where === "land" ? 6 : 5;
+      for (let i = 0; i < n; i++) {
+        const side = off >= 0 ? 1 : -1;
+        this.particles.push({
+          x: Math.round(p.x + off + (Math.random() - 0.5) * 6),
+          y: Math.round(p.y - 1 - Math.random() * 2),
+          vx: side * (10 + Math.random() * 26) + (where === "land" ? (off < 0 ? -8 : 8) : 0),
+          vy: -(8 + Math.random() * 22),
+          life: 0.34 + Math.random() * 0.14,
+          maxLife: 0.48,
+          color: cols[i % cols.length],
+          sz: i % 2 === 0 ? 4 : 3,
+          gravity: 30,
+          dust: true
+        });
+      }
+    }
   }
 
   performMeleeHit(range, dmg, heavy = false) {
