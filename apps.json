@@ -36,15 +36,6 @@
     "group": "game"
   },
   {
-    "id": "maehwa-pixel-rpg",
-    "name": "매화재림",
-    "description": "픽셀 횡스크롤 무협 액션 RPG · 24종 검 · 10단계 성장",
-    "url": "./maehwa-pixel-rpg/",
-    "icon": "./maehwa-pixel-rpg/icons/icon-192.png?v=1",
-    "tag": "액션",
-    "group": "game"
-  },
-  {
     "id": "holdem",
     "name": "친구 홀덤",
     "description": "지인끼리 즐기는 텍사스 홀덤. 칩으로만 즐기고 실제 돈은 쓰지 않아요",
