@@ -1,4 +1,4 @@
-// 모든 픽셀랩 PNG 에셋 선로딩 및 정면 초상화 크롭 유틸리티 (v10)
+// 모든 픽셀랩 PNG 에셋 선로딩 및 정면 초상화 크롭 유틸리티 (v11)
 
 const IMAGE_LIST = {
   // Sprites
@@ -111,7 +111,7 @@ export async function loadAllAssets() {
           resolve();
         };
         img.onerror = () => reject(new Error("이미지 로딩 실패: " + src));
-        img.src = src.includes("?") ? src : src + "?v=v10";
+        img.src = src.includes("?") ? src : src + "?v=v11";
       })
     )
   );

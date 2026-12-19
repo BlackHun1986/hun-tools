@@ -3,10 +3,10 @@ import {
   getStageForLevel, expForNextLevel, getSkillScaling,
   ELIXIRS, ELIXIR_MAP, BREAKTHROUGHS, POTION_ITEMS, POTION_MAP,
   SWORDS, SWORD_MAP, SHARD_MAP, SKILLS, QUESTS, SPRITE_META, STORY_SCRIPTS
-} from "./data.js?v=v10";
-import { IMG } from "./assets.js?v=v10";
-import { SFX } from "./audio.js?v=v10";
-import { MAPS, renderMapBackground, getMapLabels } from "./maps.js?v=v10";
+} from "./data.js?v=v11";
+import { IMG } from "./assets.js?v=v11";
+import { SFX } from "./audio.js?v=v11";
+import { MAPS, renderMapBackground, getMapLabels } from "./maps.js?v=v11";
 
 const SAVE_KEY = "maehwa_v5_save";
 
@@ -27,6 +27,11 @@ export class GameEngine {
     this.flashCanvas.width = 128;
     this.flashCanvas.height = 128;
     this.flashCtx = this.flashCanvas.getContext("2d");
+    this.tintCanvas = document.createElement("canvas");
+    this.tintCanvas.width = 96;
+    this.tintCanvas.height = 96;
+    this.tintCtx = this.tintCanvas.getContext("2d");
+    this.delayedSkillEvents = [];
     this.flashCtx.imageSmoothingEnabled = false;
 
     this.mode = "title";
@@ -50,6 +55,7 @@ export class GameEngine {
     this.particles = [];
     this.floaters = [];
     this.afterimages = [];
+    this.delayedSkillEvents = [];
 
     this.dummy = { x: 472, y: 326, wobble: 0, wobbleV: 0, flash: 0, combo: 0, comboT: 0 };
 
@@ -102,9 +108,12 @@ export class GameEngine {
       skillPages: {
         page_skill1: 0,
         page_skill2: 0,
-        page_skill3: 0
+        page_skill3: 0,
+        page_skill5: 0,
+        page_skill7: 0
       },
-      unlockedSkills: ["skill1"], // 낙화는 처음부터 기본 무공! 삼연참/만개는 장문인 현종에게 비급으로 전수
+      unlockedSkills: ["skill1"], // 낙화는 기본 무공, 나머지 7종은 비급 또는 문파 의뢰로 해금
+      skillSlots: ["skill1", "skill2", "skill3"],
       hpSmall: 2,
       hpMid: 0,
       hpLarge: 0,
@@ -149,6 +158,8 @@ export class GameEngine {
       };
       // 기존 저장 데이터도 기본 무공 낙화는 자동으로 익힌 상태로!
       if (!this.state.unlockedSkills.includes("skill1")) this.state.unlockedSkills.push("skill1");
+      const rawSlots = Array.isArray(parsed.skillSlots) ? parsed.skillSlots : ["skill1", "skill2", "skill3"];
+      this.state.skillSlots = [0, 1, 2].map((i) => (SKILLS[rawSlots[i]] && rawSlots[i].startsWith("skill") ? rawSlots[i] : "skill" + (i + 1)));
       if (parsed.hpSmall === undefined && typeof parsed.hpPotions === "number") {
         this.state.hpSmall = Math.max(0, parsed.hpPotions);
       }
@@ -161,6 +172,13 @@ export class GameEngine {
         done: Array.isArray(ql.done) ? ql.done.slice() : [],
         counters: { ...(ql.counters || {}) }
       };
+      // 이미 완료한 문파 의뢰의 무공 보상은 자동 해금
+      const questSkillMap = { quest_steel: "skill4", quest_mid: "skill6", quest_tiger: "skill8" };
+      for (const [qId, skId] of Object.entries(questSkillMap)) {
+        if (this.state.questLog.done.includes(qId) && !this.state.unlockedSkills.includes(skId)) {
+          this.state.unlockedSkills.push(skId);
+        }
+      }
       this.mapId = MAPS[this.state.mapId] ? this.state.mapId : "village";
       this.initPlayer(this.state.playerX || 215);
       this.loadMap(this.mapId, this.state.playerX || 215, false);
@@ -173,8 +191,35 @@ export class GameEngine {
   isSkillUnlocked(actId) {
     const sk = SKILLS[actId];
     if (!sk) return false;
-    if (!sk.needScroll) return true;
-    return this.state.unlockedSkills.includes(actId);
+    if (actId === "attack" || actId === "dash" || sk.starter) return true;
+    if (this.state.unlockedSkills.includes(actId)) return true;
+    if (sk.questId && this.questLogState().done.includes(sk.questId)) {
+      this.state.unlockedSkills.push(actId);
+      return true;
+    }
+    return false;
+  }
+
+  equipSkillSlot(slotIdx, skillId) {
+    if (slotIdx < 0 || slotIdx > 2) return false;
+    if (!SKILLS[skillId] || !skillId.startsWith("skill")) return false;
+    if (!this.isSkillUnlocked(skillId)) return false;
+    if (!Array.isArray(this.state.skillSlots) || this.state.skillSlots.length !== 3) {
+      this.state.skillSlots = ["skill1", "skill2", "skill3"];
+    }
+    const prevIdx = this.state.skillSlots.indexOf(skillId);
+    if (prevIdx === slotIdx) return true;
+    if (prevIdx !== -1) {
+      const tmp = this.state.skillSlots[slotIdx];
+      this.state.skillSlots[slotIdx] = skillId;
+      this.state.skillSlots[prevIdx] = tmp;
+    } else {
+      this.state.skillSlots[slotIdx] = skillId;
+    }
+    SFX.playChime(false);
+    this.saveGame();
+    if (this.cb.onHudDirty) this.cb.onHudDirty();
+    return true;
   }
 
   learnSkillFromElder(skillId) {
@@ -223,7 +268,15 @@ export class GameEngine {
     const st = getStageForLevel(this.state.level);
     const sw = SWORD_MAP[this.state.equippedSword] || SWORDS[0];
     const base = 8 + st.atkBonus + sw.atk + this.getElixirBonus().atk;
-    return Math.round(base * (1 + this.getCodexBonusPct() / 100));
+    const buffMult = (this.player && this.player.violetAuraT > 0) ? 1.35 : 1.0;
+    return Math.round(base * (1 + this.getCodexBonusPct() / 100) * buffMult);
+  }
+
+  getAttackSpeedMult() {
+    const sw = SWORD_MAP[this.state.equippedSword] || SWORDS[0];
+    const swSpd = (sw.passives && sw.passives.atkSpeedBonus) || 0;
+    const buffSpd = (this.player && this.player.violetAuraT > 0) ? 0.25 : 0;
+    return 1 + swSpd + buffSpd;
   }
 
   getSkillScale() {
@@ -233,12 +286,10 @@ export class GameEngine {
   getScaledSkillCd(actId) {
     const sk = SKILLS[actId];
     if (!sk) return 1;
-    const sw = SWORD_MAP[this.state.equippedSword] || SWORDS[0];
     if (actId === "attack") {
-      const spd = 1 + ((sw.passives && sw.passives.atkSpeedBonus) || 0);
-      return sk.cd / spd;
+      return sk.cd / this.getAttackSpeedMult();
     }
-    if (actId === "skill1" || actId === "skill2" || actId === "skill3") {
+    if (actId.startsWith("skill")) {
       return sk.cd * this.getSkillScale().cdMult;
     }
     return sk.cd;
@@ -318,7 +369,8 @@ export class GameEngine {
       dashT: 0,
       invulnT: 0,
       flashT: 0,
-      cds: { attack: 0, dash: 0, skill1: 0, skill2: 0, skill3: 0 },
+      cds: { attack: 0, dash: 0, skill1: 0, skill2: 0, skill3: 0, skill4: 0, skill5: 0, skill6: 0, skill7: 0, skill8: 0 },
+      violetAuraT: 0,
       queuedSkill2: 0,
       queuedSkill2T: 0
     };
@@ -513,7 +565,8 @@ export class GameEngine {
     if (!sk) return;
     const p = this.player;
     if (!this.isSkillUnlocked(actId)) {
-      this.addFloater(p.x, p.y - 68, "장문인 비급 전수 필요", "#ffd452");
+      const msg = sk.needQuest ? sk.questLabel : "장문인 비급 전수 필요";
+      this.addFloater(p.x, p.y - 68, msg, "#ffd452");
       return;
     }
     if (p.cds[actId] > 0) return;
@@ -535,7 +588,7 @@ export class GameEngine {
     if (p.attackT > 0.08 && actId === "attack") return;
     const sw = SWORD_MAP[this.state.equippedSword] || SWORDS[0];
     const sc = this.getSkillScale();
-    const atkSpd = 1 + ((sw.passives && sw.passives.atkSpeedBonus) || 0);
+    const atkSpd = this.getAttackSpeedMult();
     const swSkillMult = 1 + ((sw.passives && sw.passives.skillPowerBonus) || 0);
 
     this.state.mp = Math.max(0, this.state.mp - sk.mp);
@@ -543,15 +596,17 @@ export class GameEngine {
     p.attackKind = actId;
     if (actId === "attack") {
       p.attackT = 0.40 / atkSpd;
+    } else if (actId === "skill6") {
+      p.attackT = Math.max(0.18, 0.26 / sc.speedMult);
     } else {
-      const baseT = actId === "skill3" ? 0.44 : 0.40;
+      const baseT = (actId === "skill3" || actId === "skill8") ? 0.46 : 0.40;
       p.attackT = Math.max(0.20, baseT / sc.speedMult);
     }
     p.attackHitDone = false;
     p.frame = 0;
     p.animT = 0;
 
-    SFX.playSwing(sw.sfx);
+    SFX.playSwing(actId === "skill6" ? "plum" : actId === "skill8" ? "legend" : sw.sfx);
 
     if (actId === "attack") {
       if (p.comboResetT <= 0) p.comboNext = 0;
@@ -572,12 +627,14 @@ export class GameEngine {
         x: p.x + p.dir * 26,
         y: p.y - 32,
         vx: p.dir * Math.round(280 * sc.speedMult),
+        vy: 0,
         dir: p.dir,
         life,
         maxLife: life,
         scale: Math.min(2.1, sc.rangeMult),
         hitRadius: Math.round(30 * sc.rangeMult),
         sw,
+        fxKey: sw.fx,
         dmg: Math.round(this.getAttackPower() * sk.mult * sc.powerMult * swSkillMult),
         hitIds: new Set()
       });
@@ -608,7 +665,186 @@ export class GameEngine {
           color: sw.color
         });
       }
-      this.spawnSwordParticles(p.x, p.y - 34, sw.particle, 26 + sc.tier * 4, p.dir);
+      this.spawnSwordParticles(p.x, p.y - 34, sw.element || sw.particle, 26 + sc.tier * 4, p.dir, sw.color);
+    } else if (actId === "skill4") {
+      // 칠매검: 7갈래 분홍 매화 검기 부채꼴 연사!
+      p.anim = "attack2";
+      p.vx = p.dir * 75;
+      this.addShake(0.18, 4);
+      const dmg = Math.round(this.getAttackPower() * sk.mult * sc.powerMult * swSkillMult);
+      const spd = Math.round(305 * sc.speedMult);
+      const fanCount = 7;
+      for (let i = 0; i < fanCount; i++) {
+        const norm = (i - (fanCount - 1) / 2) / ((fanCount - 1) / 2); // -1 .. +1
+        const delay = i * Math.max(0.018, 0.032 / sc.speedMult);
+        this.delayedSkillEvents.push({
+          t: delay,
+          run: () => {
+            const life = 0.62 * (1 + sc.tier * 0.04);
+            this.projectiles.push({
+              x: p.x + p.dir * 26,
+              y: p.y - 36 + norm * 8,
+              vx: p.dir * (spd - Math.abs(norm) * 28),
+              vy: norm * 72,
+              dir: p.dir,
+              rot: norm * 0.35,
+              life,
+              maxLife: life,
+              scale: Math.min(1.85, 0.95 * sc.rangeMult),
+              hitRadius: Math.round(28 * sc.rangeMult),
+              sw,
+              fxKey: "fx_seven_plum",
+              particleStyle: "plum",
+              dmg,
+              hitIds: new Set()
+            });
+            this.spawnSwordParticles(p.x + p.dir * 26, p.y - 36, "plum", 3, p.dir, "#ff85b3");
+          }
+        });
+      }
+    } else if (actId === "skill5") {
+      // 매화삼농: 도약 후 전방 지면에 3연속 매화 검기 폭발!
+      p.anim = "attack4";
+      p.vx = p.dir * Math.round(210 * Math.min(1.45, sc.speedMult));
+      const baseX = p.x;
+      const dir = p.dir;
+      const dmg = Math.round(this.getAttackPower() * sk.mult * sc.powerMult * swSkillMult);
+      const stepDist = Math.round(62 * sc.rangeMult);
+      const blastR = Math.round(66 * sc.rangeMult);
+      for (let i = 0; i < 3; i++) {
+        const delay = 0.08 + i * Math.max(0.09, 0.16 / sc.speedMult);
+        const ex = clamp(baseX + dir * stepDist * (i + 1), 36, (MAPS[this.mapId].width || CANVAS_W) - 36);
+        this.delayedSkillEvents.push({
+          t: delay,
+          run: () => {
+            this.fxList.push({
+              fxKey: "fx_plum_triple",
+              x: ex,
+              y: GROUND_Y - 34,
+              dir,
+              rot: 0,
+              noSpin: true,
+              scale: Math.min(2.35, (1.28 + i * 0.16) * sc.rangeMult),
+              life: 0.44,
+              maxLife: 0.44,
+              color: "#ff5c8a"
+            });
+            this.addShake(0.20, 5 + i * 1.4);
+            SFX.playSwing("flame");
+            this.spawnSwordParticles(ex, GROUND_Y - 26, "plum", 16, dir, "#ff6699");
+            this.spawnSwordParticles(ex, GROUND_Y - 20, "flame", 8, dir, "#ff9955");
+            this.performAoeHitAt(ex, blastR, dmg);
+          }
+        });
+      }
+    } else if (actId === "skill6") {
+      // 자하신공: 10초간 보랏빛 자하 내공 버프 (공격+35%, 공속+25%, 치명타+20%)
+      p.anim = "attack3";
+      p.vx = 0;
+      const dur = (sk.duration || 10) + sc.tier * 0.5;
+      p.violetAuraT = dur;
+      this.addShake(0.22, 4.5);
+      SFX.playChime(true);
+      this.fxList.push({
+        fxKey: "fx_violet_aura",
+        x: p.x,
+        y: p.y - 36,
+        dir: p.dir,
+        rot: 0,
+        noSpin: true,
+        scale: Math.min(2.1, 1.55 * sc.rangeMult),
+        life: 0.55,
+        maxLife: 0.55,
+        color: "#c266ff"
+      });
+      this.spawnSwordParticles(p.x, p.y - 34, "dark", 14, p.dir, "#c266ff");
+      this.spawnSwordParticles(p.x, p.y - 34, "celestial", 14, p.dir, "#e6b3ff");
+      this.addFloater(p.x, p.y - 76, "자하신공 발동! (" + Math.round(dur) + "초)", "#d896ff");
+    } else if (actId === "skill7") {
+      // 매화검우: 하늘에서 불타는 붉은 영검 10~14자루가 대각선으로 비처럼 쏟아짐!
+      p.anim = "attack3";
+      p.vx = 0;
+      const dir = p.dir;
+      const originX = p.x;
+      const mapW = MAPS[this.mapId].width || CANVAS_W;
+      const swordCount = Math.min(14, 10 + Math.floor(sc.tier / 2));
+      const dmg = Math.round(this.getAttackPower() * sk.mult * sc.powerMult * swSkillMult);
+      const zoneMin = 28;
+      const zoneMax = Math.round(230 * sc.rangeMult);
+      this.addShake(0.26, 4.5);
+      for (let i = 0; i < swordCount; i++) {
+        const delay = i * Math.max(0.035, 0.068 / sc.speedMult);
+        this.delayedSkillEvents.push({
+          t: delay,
+          run: () => {
+            const targetX = clamp(
+              originX + dir * (zoneMin + ((i + Math.random() * 0.7) / swordCount) * (zoneMax - zoneMin)),
+              32,
+              mapW - 32
+            );
+            const startX = targetX - dir * 85;
+            const startY = 36 + Math.random() * 30;
+            const fallTime = Math.max(0.22, 0.34 / sc.speedMult);
+            this.projectiles.push({
+              x: startX,
+              y: startY,
+              vx: (targetX - startX) / fallTime,
+              vy: (GROUND_Y - 18 - startY) / fallTime,
+              dir: -dir, // fx_sword_rain points bottom-left; flip when falling right
+              rot: 0,
+              noSpin: true,
+              life: fallTime + 0.05,
+              maxLife: fallTime + 0.05,
+              scale: Math.min(1.65, 1.05 * sc.rangeMult),
+              hitRadius: Math.round(38 * sc.rangeMult),
+              groundImpact: true,
+              sw,
+              fxKey: "fx_sword_rain",
+              particleStyle: "plum",
+              dmg,
+              hitIds: new Set()
+            });
+          }
+        });
+      }
+    } else if (actId === "skill8") {
+      // 이십사수 매화검법: 화면 전체를 가르는 화산파 궁극 연격!
+      p.anim = "attack4";
+      p.invulnT = Math.max(p.invulnT, 0.85);
+      p.vx = p.dir * Math.round(240 * Math.min(1.4, sc.speedMult));
+      const dmg = Math.round(this.getAttackPower() * sk.mult * sc.powerMult * swSkillMult);
+      const mapW = MAPS[this.mapId].width || CANVAS_W;
+      const waves = 5;
+      this.addShake(0.55, 7.5);
+      this.addFloater(p.x, p.y - 82, "이십사수 매화검법!", "#ffd452");
+      for (let i = 0; i < waves; i++) {
+        const delay = i * Math.max(0.08, 0.13 / sc.speedMult);
+        this.delayedSkillEvents.push({
+          t: delay,
+          run: () => {
+            const camLeft = this.camX;
+            const cx = clamp(camLeft + 90 + (i / (waves - 1)) * (CANVAS_W - 180), 40, mapW - 40);
+            const cy = GROUND_Y - 46 - (i % 2) * 26;
+            this.afterimages.push({ x: p.x, y: p.y, dir: p.dir, tier: this.getCurrentStage().tier, life: 0.24, maxLife: 0.24 });
+            this.fxList.push({
+              fxKey: "fx_24_bloom",
+              x: cx,
+              y: cy,
+              dir: i % 2 === 0 ? 1 : -1,
+              rot: (i - 2) * 0.18,
+              scale: Math.min(2.6, 1.75 * sc.rangeMult),
+              life: 0.48,
+              maxLife: 0.48,
+              color: "#ffd452"
+            });
+            SFX.playSwing("legend");
+            this.spawnSwordParticles(cx, cy, "plum", 16, i % 2 === 0 ? 1 : -1, "#ff6699");
+            this.spawnSwordParticles(cx, cy, "celestial", 12, i % 2 === 0 ? -1 : 1, "#ffd452");
+            // 화면 전체 적 광역 참격
+            this.performScreenCleave(dmg);
+          }
+        });
+      }
     }
 
     if (this.cb.onHudDirty) this.cb.onHudDirty();
@@ -723,6 +959,12 @@ export class GameEngine {
     ql.done.push(q.id);
     const r = q.reward || {};
     const got = [];
+    if (r.skillId && SKILLS[r.skillId]) {
+      if (!this.state.unlockedSkills.includes(r.skillId)) {
+        this.state.unlockedSkills.push(r.skillId);
+      }
+      got.push(SKILLS[r.skillId].name + " 무공 해금");
+    }
     if (r.swordId) {
       const sw = SWORD_MAP[r.swordId];
       this.grantSword(r.swordId, "의뢰 보상");
@@ -898,41 +1140,66 @@ export class GameEngine {
   }
 
   spawnSlashFx(x, y, dir, sw, scale = 1.0, rotOffset = 0) {
+    const elem = (sw && sw.element) || (sw && sw.particle) || "wind";
+    const col = (sw && sw.color) || "#f4ead5";
     this.fxList.push({
-      fxKey: sw.fx,
+      fxKey: "fx_wind", // 모든 검 기본 참격 형태 통일(초승달 호), 검별 색상 틴트 적용
+      isUnifiedSlash: true,
+      tintColor: col,
+      element: elem,
       x, y, dir,
       rot: rotOffset,
       scale,
       life: 0.24,
       maxLife: 0.24,
-      color: sw.color
+      color: col
     });
-    this.spawnSwordParticles(x, y, sw.particle, 10, dir);
+    this.spawnSwordParticles(x, y, elem, 11, dir, col);
   }
 
-  spawnSwordParticles(x, y, style, count, dir = 1) {
+  spawnSwordParticles(x, y, style, count, dir = 1, baseColor = null) {
+    const mapLegacy = { thunder: "electric", steel: "celestial", legend: "plum" };
+    const elem = mapLegacy[style] || style || "wind";
     const palettes = {
-      wind:    ["#fff8e6", "#e3d6be", "#ffffff"],
-      steel:   ["#8ee0ff", "#d4f5ff", "#4ca8f0"],
-      plum:    ["#ff77a3", "#ffc2d8", "#e8386b"],
-      flame:   ["#ff621f", "#ffb72b", "#fff099"],
-      thunder: ["#5ce1ff", "#fff066", "#ffffff"],
-      legend:  ["#ffd452", "#ff5c8a", "#fff7cc"]
+      electric:  [baseColor || "#5ce1ff", "#c97aff", "#ffffff"],
+      flame:     [baseColor || "#ff621f", "#ffb72b", "#fff099"],
+      wind:      [baseColor || "#d6f5ff", "#ffffff", "#a8e6e0"],
+      ice:       [baseColor || "#8eeeff", "#d4faff", "#ffffff"],
+      poison:    [baseColor || "#5cff72", "#a6ff4d", "#1fa845"],
+      plum:      [baseColor || "#ff77a3", "#ffc2d8", "#ffd452"],
+      dark:      [baseColor || "#ff365c", "#a442ff", "#381448"],
+      celestial: [baseColor || "#a8e6ff", "#ffffff", "#ffe8a6"]
     };
-    const pal = palettes[style] || palettes.wind;
+    const pal = palettes[elem] || palettes.wind;
     for (let i = 0; i < count; i++) {
-      const ang = (Math.random() - 0.5) * 1.8 + (dir < 0 ? Math.PI : 0);
-      const spd = 34 + Math.random() * 96;
+      const ang = (Math.random() - 0.5) * 1.85 + (dir < 0 ? Math.PI : 0);
+      const spd = elem === "electric" ? 55 + Math.random() * 120
+                : elem === "wind" ? 65 + Math.random() * 115
+                : elem === "poison" ? 18 + Math.random() * 48
+                : 34 + Math.random() * 92;
+      const vyBase = elem === "flame" ? -38
+                   : elem === "poison" ? -34
+                   : elem === "dark" ? -24
+                   : elem === "ice" ? -8
+                   : -12;
+      const grav = elem === "flame" ? -38
+                 : elem === "poison" ? -22
+                 : elem === "dark" ? -14
+                 : elem === "plum" ? 26
+                 : elem === "wind" ? 6
+                 : elem === "electric" ? 10
+                 : 48;
       this.particles.push({
-        x: x + (Math.random() - 0.5) * 16,
-        y: y + (Math.random() - 0.5) * 16,
+        x: x + (Math.random() - 0.5) * 18,
+        y: y + (Math.random() - 0.5) * 18,
         vx: Math.cos(ang) * spd,
-        vy: Math.sin(ang) * spd - (style === "flame" ? 34 : 12),
-        life: 0.28 + Math.random() * 0.28,
-        maxLife: 0.56,
+        vy: Math.sin(ang) * spd + vyBase,
+        life: (elem === "electric" ? 0.16 : 0.28) + Math.random() * 0.26,
+        maxLife: 0.54,
         color: pal[i % pal.length],
-        sz: style === "plum" || style === "legend" ? 3 : 2,
-        gravity: style === "flame" ? -35 : style === "plum" ? 28 : 55
+        sz: elem === "plum" || elem === "ice" ? 3 : 2,
+        shape: elem,
+        gravity: grav
       });
     }
   }
@@ -1010,6 +1277,20 @@ export class GameEngine {
     }
     if (p.invulnT > 0) p.invulnT = Math.max(0, p.invulnT - dt);
     if (p.flashT > 0) p.flashT = Math.max(0, p.flashT - dt);
+    if (p.violetAuraT > 0) {
+      p.violetAuraT = Math.max(0, p.violetAuraT - dt);
+      if (Math.random() < 0.45) {
+        this.spawnSwordParticles(p.x + (Math.random() - 0.5) * 24, p.y - 12 - Math.random() * 38, "dark", 1, p.dir, "#c97aff");
+      }
+    }
+    for (let i = this.delayedSkillEvents.length - 1; i >= 0; i--) {
+      const ev = this.delayedSkillEvents[i];
+      ev.t -= dt;
+      if (ev.t <= 0) {
+        this.delayedSkillEvents.splice(i, 1);
+        ev.run();
+      }
+    }
     if (p.comboResetT > 0) {
       p.comboResetT -= dt;
       if (p.comboResetT <= 0) p.comboStep = 0;
@@ -1202,17 +1483,59 @@ export class GameEngine {
     }
   }
 
+  performAoeHitAt(centerX, radius, dmg) {
+    const sw = SWORD_MAP[this.state.equippedSword] || SWORDS[0];
+    let hitAny = false;
+    if (MAPS[this.mapId].hasDummy && Math.abs(this.dummy.x - centerX) <= radius) {
+      this.hitDummy(dmg, this.dummy.x >= centerX ? 1 : -1, sw, true);
+      hitAny = true;
+    }
+    for (const e of this.enemies) {
+      if (e.dead) continue;
+      if (Math.abs(e.x - centerX) <= radius + (e.isBoss ? 30 : 12)) {
+        this.damageEnemy(e, dmg, e.x >= centerX ? 1 : -1, sw, true);
+        hitAny = true;
+      }
+    }
+    if (hitAny) {
+      this.hitstop = 4;
+      SFX.playHit(true);
+    }
+  }
+
+  performScreenCleave(dmg) {
+    const sw = SWORD_MAP[this.state.equippedSword] || SWORDS[0];
+    const left = this.camX - 24;
+    const right = this.camX + CANVAS_W + 24;
+    let hitAny = false;
+    if (MAPS[this.mapId].hasDummy && this.dummy.x >= left && this.dummy.x <= right) {
+      this.hitDummy(dmg, this.player.dir, sw, true);
+      hitAny = true;
+    }
+    for (const e of this.enemies) {
+      if (e.dead) continue;
+      if (e.x >= left && e.x <= right) {
+        this.damageEnemy(e, dmg, e.x >= this.player.x ? 1 : -1, sw, true);
+        hitAny = true;
+      }
+    }
+    if (hitAny) {
+      this.hitstop = 4;
+      SFX.playHit(true);
+    }
+  }
+
   hitDummy(dmg, dir, sw, heavy) {
     this.dummy.wobbleV = dir * (heavy ? 18 : 12);
     this.dummy.flash = 0.12;
     this.dummy.combo++;
     this.dummy.comboT = 2.0;
-    this.spawnSwordParticles(this.dummy.x, this.dummy.y - 36, sw.particle, heavy ? 14 : 8, dir);
+    this.spawnSwordParticles(this.dummy.x, this.dummy.y - 36, sw.element || sw.particle, heavy ? 14 : 8, dir, sw.color);
     this.addFloater(this.dummy.x + (Math.random() - 0.5) * 18, this.dummy.y - 66, String(dmg), heavy ? "#ffd452" : "#ffffff");
   }
 
   damageEnemy(e, dmg, dir, sw, heavy) {
-    const critRate = 0.05 + ((sw.passives && sw.passives.critBonus) || 0);
+    const critRate = 0.05 + ((sw.passives && sw.passives.critBonus) || 0) + (this.player && this.player.violetAuraT > 0 ? 0.20 : 0);
     const isCrit = Math.random() < critRate;
     const finalDmg = isCrit ? Math.round(dmg * 1.65) : dmg;
     e.hp = Math.max(0, e.hp - finalDmg);
@@ -1227,7 +1550,7 @@ export class GameEngine {
       const heal = Math.max(1, Math.round(finalDmg * ls));
       this.state.hp = Math.min(this.getMaxHp(), this.state.hp + heal);
     }
-    this.spawnSwordParticles(e.x, e.y - (e.isBoss ? 48 : 30), sw.particle, heavy || isCrit ? 14 : 8, dir);
+    this.spawnSwordParticles(e.x, e.y - (e.isBoss ? 48 : 30), sw.element || sw.particle, heavy || isCrit ? 14 : 8, dir, sw.color);
     const txt = isCrit ? "치명! " + finalDmg : String(finalDmg);
     const col = isCrit ? "#ff6b8b" : heavy ? "#ffd452" : "#ffffff";
     this.addFloater(e.x + (Math.random() - 0.5) * 16, e.y - (e.isBoss ? 92 : 62), txt, col);
@@ -1267,32 +1590,41 @@ export class GameEngine {
       this.addFloater(e.x, fy, (sh ? sh.name : "검조각") + " +" + shardGain, sh ? sh.color : "#8ad8ff", "icon_shard_sword");
     }
 
-    // 비급 페이지 드롭
+    // 비급 페이지 드롭 (2단계: 삼연참/매화삼농, 3단계: 만개/매화삼농/매화검우)
     let pageGain = 0;
     if (r.pageMin) pageGain = r.pageMin;
     else if (r.pageChance && Math.random() < r.pageChance) pageGain = 1;
     let pageId = r.pageId;
+    if (e.stageNum === 2 && pageGain > 0 && Math.random() < 0.45) {
+      pageId = "page_skill5";
+    } else if (e.stageNum === 3 && pageGain > 0) {
+      const roll = Math.random();
+      if (roll < 0.38) pageId = "page_skill7";
+      else if (roll < 0.62) pageId = "page_skill5";
+    }
     if (e.littleNamed) {
-      // 단계별 비급만: 1단계 낙화, 2단계 삼연참, 3단계 만개
-      const stagePage = { 1: "page_skill1", 2: "page_skill2", 3: "page_skill3" }[e.stageNum];
-      if (stagePage) {
-        pageId = stagePage;
+      const stagePages = {
+        1: ["page_skill1"],
+        2: ["page_skill2", "page_skill5"],
+        3: ["page_skill3", "page_skill5", "page_skill7"]
+      }[e.stageNum];
+      if (stagePages && stagePages.length) {
+        pageId = stagePages[Math.floor(Math.random() * stagePages.length)];
         const chance = Math.min(0.85, (r.pageChance || 0.15) + 0.35);
         if (pageGain === 0 && Math.random() < chance) pageGain = 1;
       }
     }
     if (pageGain > 0 && pageId) {
-      r = { ...r, pageId };
-    }
-    if (pageGain > 0 && r.pageId) {
-      this.state.skillPages[r.pageId] = (this.state.skillPages[r.pageId] || 0) + pageGain;
+      this.state.skillPages[pageId] = (this.state.skillPages[pageId] || 0) + pageGain;
       const pageLabels = {
         page_skill1: "낙화 비급 페이지",
         page_skill2: "삼연참 비급 페이지",
-        page_skill3: "만개 비급 페이지"
+        page_skill3: "만개 비급 페이지",
+        page_skill5: "매화삼농 비급 페이지",
+        page_skill7: "매화검우 비급 페이지"
       };
       fy -= 20;
-      this.addFloater(e.x, fy, (pageLabels[r.pageId] || "비급") + " +" + pageGain, "#ffe89e");
+      this.addFloater(e.x, fy, (pageLabels[pageId] || "비급") + " +" + pageGain, "#ffe89e");
     }
 
     // 단계별 영단 조각 드롭 (쉬운 사냥터에서는 상위 영단 조각 절대 미드롭)
@@ -1491,25 +1823,48 @@ export class GameEngine {
     for (let i = this.projectiles.length - 1; i >= 0; i--) {
       const pr = this.projectiles[i];
       pr.x += pr.vx * dt;
+      if (pr.vy) pr.y += pr.vy * dt;
       pr.life -= dt;
 
       if (Math.random() < 0.65) {
-        this.spawnSwordParticles(pr.x, pr.y, pr.sw.particle, 1, pr.dir);
+        this.spawnSwordParticles(pr.x, pr.y, pr.particleStyle || pr.sw.element || pr.sw.particle, 1, pr.dir, pr.sw.color);
       }
 
-      if (MAPS[this.mapId].hasDummy && !pr.hitIds.has("dummy") && Math.abs(pr.x - this.dummy.x) < 34) {
-        pr.hitIds.add("dummy");
-        this.hitDummy(pr.dmg, pr.dir, pr.sw, true);
-        SFX.playHit(true);
+      if (pr.groundImpact && pr.y >= GROUND_Y - 16) {
+        // 매화검우 지면 충돌 폭발!
+        this.fxList.push({
+          fxKey: "fx_plum_triple",
+          x: pr.x,
+          y: GROUND_Y - 20,
+          dir: 1,
+          rot: 0,
+          noSpin: true,
+          scale: 0.72 * (pr.scale || 1),
+          life: 0.28,
+          maxLife: 0.28,
+          color: "#ff5c8a"
+        });
+        this.spawnSwordParticles(pr.x, GROUND_Y - 16, "plum", 7, 1, "#ff6699");
+        this.performAoeHitAt(pr.x, pr.hitRadius || 38, pr.dmg);
+        this.projectiles.splice(i, 1);
+        continue;
       }
 
-      for (const e of this.enemies) {
-        if (e.dead || pr.hitIds.has(e)) continue;
-        const rad = pr.hitRadius || 30;
-        if (Math.abs(pr.x - e.x) < (e.isBoss ? rad + 18 : rad)) {
-          pr.hitIds.add(e);
-          this.damageEnemy(e, pr.dmg, pr.dir, pr.sw, true);
+      if (!pr.groundImpact) {
+        if (MAPS[this.mapId].hasDummy && !pr.hitIds.has("dummy") && Math.abs(pr.x - this.dummy.x) < (pr.hitRadius || 34)) {
+          pr.hitIds.add("dummy");
+          this.hitDummy(pr.dmg, pr.dir, pr.sw, true);
           SFX.playHit(true);
+        }
+
+        for (const e of this.enemies) {
+          if (e.dead || pr.hitIds.has(e)) continue;
+          const rad = pr.hitRadius || 30;
+          if (Math.abs(pr.x - e.x) < (e.isBoss ? rad + 18 : rad)) {
+            pr.hitIds.add(e);
+            this.damageEnemy(e, pr.dmg, pr.dir, pr.sw, true);
+            SFX.playHit(true);
+          }
         }
       }
 
@@ -1637,8 +1992,45 @@ export class GameEngine {
     for (const pt of this.particles) {
       ctx.save();
       ctx.globalAlpha = clamp(pt.life / pt.maxLife, 0, 1);
+      const px = Math.round(pt.x - camX);
+      const py = Math.round(pt.y);
       ctx.fillStyle = pt.color;
-      ctx.fillRect(Math.round(pt.x - camX), Math.round(pt.y), pt.sz, pt.sz);
+      if (pt.shape === "electric") {
+        // 지직 번개 스파크(짧은 꺾인 선)
+        ctx.strokeStyle = pt.color;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(px - 3, py - 2);
+        ctx.lineTo(px, py);
+        ctx.lineTo(px + 2, py - 3);
+        ctx.lineTo(px + 4, py + 1);
+        ctx.stroke();
+      } else if (pt.shape === "wind") {
+        // 가볍게 흐르는 바람 결
+        ctx.fillRect(px - 3, py, 7, 1.5);
+      } else if (pt.shape === "ice") {
+        // 4각 서리 결정 마름모
+        ctx.fillRect(px, py - 2, 2, 5);
+        ctx.fillRect(px - 2, py, 6, 1.5);
+      } else if (pt.shape === "poison") {
+        // 보글거리는 독기 방울
+        ctx.strokeStyle = pt.color;
+        ctx.lineWidth = 1;
+        ctx.strokeRect(px - 1, py - 1, 3, 3);
+      } else if (pt.shape === "plum") {
+        // 나풀거리는 매화 꽃잎
+        ctx.fillRect(px, py, 3, 2);
+        ctx.fillRect(px + 1, py + 1, 2, 2);
+      } else if (pt.shape === "celestial") {
+        // 정갈한 검기 별빛 반짝임
+        ctx.fillRect(px, py - 1, 1.5, 4);
+        ctx.fillRect(px - 1, py, 4, 1.5);
+      } else if (pt.shape === "dark") {
+        // 검붉은 암기 연기
+        ctx.fillRect(px - 1, py - 1, 3, 3);
+      } else {
+        ctx.fillRect(px, py, pt.sz, pt.sz);
+      }
       ctx.restore();
     }
 
@@ -1908,6 +2300,16 @@ export class GameEngine {
     }
 
     this.drawShadow(ctx, sx, p.y, 17);
+    if (p.violetAuraT > 0 && IMG.fx_violet_aura) {
+      const pulse = 1 + Math.sin(this.time * 9) * 0.08;
+      const sz = Math.round(74 * pulse);
+      ctx.save();
+      ctx.translate(sx, Math.round(p.y - 34));
+      ctx.globalCompositeOperation = "lighter";
+      ctx.globalAlpha = 0.65;
+      ctx.drawImage(IMG.fx_violet_aura, -sz / 2, -sz / 2, sz, sz);
+      ctx.restore();
+    }
     this.drawSheetChar(ctx, tier, p.anim, p.frame, sx, p.y, p.dir, p.flashT > 0, 1.0);
     this.drawEquippedSword(ctx, meta, p, sx);
   }
@@ -1981,6 +2383,20 @@ export class GameEngine {
     ctx.drawImage(this.flashCanvas, 0, 0, sw, sh, dx, dy, dw, dh);
   }
 
+  drawTintedSprite(img, tintColor) {
+    const tc = this.tintCtx;
+    const w = img.width || 64;
+    const h = img.height || 64;
+    tc.clearRect(0, 0, 96, 96);
+    tc.globalCompositeOperation = "source-over";
+    tc.drawImage(img, 0, 0, w, h);
+    tc.globalCompositeOperation = "source-atop";
+    tc.fillStyle = tintColor;
+    tc.fillRect(0, 0, w, h);
+    tc.globalCompositeOperation = "source-over";
+    return { canvas: this.tintCanvas, w, h };
+  }
+
   drawVfx(ctx, camX) {
     for (const fx of this.fxList) {
       const img = IMG[fx.fxKey];
@@ -1992,26 +2408,35 @@ export class GameEngine {
       ctx.save();
       ctx.translate(Math.round(fx.x - camX), Math.round(fx.y));
       if (fx.dir < 0) ctx.scale(-1, 1);
-      ctx.rotate(fx.rot + t * 0.45);
+      ctx.rotate(fx.rot + (fx.noSpin ? 0 : t * 0.45));
       ctx.globalAlpha = alpha;
-      ctx.drawImage(img, -sz / 2, -sz / 2, sz, sz);
-      ctx.globalCompositeOperation = "lighter";
-      ctx.globalAlpha = alpha * 0.5;
-      ctx.drawImage(img, -sz / 2, -sz / 2, sz, sz);
+      if (fx.isUnifiedSlash && fx.tintColor) {
+        const tinted = this.drawTintedSprite(img, fx.tintColor);
+        ctx.drawImage(tinted.canvas, 0, 0, tinted.w, tinted.h, -sz / 2, -sz / 2, sz, sz);
+        ctx.globalCompositeOperation = "lighter";
+        ctx.globalAlpha = alpha * 0.45;
+        ctx.drawImage(img, -sz * 0.42, -sz * 0.42, sz * 0.84, sz * 0.84);
+      } else {
+        ctx.drawImage(img, -sz / 2, -sz / 2, sz, sz);
+        ctx.globalCompositeOperation = "lighter";
+        ctx.globalAlpha = alpha * 0.5;
+        ctx.drawImage(img, -sz / 2, -sz / 2, sz, sz);
+      }
       ctx.restore();
     }
 
     for (const pr of this.projectiles) {
-      const img = IMG[pr.sw.fx];
+      const img = IMG[pr.fxKey || pr.sw.fx];
       if (!img) continue;
+      const sz = Math.round(64 * (pr.scale || 1));
       ctx.save();
       ctx.translate(Math.round(pr.x - camX), Math.round(pr.y));
       if (pr.dir < 0) ctx.scale(-1, 1);
-      ctx.rotate(0.4);
-      ctx.drawImage(img, -34, -34, 68, 68);
+      ctx.rotate(pr.rot !== undefined ? pr.rot : 0.4);
+      ctx.drawImage(img, -sz / 2, -sz / 2, sz, sz);
       ctx.globalCompositeOperation = "lighter";
-      ctx.globalAlpha = 0.55;
-      ctx.drawImage(img, -36, -36, 72, 72);
+      ctx.globalAlpha = 0.5;
+      ctx.drawImage(img, -sz * 0.54, -sz * 0.54, sz * 1.08, sz * 1.08);
       ctx.restore();
     }
   }

@@ -1,8 +1,8 @@
-import { loadAllAssets } from "./assets.js?v=v10";
-import { GameEngine } from "./engine.js?v=v10";
-import { GameUI } from "./ui.js?v=v10";
-import { STORY_SCRIPTS, SWORD_MAP } from "./data.js?v=v10";
-import { MAPS } from "./maps.js?v=v10";
+import { loadAllAssets } from "./assets.js?v=v11";
+import { GameEngine } from "./engine.js?v=v11";
+import { GameUI } from "./ui.js?v=v11";
+import { STORY_SCRIPTS, SWORD_MAP } from "./data.js?v=v11";
+import { MAPS } from "./maps.js?v=v11";
 
 async function boot() {
   const canvas = document.getElementById("game");
@@ -69,7 +69,11 @@ async function boot() {
       engine.state.mp = engine.getMaxMp();
     }
     if (q.get("silver")) engine.state.silver = parseInt(q.get("silver"), 10) || 0;
-    if (q.get("unlock") === "all") engine.state.unlockedSkills = ["skill1", "skill2", "skill3"];
+    if (q.get("unlock") === "all") engine.state.unlockedSkills = ["skill1", "skill2", "skill3", "skill4", "skill5", "skill6", "skill7", "skill8"];
+    if (q.get("slots")) {
+      const sl = q.get("slots").split(",").filter(Boolean).slice(0, 3);
+      if (sl.length === 3) engine.state.skillSlots = sl;
+    }
     const sw = q.get("sword");
     if (sw && SWORD_MAP[sw]) {
       if (!engine.state.ownedSwords.includes(sw)) engine.state.ownedSwords.push(sw);
@@ -92,7 +96,7 @@ async function boot() {
       engine.state.elixirShards = { elixir_1: 12, elixir_2: 8, elixir_3: 5 };
       engine.state.elixirsUsed = { elixir_1: 3, elixir_2: 1, elixir_3: 0 };
       engine.state.shards = { shard_steel: 14, shard_plum: 9, shard_flame: 6 };
-      engine.state.skillPages = { page_skill1: 5, page_skill2: 4, page_skill3: 3 };
+      engine.state.skillPages = { page_skill1: 5, page_skill2: 4, page_skill3: 3, page_skill5: 6, page_skill7: 4 };
     }
     if (q.get("modal")) ui.openModal(q.get("modal"));
   }
