@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#14171c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="description" content="여행 사진을 날짜·지도별로 자동 정리하고, 베스트 컷을 골라 앨범으로 저장·공유해요. 사진은 브라우저 밖으로 나가지 않아요.">
+<title>트립로그 · 여행 사진 정리</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/svg+xml" href="icons/icon.svg?v=1">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=1">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=1">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" crossorigin="anonymous">
+<link rel="stylesheet" href="css/style.css?v=1">
+</head>
+<body>
+<header id="top">
+  <a id="home" href="../" title="Hun's Games &amp; Tools로" aria-label="Hun's Games &amp; Tools 홈">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>
+  </a>
+  <div class="brand">
+    <h1>트립로그</h1>
+    <span class="sub">여행 사진 정리</span>
+  </div>
+  <span class="sp"></span>
+  <span id="privacy" class="privacy" title="사진은 이 브라우저 안에서만 처리되고 어디에도 업로드되지 않아요">🔒 <span class="lbl">기기 안에서만 처리</span></span>
+  <button id="btnAdd" class="btn small" type="button" hidden>＋ 사진 추가</button>
+  <button id="btnReset" class="btn small ghost" type="button" hidden title="모두 비우고 처음부터">비우기</button>
+</header>
+
+<main id="main">
+  <!-- 시작 화면 -->
+  <section id="welcome" class="welcome">
+    <div class="hero">
+      <p class="eyebrow">TRAVEL PHOTO ORGANIZER</p>
+      <h2>여행 사진을 넣으면<br><em>날짜·지도별</em>로 알아서 정리해요</h2>
+      <p class="lead">흔들린 사진과 비슷한 연속 사진을 골라내고, 베스트 컷으로 여행 앨범을 만들어요.<br>모든 처리는 이 기기 안에서만 하고, 사진은 서버로 올라가지 않아요.</p>
+    </div>
+    <div id="drop" class="drop" tabindex="0" role="button" aria-label="사진을 끌어다 놓거나 눌러서 선택">
+      <div class="drop-icon" aria-hidden="true">
+        <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="14" width="48" height="38" rx="6"/><circle cx="23" cy="28" r="4"/><path d="M10 46l14-13 10 9 8-7 12 11"/></svg>
+      </div>
+      <p class="drop-title">사진을 여기에 끌어다 놓으세요</p>
+      <p class="drop-sub">JPEG · PNG · WebP · HEIC(아이폰 사진) 지원</p>
+      <div class="drop-actions">
+        <button id="btnPick" class="btn primary big" type="button">🖼 사진 선택</button>
+        <button id="btnFolder" class="btn big desktop-only" type="button">📁 폴더 선택</button>
+        <button id="btnSample" class="btn accent big" type="button">✨ 샘플 여행으로 체험하기</button>
+      </div>
+      <p class="drop-note">샘플은 제주 2박 3일 여행 사진 13장을 즉석에서 그려서 만들어요.</p>
+    </div>
+    <ul class="features">
+      <li><b>📅 날짜·지도별 자동 정리</b><span>촬영 시각으로 Day별 타임라인, GPS로 방문 장소와 이동 거리</span></li>
+      <li><b>★ 베스트 컷 선별</b><span>흔들림·중복 연속 사진을 찾아 가장 선명한 컷을 추천</span></li>
+      <li><b>📖 앨범 저장·공유</b><span>요약 카드 PNG, 단독 HTML 앨범, 정리된 ZIP</span></li>
+    </ul>
+  </section>
+
+  <!-- 작업 화면 -->
+  <section id="work" hidden>
+    <div id="loadbar" class="loadbar" hidden>
+      <div class="loadbar-text"><span id="loadMsg">사진을 읽는 중…</span><span id="loadPct"></span></div>
+      <div class="bar"><i id="loadFill"></i></div>
+    </div>
+
+    <nav id="tabs" class="tabs" role="tablist" aria-label="보기 전환">
+      <button role="tab" data-tab="timeline" aria-selected="true" type="button"><span class="ic">🗂</span>타임라인</button>
+      <button role="tab" data-tab="map" aria-selected="false" type="button"><span class="ic">🗺</span>지도</button>
+      <button role="tab" data-tab="cull" aria-selected="false" type="button"><span class="ic">★</span>선별</button>
+      <button role="tab" data-tab="album" aria-selected="false" type="button"><span class="ic">📖</span>앨범·공유</button>
+    </nav>
+
+    <div id="stats" class="stats" aria-live="polite"></div>
+
+    <!-- 타임라인 -->
+    <section id="view-timeline" class="view" role="tabpanel">
+      <div class="toolbar">
+        <div id="dayChipsTL" class="chips" aria-label="Day 필터"></div>
+        <span class="sp"></span>
+        <label class="chk"><input type="checkbox" id="tlHideExcluded"> 제외한 사진 숨기기</label>
+      </div>
+      <div id="timeline"></div>
+    </section>
+
+    <!-- 지도 -->
+    <section id="view-map" class="view" role="tabpanel" hidden>
+      <div class="toolbar">
+        <div id="dayChipsMap" class="chips" aria-label="Day 필터"></div>
+        <span class="sp"></span>
+        <button id="btnGeo" class="btn small" type="button" title="OpenStreetMap에서 장소 이름을 찾아요 (장소마다 1초에 한 번)">📍 장소명 자동 채우기</button>
+      </div>
+      <div class="mapwrap">
+        <div id="map"></div>
+        <div id="mapFallback" class="map-fallback" hidden></div>
+      </div>
+      <p id="mapNote" class="note"></p>
+      <div id="stopList" class="stoplist"></div>
+    </section>
+
+    <!-- 선별 -->
+    <section id="view-cull" class="view" role="tabpanel" hidden>
+      <div id="analyzeBar" class="loadbar" hidden>
+        <div class="loadbar-text"><span id="analyzeMsg">사진을 분석하는 중…</span><span id="analyzePct"></span></div>
+        <div class="bar"><i id="analyzeFill"></i></div>
+      </div>
+      <div class="panel smart">
+        <div class="smart-actions">
+          <button id="quickStart" class="btn primary" type="button">▶ 빠른 선별 시작</button>
+          <button id="actDupBest" class="btn" type="button">중복 중 베스트만 남기기</button>
+          <button id="actBlur" class="btn" type="button">흔들린 사진 일괄 제외</button>
+          <button id="actReset" class="btn ghost" type="button">선별 초기화</button>
+        </div>
+        <div class="sens">
+          <label for="blurSens">흔들림 감지 민감도 <output id="blurSensVal">보통</output></label>
+          <input type="range" id="blurSens" min="0" max="100" value="50" step="5">
+          <label for="dupSens">중복 판단 기준 <output id="dupSensVal">보통</output></label>
+          <input type="range" id="dupSens" min="0" max="100" value="50" step="5">
+        </div>
+      </div>
+      <div class="toolbar">
+        <div id="cullChips" class="chips" aria-label="선별 필터"></div>
+      </div>
+      <div id="cullGrid" class="grid"></div>
+    </section>
+
+    <!-- 앨범 -->
+    <section id="view-album" class="view" role="tabpanel" hidden>
+      <div class="panel album-edit">
+        <label class="fld"><span>여행 제목</span><input id="tripTitle" type="text" maxlength="60" placeholder="예) 제주 봄 여행"></label>
+        <label class="fld"><span>한 줄 요약</span><input id="tripSummary" type="text" maxlength="120" placeholder="예) 바다와 오름, 그리고 맛있는 것들"></label>
+        <div class="seg" role="group" aria-label="앨범에 넣을 사진">
+          <button type="button" data-mode="keep" class="on">베스트 + 보관</button>
+          <button type="button" data-mode="best">베스트만</button>
+        </div>
+      </div>
+      <div class="exports">
+        <button id="expCard" class="btn export" type="button"><b>🖼 공유용 요약 카드</b><span>1080×1350 PNG · 카톡·인스타 공유</span></button>
+        <button id="expHtml" class="btn export" type="button"><b>📄 단독 HTML 여행 앨범</b><span>사진·지도가 들어간 파일 하나</span></button>
+        <button id="expZip" class="btn export" type="button"><b>🗜 정리된 사진 ZIP</b><span>Day·시간·장소별 폴더와 파일 이름</span></button>
+      </div>
+      <p id="exportMsg" class="note" aria-live="polite"></p>
+      <article id="albumPreview" class="album"></article>
+    </section>
+  </section>
+</main>
+
+<input id="fileIn" type="file" accept="image/*,.heic,.heif" multiple hidden>
+<input id="dirIn" type="file" webkitdirectory multiple hidden>
+
+<!-- 빠른 선별 뷰어 -->
+<div id="quick" class="quick" hidden role="dialog" aria-modal="true" aria-label="빠른 선별">
+  <div class="quick-top">
+    <button id="qClose" class="iconbtn" type="button" aria-label="빠른 선별 닫기">✕</button>
+    <span id="qCount" class="q-count"></span>
+    <span id="qStatus" class="q-status"></span>
+  </div>
+  <div id="qStage" class="quick-stage">
+    <img id="qImg" alt="">
+    <div id="qStamp" class="q-stamp" hidden></div>
+    <button id="qPrev" class="q-nav prev" type="button" aria-label="이전 사진">‹</button>
+    <button id="qNext" class="q-nav next" type="button" aria-label="다음 사진">›</button>
+  </div>
+  <div class="quick-info">
+    <div id="qMeta" class="q-meta"></div>
+    <div id="qStrip" class="q-strip" hidden></div>
+  </div>
+  <div class="quick-actions">
+    <button id="qExclude" class="qa exclude" type="button"><b>✕</b><span>제외</span></button>
+    <button id="qBest" class="qa best" type="button"><b>★</b><span>베스트</span></button>
+    <button id="qKeep" class="qa keep" type="button"><b>✓</b><span>보관</span></button>
+  </div>
+  <p class="quick-hint">밀어서: ← 제외 · → 보관 · ↑ 베스트 &nbsp;|&nbsp; 키보드: X 제외 · K/Space 보관 · B 베스트 · ←/→ 이동</p>
+</div>
+
+<!-- 사진 크게 보기 -->
+<div id="lightbox" class="lightbox" hidden role="dialog" aria-modal="true" aria-label="사진 크게 보기">
+  <button id="lbClose" class="iconbtn lb-close" type="button" aria-label="닫기">✕</button>
+  <button id="lbPrev" class="q-nav prev" type="button" aria-label="이전 사진">‹</button>
+  <img id="lbImg" alt="">
+  <button id="lbNext" class="q-nav next" type="button" aria-label="다음 사진">›</button>
+  <div class="lb-bottom">
+    <div id="lbMeta" class="lb-meta"></div>
+    <div class="lb-actions">
+      <button data-st="exclude" class="qa exclude" type="button"><b>✕</b><span>제외</span></button>
+      <button data-st="best" class="qa best" type="button"><b>★</b><span>베스트</span></button>
+      <button data-st="keep" class="qa keep" type="button"><b>✓</b><span>보관</span></button>
+    </div>
+  </div>
+</div>
+
+<!-- 요약 카드 결과 -->
+<div id="cardModal" class="modal" hidden role="dialog" aria-modal="true" aria-label="공유용 요약 카드">
+  <div class="modal-box">
+    <div class="modal-head"><b>공유용 요약 카드</b><button class="iconbtn" data-close type="button" aria-label="닫기">✕</button></div>
+    <img id="cardImg" alt="여행 요약 카드 미리보기">
+    <div class="modal-actions">
+      <button id="cardShare" class="btn primary" type="button">공유하기</button>
+      <button id="cardSave" class="btn" type="button">PNG 저장</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast" hidden role="status"></div>
+<div id="pageDrop" class="page-drop" hidden>여기에 놓으면 사진을 추가해요</div>
+
+<script src="https://cdn.jsdelivr.net/npm/exifr@7.1.3/dist/full.umd.js" crossorigin="anonymous" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" crossorigin="anonymous" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js" crossorigin="anonymous" defer></script>
+<script type="module" src="js/app.js?v=1"></script>
+</body>
+</html>
