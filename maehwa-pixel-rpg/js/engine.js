@@ -3,10 +3,10 @@ import {
   getStageForLevel, expForNextLevel, getSkillScaling,
   ELIXIRS, ELIXIR_MAP, BREAKTHROUGHS, POTION_ITEMS, POTION_MAP,
   SWORDS, SWORD_MAP, SHARD_MAP, CRAFT_MATERIALS, CRAFT_MATERIAL_MAP, SKILLS, SKILL_SCROLLS, QUESTS, SPRITE_META, STORY_SCRIPTS
-} from "./data.js?v=v14";
-import { IMG } from "./assets.js?v=v14";
-import { SFX } from "./audio.js?v=v14";
-import { MAPS, renderMapBackground, getMapLabels } from "./maps.js?v=v14";
+} from "./data.js?v=v15";
+import { IMG } from "./assets.js?v=v15";
+import { SFX } from "./audio.js?v=v15";
+import { MAPS, renderMapBackground, getMapLabels } from "./maps.js?v=v15";
 
 const SAVE_KEY = "maehwa_v5_save";
 
@@ -474,52 +474,52 @@ export class GameEngine {
       bandit_1: {
         name: "산적", sprite: "bandit_sd", isBoss: false, scale: 1.0,
         hp: 95, atk: 10, speed: 52, reach: 44, aggro: 210,
-        rewards: { exp: 14, silver: [12, 20], shardId: "shard_steel", shardChance: 0.35, elixirId: "elixir_1", pillChance: 0.24 }
+        rewards: { exp: 14, silver: [12, 20], shardId: "shard_steel", shardChance: 0.26, elixirId: "elixir_1", pillChance: 0.18 }
       },
       wolf_1: {
         name: "산늑대", sprite: "wolf", isBoss: false, scale: 1.0,
         hp: 115, atk: 13, speed: 78, reach: 48, aggro: 240,
-        rewards: { exp: 18, silver: [15, 24], shardId: "shard_steel", shardChance: 0.38, elixirId: "elixir_1", pillChance: 0.26 }
+        rewards: { exp: 18, silver: [15, 24], shardId: "shard_steel", shardChance: 0.28, elixirId: "elixir_1", pillChance: 0.20 }
       },
       boar_1: {
         name: "산멧돼지", sprite: "boar", isBoss: false, scale: 1.0,
         hp: 130, atk: 14, speed: 70, reach: 46, aggro: 230,
-        rewards: { exp: 20, silver: [16, 26], shardId: "shard_steel", shardChance: 0.38, elixirId: "elixir_1", pillChance: 0.26 }
+        rewards: { exp: 20, silver: [16, 26], shardId: "shard_steel", shardChance: 0.28, elixirId: "elixir_1", pillChance: 0.20 }
       },
       boar_2: {
         name: "멧돼지", sprite: "boar", isBoss: false, scale: 1.0,
         hp: 270, atk: 25, speed: 76, reach: 48, aggro: 250,
-        rewards: { exp: 36, silver: [34, 48], shardId: "shard_plum", shardChance: 0.34, pageId: "page_skill2", pageChance: 0.20, elixirId: "elixir_2", pillChance: 0.30 }
+        rewards: { exp: 36, silver: [34, 48], shardId: "shard_plum", shardChance: 0.25, pageId: "page_skill2", pageChance: 0.14, elixirId: "elixir_2", pillChance: 0.22 }
       },
       ronin_2: {
         name: "검객 낭인", sprite: "ronin", isBoss: false, scale: 1.0,
         hp: 230, atk: 23, speed: 64, reach: 52, aggro: 240,
-        rewards: { exp: 32, silver: [30, 44], shardId: "shard_plum", shardChance: 0.34, pageId: "page_skill2", pageChance: 0.20, elixirId: "elixir_2", pillChance: 0.30 }
+        rewards: { exp: 32, silver: [30, 44], shardId: "shard_plum", shardChance: 0.25, pageId: "page_skill2", pageChance: 0.14, elixirId: "elixir_2", pillChance: 0.22 }
       },
       ronin_3: {
         name: "정예 낭인", sprite: "ronin", isBoss: false, scale: 1.0,
         hp: 420, atk: 35, speed: 70, reach: 54, aggro: 260,
-        rewards: { exp: 60, silver: [54, 76], shardId: "shard_flame", shardChance: 0.32, pageId: "page_skill3", pageChance: 0.16, elixirId: "elixir_3", pillChance: 0.34 }
+        rewards: { exp: 60, silver: [54, 76], shardId: "shard_flame", shardChance: 0.24, pageId: "page_skill3", pageChance: 0.11, elixirId: "elixir_3", pillChance: 0.25 }
       },
       bandit_2: {
         name: "정예 산적", sprite: "bandit_sd", isBoss: false, scale: 1.0,
         hp: 210, atk: 20, speed: 60, reach: 46, aggro: 230,
-        rewards: { exp: 28, silver: [26, 38], shardId: "shard_plum", shardChance: 0.32, pageId: "page_skill2", pageChance: 0.18, elixirId: "elixir_2", pillChance: 0.28 }
+        rewards: { exp: 28, silver: [26, 38], shardId: "shard_plum", shardChance: 0.24, pageId: "page_skill2", pageChance: 0.13, elixirId: "elixir_2", pillChance: 0.21 }
       },
       wolf_2: {
         name: "야생 늑대", sprite: "wolf", isBoss: false, scale: 1.0,
         hp: 250, atk: 24, speed: 88, reach: 50, aggro: 255,
-        rewards: { exp: 35, silver: [32, 46], shardId: "shard_plum", shardChance: 0.34, pageId: "page_skill2", pageChance: 0.20, elixirId: "elixir_2", pillChance: 0.30 }
+        rewards: { exp: 35, silver: [32, 46], shardId: "shard_plum", shardChance: 0.25, pageId: "page_skill2", pageChance: 0.14, elixirId: "elixir_2", pillChance: 0.22 }
       },
       bandit_3: {
         name: "적염 산적", sprite: "bandit_sd", isBoss: false, scale: 1.0,
         hp: 380, atk: 32, speed: 66, reach: 48, aggro: 250,
-        rewards: { exp: 52, silver: [48, 68], shardId: "shard_flame", shardChance: 0.30, pageId: "page_skill3", pageChance: 0.15, elixirId: "elixir_3", pillChance: 0.32 }
+        rewards: { exp: 52, silver: [48, 68], shardId: "shard_flame", shardChance: 0.22, pageId: "page_skill3", pageChance: 0.11, elixirId: "elixir_3", pillChance: 0.24 }
       },
       wolf_3: {
         name: "광폭 늑대", sprite: "wolf", isBoss: false, scale: 1.0,
         hp: 440, atk: 36, speed: 94, reach: 52, aggro: 270,
-        rewards: { exp: 64, silver: [56, 78], shardId: "shard_flame", shardChance: 0.32, pageId: "page_skill3", pageChance: 0.16, elixirId: "elixir_3", pillChance: 0.34 }
+        rewards: { exp: 64, silver: [56, 78], shardId: "shard_flame", shardChance: 0.24, pageId: "page_skill3", pageChance: 0.11, elixirId: "elixir_3", pillChance: 0.25 }
       },
       boss_tiger: {
         name: "화산 맹호", sprite: "boss_tiger", isBoss: true, scale: 1.0,
@@ -1744,7 +1744,9 @@ export class GameEngine {
       }[e.stageNum];
       if (stagePages && stagePages.length) {
         pageId = stagePages[Math.floor(Math.random() * stagePages.length)];
-        const chance = Math.min(0.85, (r.pageChance || 0.15) + 0.35);
+        // v15: 일반 비급 확률은 낮췄지만 리틀 네임드 비급 확률은 v14 수준 유지
+        const lnBase = { 1: 0.15, 2: 0.19, 3: 0.155 }[e.stageNum] || 0.15;
+        const chance = Math.min(0.85, lnBase + 0.35);
         if (pageGain === 0 && Math.random() < chance) pageGain = 1;
       }
     }
@@ -1778,7 +1780,7 @@ export class GameEngine {
     }
 
     // 단계별 금창약 (소/중/대) 드롭
-    const potChance = e.isBoss ? 0.9 : e.littleNamed ? 0.55 : 0.22;
+    const potChance = e.isBoss ? 0.63 : e.littleNamed ? 0.39 : 0.15; // v15 드롭률 하향
     if (Math.random() < potChance) {
       if (e.stageNum >= 3) {
         this.state.hpLarge = (this.state.hpLarge || 0) + 1;
@@ -1795,7 +1797,7 @@ export class GameEngine {
       }
     }
 
-    // v12 검 제작 재료 드롭
+    // v12 검 제작 재료 드롭 (v15 드롭률 하향)
     {
       const stage = e.stageNum || 0;
       const special = !!(e.littleNamed || e.isBoss);
@@ -1804,18 +1806,18 @@ export class GameEngine {
       const roll = (id, chance, a = 1, b = 1) => { if (Math.random() < chance) gained[id] = (gained[id] || 0) + rnd(a, b); };
       const sure = (id, a, b) => { gained[id] = (gained[id] || 0) + rnd(a, b); };
       if (stage === 1) {
-        if (special) { sure("mat_iron_ore", 2, 3); sure("mat_whetstone", 2, 3); }
-        else { roll("mat_iron_ore", 0.55, 1, 2); roll("mat_whetstone", 0.40, 1, 1); }
+        if (special) { sure("mat_iron_ore", 1, 2); sure("mat_whetstone", 1, 2); }
+        else { roll("mat_iron_ore", 0.35, 1, 1); roll("mat_whetstone", 0.26, 1, 1); }
       } else if (stage === 2) {
-        roll("mat_iron_ore", 0.45);
-        roll("mat_whetstone", 0.35);
-        if (special) { sure("mat_plum_sap", 2, 2); sure("mat_fire_coal", 2, 2); }
-        else { roll("mat_plum_sap", 0.40); roll("mat_fire_coal", 0.30); }
+        roll("mat_iron_ore", 0.30);
+        roll("mat_whetstone", 0.22);
+        if (special) { sure("mat_plum_sap", 1, 2); sure("mat_fire_coal", 1, 2); }
+        else { roll("mat_plum_sap", 0.26); roll("mat_fire_coal", 0.20); }
       } else if (stage >= 3) {
-        roll("mat_plum_sap", 0.40);
-        roll("mat_fire_coal", 0.45);
-        if (special) { sure("mat_tiger_fang", 2, 3); sure("mat_star_crystal", 1, 2); }
-        else { roll("mat_tiger_fang", 0.35); roll("mat_star_crystal", 0.20); }
+        roll("mat_plum_sap", 0.26);
+        roll("mat_fire_coal", 0.30);
+        if (special) { sure("mat_tiger_fang", 1, 2); sure("mat_star_crystal", 1, 1); }
+        else { roll("mat_tiger_fang", 0.22); roll("mat_star_crystal", 0.13); }
       }
       if (!this.state.materials) this.state.materials = {};
       for (const m of CRAFT_MATERIALS) {
@@ -1829,7 +1831,7 @@ export class GameEngine {
 
     // 사냥터 1개당 1종 시그니처 검 드롭 (중복 시 은량 + 검조각 환원)
     let dropSwordId = null;
-    const dropChance = e.isBoss ? 0.45 : e.littleNamed ? 0.26 : 0.07;
+    const dropChance = e.isBoss ? 0.22 : e.littleNamed ? 0.10 : 0.02; // v15 검 드롭 대폭 하향
     if (Math.random() < dropChance) {
       if (e.stageNum === 1) dropSwordId = "sword_bandit";
       else if (e.stageNum === 2) dropSwordId = "sword_ronin";

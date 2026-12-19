@@ -1,8 +1,8 @@
-import { loadAllAssets } from "./assets.js?v=v14";
-import { GameEngine } from "./engine.js?v=v14";
-import { GameUI } from "./ui.js?v=v14";
-import { STORY_SCRIPTS, SWORD_MAP } from "./data.js?v=v14";
-import { MAPS } from "./maps.js?v=v14";
+import { loadAllAssets } from "./assets.js?v=v15";
+import { GameEngine } from "./engine.js?v=v15";
+import { GameUI } from "./ui.js?v=v15";
+import { STORY_SCRIPTS, SWORD_MAP } from "./data.js?v=v15";
+import { MAPS } from "./maps.js?v=v15";
 
 async function boot() {
   const canvas = document.getElementById("game");

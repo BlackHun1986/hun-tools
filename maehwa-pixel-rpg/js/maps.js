@@ -1,5 +1,5 @@
-import { CANVAS_W, CANVAS_H, GROUND_Y } from "./data.js?v=v14";
-import { IMG } from "./assets.js?v=v14";
+import { CANVAS_W, CANVAS_H, GROUND_Y } from "./data.js?v=v15";
+import { IMG } from "./assets.js?v=v15";
 
 export const MAPS = {
   village: {
