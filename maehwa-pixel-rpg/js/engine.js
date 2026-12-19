@@ -1,12 +1,15 @@
 import {
   CANVAS_W, CANVAS_H, GROUND_Y,
   getStageForLevel, expForNextLevel, getSkillScaling,
+  MAX_LEVEL, MAX_REALM, REALM_BREAKTHROUGHS, realmReqLevel, getRealmInfo, getLevelBonus,
+  JONGNAM_UNLOCK,
+  SKILL_GATES, ELIXIR_REALM_GATES, POTION_REALM_GATES, skillGate, swordRealmGate, gateText, realmGateLabel,
   ELIXIRS, ELIXIR_MAP, BREAKTHROUGHS, POTION_ITEMS, POTION_MAP,
   SWORDS, SWORD_MAP, rollSwordDrop, rollSwordOptionPct, clampSwordRollPct, swordWithRoll, swordSellPrice, swordRollLabel, SHARD_MAP, CRAFT_MATERIALS, CRAFT_MATERIAL_MAP, SKILLS, SKILL_SCROLLS, QUESTS, SPRITE_META, STORY_SCRIPTS
-} from "./data.js?v=v1.01";
-import { IMG } from "./assets.js?v=v1.01";
-import { SFX } from "./audio.js?v=v1.01";
-import { MAPS, renderMapBackground, getMapLabels, getGateSectLabels } from "./maps.js?v=v1.01";
+} from "./data.js?v=v2.01";
+import { IMG } from "./assets.js?v=v2.01";
+import { SFX } from "./audio.js?v=v2.01";
+import { MAPS, renderMapBackground, getMapLabels, getGateSectLabels } from "./maps.js?v=v2.01";
 
 const SAVE_KEY = "maehwa_v5_save";
 
@@ -84,6 +87,12 @@ export class GameEngine {
     this.state = {
       level: 1,
       exp: 0,
+      realm: 1, // 경지 1~10단계 (영약으로 돌파)
+      progVer: 2, // 레벨·경지 분리 저장 형식
+      elixirsOwned: { elixir_1: 0, elixir_2: 0, elixir_3: 0, elixir_4: 0, elixir_5: 0 }, // 조합해 보관한 영약
+      pendingSkills: [], // 의뢰로 받았지만 경지·레벨 조건 전이라 아직 익히지 않은 무공
+      pendingSwords: [], // 의뢰로 받았지만 경지 조건 전이라 보관 중인 전설·신화 검
+      lateGateVer: 1,
       hp: 100,
       mp: 60,
       silver: 15,
@@ -129,6 +138,7 @@ export class GameEngine {
       hpMid: 0,
       hpLarge: 0,
       mpPotions: 2,
+      autoPotion: true, // 체력 20% 미만일 때 금창약 자동 사용 (기본 켜짐)
       ownedSwords: ["sword_wood"],
       equippedSword: "sword_wood",
       discoveredSwords: ["sword_wood"], // 검 도감 기록 (판매해도 유지)
@@ -139,6 +149,8 @@ export class GameEngine {
       questLog: { accepted: [], done: [], counters: {} }, // v6 문파 의뢰 기록 (수락/완료/처치 수)
       elderTalked: false,
       tigerSlain: 0,
+      jongnamKills: 0, // 종남파 4~6단계 처치 수 (다음 단계 개방용, 기존 저장에는 없음 → 0)
+      jongnamLordSlain: 0,
       mapId: "village",
       playerX: 215
     };
@@ -179,6 +191,8 @@ export class GameEngine {
       if (parsed.hpSmall === undefined && typeof parsed.hpPotions === "number") {
         this.state.hpSmall = Math.max(0, parsed.hpPotions);
       }
+      // 자동 물약: 예전 저장에 키가 없으면 켜짐으로 처리
+      this.state.autoPotion = parsed.autoPotion === undefined ? true : parsed.autoPotion !== false;
       // v12 제작 재료: 빠진 키는 0으로 채우고 음수·비정상 값 정리
       {
         const mats = {};
@@ -225,6 +239,17 @@ export class GameEngine {
         this.state.mysterySeq = seq;
         for (const m of clean) if (!this.state.discoveredSwords.includes(m.swordId)) this.state.discoveredSwords.push(m.swordId);
       }
+      if (parsed.lateGateVer !== 1) {
+        // 예전 저장: 이미 받은 의뢰 무공은 위에서 해금되어 그대로 유지된다
+        this.state.pendingSkills = [];
+        this.state.pendingSwords = [];
+      } else {
+        this.state.pendingSkills = Array.isArray(parsed.pendingSkills) ? parsed.pendingSkills.filter((id) => SKILLS[id]) : [];
+        this.state.pendingSwords = Array.isArray(parsed.pendingSwords) ? parsed.pendingSwords.filter((id) => SWORD_MAP[id]) : [];
+      }
+      this.state.lateGateVer = 1;
+      this.migrateProgression(parsed);
+      this.releasePendingRewards(true);
       this.mapId = MAPS[this.state.mapId] ? this.state.mapId : "village";
       this.initPlayer(this.state.playerX || 215);
       this.loadMap(this.mapId, this.state.playerX || 215, false);
@@ -239,10 +264,6 @@ export class GameEngine {
     if (!sk) return false;
     if (actId === "attack" || actId === "dash" || sk.starter) return true;
     if (this.state.unlockedSkills.includes(actId)) return true;
-    if (sk.questId && this.questLogState().done.includes(sk.questId)) {
-      this.state.unlockedSkills.push(actId);
-      return true;
-    }
     return false;
   }
 
@@ -268,16 +289,210 @@ export class GameEngine {
     return true;
   }
 
+  // ===== 후반부 배치 조건 =====
+  skillGateStatus(skillId) {
+    const g = skillGate(skillId);
+    const realmOk = this.getRealm() >= g.realm;
+    const levelOk = this.state.level >= g.level;
+    return { realm: g.realm, level: g.level, realmOk, levelOk, met: realmOk && levelOk, text: gateText(g.realm, g.level) };
+  }
+
+  elixirGateStatus(elixirId) {
+    const need = ELIXIR_REALM_GATES[elixirId] || 1;
+    return { realm: need, met: this.getRealm() >= need, text: gateText(need) };
+  }
+
+  potionGateStatus(itemId) {
+    const need = POTION_REALM_GATES[itemId] || 1;
+    return { realm: need, met: this.getRealm() >= need, text: gateText(need) };
+  }
+
+  swordGateStatus(swordId) {
+    const need = swordRealmGate(SWORD_MAP[swordId]);
+    return { realm: need, met: this.getRealm() >= need, text: gateText(need) };
+  }
+
+  // 조건을 채우면 보관 중이던 의뢰 무공·검을 받는다
+  releasePendingRewards(silent = false) {
+    const st = this.state;
+    const msgs = [];
+    if (Array.isArray(st.pendingSkills) && st.pendingSkills.length) {
+      const keep = [];
+      for (const id of st.pendingSkills) {
+        if (st.unlockedSkills.includes(id)) continue;
+        if (this.skillGateStatus(id).met) {
+          st.unlockedSkills.push(id);
+          msgs.push(SKILLS[id].name + " 무공 습득!");
+        } else keep.push(id);
+      }
+      st.pendingSkills = keep;
+    }
+    if (Array.isArray(st.pendingSwords) && st.pendingSwords.length) {
+      const keep = [];
+      for (const id of st.pendingSwords) {
+        if (this.swordGateStatus(id).met) {
+          this.grantSword(id, "의뢰 보상");
+          msgs.push(SWORD_MAP[id].name + " 수령!");
+        } else keep.push(id);
+      }
+      st.pendingSwords = keep;
+    }
+    if (msgs.length) {
+      if (!silent) this.cb.onBanner && this.cb.onBanner("후반 보상 해금!", msgs.join(" · "));
+      this.saveGame();
+      if (this.cb.onHudDirty) this.cb.onHudDirty();
+    }
+    return msgs.length > 0;
+  }
+
   learnSkillFromElder(skillId) {
     const sk = SKILLS[skillId];
     if (!sk || !sk.needScroll) return false;
     if (this.state.unlockedSkills.includes(skillId)) return false;
+    if (!this.skillGateStatus(skillId).met) return false;
     const have = this.state.skillPages[sk.pageId] || 0;
     if (have < sk.pagesNeed) return false;
     this.state.skillPages[sk.pageId] = have - sk.pagesNeed;
     this.state.unlockedSkills.push(skillId);
     SFX.playChime(true);
     this.cb.onBanner && this.cb.onBanner("무공 전수 완료!", sk.name + " 비급을 익혔다!");
+    this.saveGame();
+    if (this.cb.onHudDirty) this.cb.onHudDirty();
+    return true;
+  }
+
+
+  // ===== 레벨 1~100 · 경지 1~10단계 =====
+  migrateProgression(parsed) {
+    const st = this.state;
+    const clampInt = (v, lo, hi, dflt) => {
+      const n = Math.floor(Number(v));
+      if (!Number.isFinite(n)) return dflt;
+      return Math.max(lo, Math.min(hi, n));
+    };
+    const oldLevel = clampInt(parsed.level, 1, 999, 1);
+    if (parsed.progVer === 2 && parsed.realm !== undefined) {
+      st.realm = clampInt(parsed.realm, 1, MAX_REALM, 1);
+      st.level = clampInt(parsed.level, 1, MAX_LEVEL, 1);
+    } else {
+      // 예전 저장: 레벨(1~10)이 곧 경지 단계였으므로 경지로 그대로 옮기고 레벨도 유지
+      st.realm = Math.max(1, Math.min(MAX_REALM, oldLevel));
+      st.level = Math.max(1, Math.min(MAX_LEVEL, oldLevel));
+      // 예전 경험치 곡선(레벨 1~10)과 새 곡선(레벨 1~100)의 요구치가 달라서,
+      // 다음 레벨까지의 진행 비율을 그대로 옮겨 레벨이 갑자기 뛰지 않게 한다.
+      const OLD_LEVEL_EXP = [0, 300, 750, 1500, 2800, 4800, 7800, 12000, 18000, 26000];
+      const oldExp = Math.max(0, Math.floor(Number(parsed.exp) || 0));
+      if (st.level < 10) {
+        const oldNeed = OLD_LEVEL_EXP[st.level];
+        const frac = Math.max(0, Math.min(1, oldExp / oldNeed));
+        parsed = { ...parsed, exp: Math.floor(frac * expForNextLevel(st.level)) };
+      } else {
+        // 예전 최고 레벨(10)에서 쌓여 있던 경험치는 새 곡선 기준으로 이어서 사용
+        parsed = { ...parsed, exp: oldExp };
+      }
+    }
+    st.progVer = 2;
+    st.exp = Math.max(0, Math.floor(Number(parsed.exp) || 0));
+    if (st.level >= MAX_LEVEL) st.exp = 0;
+    // 예전 "돌파 필요" 잠금 상태: 경험치가 다음 레벨 요구치에 묶여 있던 것도 그대로 두고,
+    // 불러온 뒤 바로 레벨업을 확인한다 (이제 레벨은 경지에 막히지 않는다).
+    const owned = {};
+    const src = parsed.elixirsOwned && typeof parsed.elixirsOwned === "object" ? parsed.elixirsOwned : {};
+    for (const el of Object.keys(ELIXIR_MAP)) owned[el] = Math.max(0, Math.floor(Number(src[el]) || 0));
+    st.elixirsOwned = owned;
+    delete st.breakthroughLocked;
+    delete st.needBreakthrough;
+    this.tryLevelUp(true);
+    st.hp = Math.min(Math.max(1, Number(st.hp) || 1), this.getMaxHp());
+    st.mp = Math.min(Math.max(0, Number(st.mp) || 0), this.getMaxMp());
+  }
+
+  getRealm() {
+    return Math.max(1, Math.min(MAX_REALM, Math.floor(Number(this.state.realm) || 1)));
+  }
+
+  // 경지를 돌파하지 않은 채 경지 한계 레벨(경지×10)을 넘기면 경험치 30% 감소
+  isXpPenalized() {
+    const realm = this.getRealm();
+    return realm < MAX_REALM && this.state.level > realm * 10;
+  }
+
+  getRealmAdvanceStatus() {
+    const realm = this.getRealm();
+    const cur = getRealmInfo(realm);
+    if (realm >= MAX_REALM) {
+      return { maxRealm: true, realm, cur, next: null, reqLevel: 0, levelOk: true, reqs: [], elixirOk: true, canAdvance: false, penalized: false };
+    }
+    const nextRealm = realm + 1;
+    const reqLevel = realmReqLevel(nextRealm);
+    const levelOk = this.state.level >= reqLevel;
+    const owned = this.state.elixirsOwned || {};
+    const reqs = (REALM_BREAKTHROUGHS[realm] || []).map((r) => {
+      const el = ELIXIR_MAP[r.id];
+      const have = owned[r.id] || 0;
+      return { id: r.id, name: el ? el.name : r.id, icon: el ? el.icon : "icon_elixir_1", have, need: r.need, met: have >= r.need };
+    });
+    const elixirOk = reqs.length > 0 && reqs.every((r) => r.met);
+    return {
+      maxRealm: false, realm, cur, next: getRealmInfo(nextRealm), nextRealm, reqLevel, levelOk, reqs, elixirOk,
+      canAdvance: levelOk && elixirOk, penalized: this.isXpPenalized()
+    };
+  }
+
+  advanceRealm() {
+    const info = this.getRealmAdvanceStatus();
+    if (!info.canAdvance) return false;
+    if (!this.state.elixirsOwned) this.state.elixirsOwned = {};
+    for (const r of info.reqs) this.state.elixirsOwned[r.id] = Math.max(0, (this.state.elixirsOwned[r.id] || 0) - r.need);
+    this.state.realm = info.nextRealm;
+    this.releasePendingRewards(false);
+    this.state.hp = this.getMaxHp();
+    this.state.mp = this.getMaxMp();
+    const nx = info.next;
+    this.cb.onBanner && this.cb.onBanner(
+      "경지 돌파 · " + nx.stage + "단계 " + nx.title,
+      "최대 체력 +" + (nx.hpBonus - info.cur.hpBonus) + " · 내공 +" + (nx.mpBonus - info.cur.mpBonus) + " · 공격력 +" + (nx.atkBonus - info.cur.atkBonus) +
+        (info.penalized ? " · 경험치 감소 해제!" : "")
+    );
+    this.spawnSwordParticles(this.player.x, this.player.y - 34, "legend", 30, this.player.dir);
+    SFX.playChime(true);
+    this.saveGame();
+    if (this.cb.onHudDirty) this.cb.onHudDirty();
+    return true;
+  }
+
+  // 영단 조합: 조각과 은량을 써서 영약 1개를 가방에 보관
+  craftElixir(elixirId) {
+    const el = ELIXIR_MAP[elixirId];
+    if (!el || el.upcoming) return false;
+    if (!this.elixirGateStatus(elixirId).met) return false;
+    const have = this.state.elixirShards[elixirId] || 0;
+    if (have < el.shardsNeed || this.state.silver < el.silverNeed) return false;
+    this.state.elixirShards[elixirId] = have - el.shardsNeed;
+    this.state.silver -= el.silverNeed;
+    if (!this.state.elixirsOwned) this.state.elixirsOwned = {};
+    this.state.elixirsOwned[elixirId] = (this.state.elixirsOwned[elixirId] || 0) + 1;
+    SFX.playChime(false);
+    this.cb.onBanner && this.cb.onBanner(el.name + " 조합 완료!", "영약으로 보관 · 가방에서 복용하거나 경지 돌파에 사용");
+    this.saveGame();
+    if (this.cb.onHudDirty) this.cb.onHudDirty();
+    return true;
+  }
+
+  // 보관한 영약 복용: 영구 능력치 상승
+  useElixir(elixirId) {
+    const el = ELIXIR_MAP[elixirId];
+    if (!el) return false;
+    const owned = (this.state.elixirsOwned && this.state.elixirsOwned[elixirId]) || 0;
+    if (owned <= 0) return false;
+    this.state.elixirsOwned[elixirId] = owned - 1;
+    this.state.elixirsUsed[elixirId] = (this.state.elixirsUsed[elixirId] || 0) + 1;
+    this.bumpQuestCounter("elixir_" + elixirId);
+    this.state.hp = this.getMaxHp();
+    this.state.mp = this.getMaxMp();
+    SFX.playChime(true);
+    this.spawnSwordParticles(this.player.x, this.player.y - 34, "plum", 18, this.player.dir);
+    this.cb.onBanner && this.cb.onBanner(el.name + " 복용!", "체력 +" + el.hp + " · 내공 +" + el.mp + " · 공격력 +" + el.atk);
     this.saveGame();
     if (this.cb.onHudDirty) this.cb.onHudDirty();
     return true;
@@ -297,13 +512,13 @@ export class GameEngine {
   }
 
   getMaxHp() {
-    const st = getStageForLevel(this.state.level);
-    return 100 + st.hpBonus + this.getElixirBonus().hp;
+    const st = getRealmInfo(this.getRealm());
+    return 100 + getLevelBonus(this.state.level).hp + st.hpBonus + this.getElixirBonus().hp;
   }
 
   getMaxMp() {
-    const st = getStageForLevel(this.state.level);
-    return 60 + st.mpBonus + this.getElixirBonus().mp;
+    const st = getRealmInfo(this.getRealm());
+    return 60 + getLevelBonus(this.state.level).mp + st.mpBonus + this.getElixirBonus().mp;
   }
 
   getCodexBonusPct() {
@@ -352,9 +567,9 @@ export class GameEngine {
   }
 
   getAttackPower() {
-    const st = getStageForLevel(this.state.level);
+    const st = getRealmInfo(this.getRealm());
     const sw = this.getEquippedSword();
-    const base = 8 + st.atkBonus + sw.atk + this.getElixirBonus().atk;
+    const base = 8 + getLevelBonus(this.state.level).atk + st.atkBonus + sw.atk + this.getElixirBonus().atk;
     const buffMult = (this.player && this.player.violetAuraT > 0) ? 1.35 : 1.0;
     return Math.round(base * (1 + this.getCodexBonusPct() / 100) * buffMult);
   }
@@ -367,7 +582,7 @@ export class GameEngine {
   }
 
   getSkillScale() {
-    return getSkillScaling(this.state.level);
+    return getSkillScaling(this.getRealm());
   }
 
   getScaledSkillCd(actId) {
@@ -415,27 +630,37 @@ export class GameEngine {
     return true;
   }
 
+  // ===== 종남파 사냥터 개방 =====
+  isJongnamUnlocked() {
+    const st = this.state;
+    return (st.tigerSlain || 0) >= 1 || (st.level || 1) >= JONGNAM_UNLOCK.level || this.getRealm() >= JONGNAM_UNLOCK.realm;
+  }
+
+  isHuntingStageUnlocked(num) {
+    if (num <= 3) return true;
+    if (!this.isJongnamUnlocked()) return false;
+    if (num === 4) return true;
+    const kills = this.state.jongnamKills || 0;
+    if (num === 5) return kills >= 1 || (this.state.level || 1) >= 16;
+    if (num === 6) return kills >= 12 || (this.state.level || 1) >= 22;
+    return false;
+  }
+
+  huntingStageLockText(num) {
+    if (this.isHuntingStageUnlocked(num)) return "";
+    if (!this.isJongnamUnlocked()) return "3단계 화산 맹호 토벌 또는 레벨 10 · 경지 2단계 달성 시 개방";
+    if (num === 5) return "종남파에서 몬스터 1마리 이상 처치 또는 레벨 16 달성 시 개방";
+    if (num === 6) return "종남파에서 몬스터 12마리 이상 처치 또는 레벨 22 달성 시 개방";
+    return "아직 개방되지 않음";
+  }
+
   getBreakthroughStatus() {
-    const lv = this.state.level;
-    const bt = BREAKTHROUGHS[lv];
-    if (!bt) {
-      return { maxLevel: true, met: false, upcoming: false, reqs: [], missingText: "최고 경지 도달" };
-    }
-    if (bt.upcoming) {
-      return { maxLevel: false, met: false, upcoming: true, reqs: [], label: bt.label, missingText: bt.label };
-    }
-    const reqs = bt.reqs.map((r) => {
-      const el = ELIXIR_MAP[r.id];
-      const have = this.state.elixirsUsed[r.id] || 0;
-      return { id: r.id, name: el ? el.name : r.id, have, need: r.need, met: have >= r.need };
-    });
-    const met = reqs.every((r) => r.met);
-    const missing = reqs.filter((r) => !r.met).map((r) => r.name + " " + r.have + "/" + r.need);
-    return { maxLevel: false, met, upcoming: false, reqs, missingText: missing.join(" · ") };
+    const info = this.getRealmAdvanceStatus();
+    return { ...info, maxLevel: info.maxRealm, met: info.canAdvance, upcoming: false, missingText: info.maxRealm ? "최고 경지 도달" : info.reqs.map((r) => r.name + " " + r.have + "/" + r.need).join(" · ") };
   }
 
   getCurrentStage() {
-    return getStageForLevel(this.state.level);
+    return getRealmInfo(this.getRealm());
   }
 
   initPlayer(x) {
@@ -486,6 +711,7 @@ export class GameEngine {
       for (const sp of map.spawns) {
         const en = this.createEnemy(sp.kind, sp.x, map.groundY);
         en.stageNum = map.stageNum || 0;
+        if (sp.littleNamed) en.forceLittleNamed = true;
         this.enemies.push(en);
         this.maybeMakeLittleNamed(en, true);
       }
@@ -506,6 +732,8 @@ export class GameEngine {
     if (sp === "boar") return "엄니 대왕 멧돼지";
     if (sp === "wolf") return "은빛 우두머리 늑대";
     if (sp === "ronin") return "피안개 고수 낭인";
+    if (sp === "jongnam_elite") return "종남파 정예";
+    if (sp === "jongnam_elder") return "종남파 장로";
     return null;
   }
 
@@ -521,6 +749,18 @@ export class GameEngine {
     e.rewards = e.baseStats.rewards;
     e.scale = 1.0;
     const stage = e.stageNum || 0;
+    if (e.forceLittleNamed) {
+      // 종남파: 정해진 자리에 서는 리틀 네임드 (정예·장로)
+      const jt = this.littleNamedTitle(e);
+      e.littleNamed = true;
+      e.littleTitle = jt || e.baseStats.name;
+      e.name = e.littleTitle;
+      e.maxHp = Math.round(e.baseStats.hp * 1.6);
+      e.hp = e.maxHp;
+      e.atk = Math.round(e.baseStats.atk * 1.25);
+      e.rewards = { ...e.baseStats.rewards, exp: Math.round(e.baseStats.rewards.exp * 2.2) };
+      return;
+    }
     if (e.isBoss || e.sprite === "boss_tiger" || stage < 1 || stage > 3) return;
     const title = this.littleNamedTitle(e);
     if (!title) return;
@@ -592,6 +832,72 @@ export class GameEngine {
         hp: 440, atk: 36, speed: 94, reach: 52, aggro: 270,
         rewards: { exp: 64, silver: [56, 78], shardId: "shard_flame", shardChance: 0.24, pageId: "page_skill3", pageChance: 0.11, elixirId: "elixir_3", pillChance: 0.25 }
       },
+      // ===== 종남파 (4~6단계) =====
+      jn_disciple_4: {
+        name: "종남파 일반", sprite: "jongnam_disciple", isBoss: false, scale: 1.0,
+        hp: 560, atk: 40, speed: 66, reach: 50, aggro: 260,
+        rewards: { exp: 84, silver: [70, 96], shardId: "shard_flame", shardChance: 0.24, elixirId: "elixir_1", pillChance: 0.24 }
+      },
+      jn_hound_4: {
+        name: "종남파 훈련견", sprite: "jongnam_hound", isBoss: false, scale: 1.0,
+        hp: 470, atk: 36, speed: 118, reach: 46, aggro: 320,
+        rewards: { exp: 80, silver: [66, 92], shardId: "shard_flame", shardChance: 0.22, elixirId: "elixir_1", pillChance: 0.22 }
+      },
+      jn_elite_4: {
+        name: "종남파 정예", sprite: "jongnam_elite", isBoss: false, scale: 1.0,
+        hp: 700, atk: 46, speed: 72, reach: 56, aggro: 280,
+        rewards: { exp: 120, silver: [96, 130], shardId: "shard_flame", shardChance: 0.3, elixirId: "elixir_2", pillChance: 0.3 }
+      },
+      jn_elder_4: {
+        name: "종남파 장로", sprite: "jongnam_elder", isBoss: false, scale: 1.0,
+        hp: 860, atk: 50, speed: 62, reach: 60, aggro: 290,
+        rewards: { exp: 150, silver: [120, 160], shardId: "shard_flame", shardChance: 0.34, elixirId: "elixir_2", pillChance: 0.34 }
+      },
+      jn_disciple_5: {
+        name: "종남파 일반", sprite: "jongnam_disciple", isBoss: false, scale: 1.0,
+        hp: 720, atk: 48, speed: 68, reach: 50, aggro: 265,
+        rewards: { exp: 110, silver: [92, 124], shardId: "shard_flame", shardChance: 0.25, elixirId: "elixir_2", pillChance: 0.24 }
+      },
+      jn_hound_5: {
+        name: "종남파 훈련견", sprite: "jongnam_hound", isBoss: false, scale: 1.0,
+        hp: 610, atk: 44, speed: 124, reach: 46, aggro: 330,
+        rewards: { exp: 104, silver: [88, 118], shardId: "shard_flame", shardChance: 0.23, elixirId: "elixir_2", pillChance: 0.22 }
+      },
+      jn_elite_5: {
+        name: "종남파 정예", sprite: "jongnam_elite", isBoss: false, scale: 1.0,
+        hp: 880, atk: 54, speed: 76, reach: 56, aggro: 285,
+        rewards: { exp: 136, silver: [112, 150], shardId: "shard_flame", shardChance: 0.28, elixirId: "elixir_2", pillChance: 0.27 }
+      },
+      jn_elder_5: {
+        name: "종남파 장로", sprite: "jongnam_elder", isBoss: false, scale: 1.0,
+        hp: 1080, atk: 60, speed: 64, reach: 60, aggro: 295,
+        rewards: { exp: 190, silver: [150, 200], shardId: "shard_flame", shardChance: 0.36, elixirId: "elixir_2", pillChance: 0.36 }
+      },
+      jn_elite_6: {
+        name: "종남파 정예", sprite: "jongnam_elite", isBoss: false, scale: 1.0,
+        hp: 1080, atk: 62, speed: 78, reach: 56, aggro: 290,
+        rewards: { exp: 170, silver: [140, 184], shardId: "shard_flame", shardChance: 0.28, pageId: "page_skill5", pageChance: 0.08, elixirId: "elixir_2", pillChance: 0.28 }
+      },
+      jn_hound_6: {
+        name: "종남파 훈련견", sprite: "jongnam_hound", isBoss: false, scale: 1.0,
+        hp: 780, atk: 52, speed: 130, reach: 46, aggro: 340,
+        rewards: { exp: 132, silver: [112, 150], shardId: "shard_flame", shardChance: 0.24, pageId: "page_skill5", pageChance: 0.06, elixirId: "elixir_2", pillChance: 0.24 }
+      },
+      jn_elder_6: {
+        name: "종남파 장로", sprite: "jongnam_elder", isBoss: false, scale: 1.0,
+        hp: 1340, atk: 70, speed: 66, reach: 60, aggro: 300,
+        rewards: { exp: 240, silver: [190, 250], shardId: "shard_flame", shardChance: 0.38, pageId: "page_skill5", pageChance: 0.2, elixirId: "elixir_2", pillChance: 0.38 }
+      },
+      jn_lord: {
+        name: "종남파 가주", sprite: "jongnam_lord", isBoss: true, jongnamLord: true, scale: 1.0,
+        hp: 4200, atk: 78, speed: 80, reach: 84, aggro: 360,
+        rewards: {
+          exp: 720, silver: [520, 680],
+          shardId: "shard_flame", shardMin: 3, shardMax: 4,
+          pageId: "page_skill5", pageMin: 2,
+          elixirId: "elixir_2", pillMin: 3, pillMax: 4
+        }
+      },
       boss_tiger: {
         name: "화산 맹호", sprite: "boss_tiger", isBoss: true, scale: 1.0,
         hp: 1450, atk: 44, speed: 74, reach: 72, aggro: 320,
@@ -605,7 +911,7 @@ export class GameEngine {
     };
     const t = templates[kind] || templates.bandit_1;
     return {
-      kind, ...t, maxHp: t.hp,
+      kind, ...t, rewards: { ...t.rewards }, maxHp: t.hp,
       x: homeX, homeX, y: gy, dir: -1,
       anim: "idle", frame: 0, animT: 0,
       state: "patrol", stateT: 1 + Math.random(), attackCd: 0, hitDone: false,
@@ -620,6 +926,44 @@ export class GameEngine {
     SFX.playClick();
   }
 
+  // ===== 자동 물약 (체력 20% 미만) =====
+  isAutoPotionOn() {
+    return this.state.autoPotion !== false;
+  }
+
+  setAutoPotion(on) {
+    this.state.autoPotion = !!on;
+    this.autoPotionCd = 0;
+    this.saveGame();
+    if (this.cb.onHudDirty) this.cb.onHudDirty();
+  }
+
+  // 장착된 금창약 퀵슬롯(= 가장 높은 등급) → 대 → 중 → 소 순서로 고른다
+  pickAutoHpPotionId() {
+    const quick = this.getBestHpPotionId();
+    if (this.getHpPotionCount(quick) > 0) return quick;
+    for (const id of ["hp_large", "hp_mid", "hp_small"]) {
+      if (this.getHpPotionCount(id) > 0) return id;
+    }
+    return null;
+  }
+
+  tryAutoPotion() {
+    if (!this.isAutoPotionOn()) return false;
+    if (this.mode !== "play") return false;
+    if ((this.autoPotionCd || 0) > 0 || this.pendingWarp) return false;
+    const hp = this.state.hp;
+    const maxHp = this.getMaxHp();
+    if (!(hp > 0) || !(maxHp > 0) || hp / maxHp >= 0.20) return false;
+    const pid = this.pickAutoHpPotionId();
+    if (!pid) return false;
+    this.autoPotionUsing = true;
+    let ok = false;
+    try { ok = this.usePotion(pid); } finally { this.autoPotionUsing = false; }
+    if (ok) this.autoPotionCd = 1.0; // 같은 순간 두 번 마시지 않도록 짧은 간격
+    return ok;
+  }
+
   usePotion(type) {
     if (this.mode !== "play" && this.mode !== "modal") return false;
     if (type === "hp" || type === "hp_small" || type === "hp_mid" || type === "hp_large") {
@@ -631,7 +975,12 @@ export class GameEngine {
       else if (pid === "hp_mid") this.state.hpMid--;
       else this.state.hpSmall--;
       this.state.hp = Math.min(this.getMaxHp(), this.state.hp + item.healHp);
-      this.addFloater(this.player.x, this.player.y - 68, "+" + item.healHp + " 체력", "#ff7c94");
+      if (this.autoPotionUsing) {
+        this.addFloater(this.player.x, this.player.y - 68, "자동 회복 +" + item.healHp, "#ffb3c2");
+        this.addFloater(this.player.x, this.player.y - 86, "자동 물약 · " + (item.shortName || "금창약"), "#ffe08a");
+      } else {
+        this.addFloater(this.player.x, this.player.y - 68, "+" + item.healHp + " 체력", "#ff7c94");
+      }
       SFX.playChime(false);
     } else if (type === "mp" || type === "mp_potion") {
       if (this.state.mpPotions <= 0 || this.state.mp >= this.getMaxMp()) return false;
@@ -1073,14 +1422,27 @@ export class GameEngine {
     const got = [];
     if (r.skillId && SKILLS[r.skillId]) {
       if (!this.state.unlockedSkills.includes(r.skillId)) {
-        this.state.unlockedSkills.push(r.skillId);
+        if (this.skillGateStatus(r.skillId).met) {
+          this.state.unlockedSkills.push(r.skillId);
+          got.push(SKILLS[r.skillId].name + " 무공 해금");
+        } else {
+          if (!Array.isArray(this.state.pendingSkills)) this.state.pendingSkills = [];
+          if (!this.state.pendingSkills.includes(r.skillId)) this.state.pendingSkills.push(r.skillId);
+          got.push(SKILLS[r.skillId].name + " 비급 전수 (" + this.skillGateStatus(r.skillId).text + ", 조건을 채우면 자동 습득)");
+        }
       }
-      got.push(SKILLS[r.skillId].name + " 무공 해금");
     }
     if (r.swordId) {
       const sw = SWORD_MAP[r.swordId];
-      this.grantSword(r.swordId, "의뢰 보상");
-      if (sw) got.push(sw.name);
+      if (sw && !this.state.ownedSwords.includes(r.swordId) && !this.swordGateStatus(r.swordId).met) {
+        if (!Array.isArray(this.state.pendingSwords)) this.state.pendingSwords = [];
+        if (!this.state.pendingSwords.includes(r.swordId)) this.state.pendingSwords.push(r.swordId);
+        this.markDiscovered(r.swordId);
+        got.push(sw.name + " 보관 (" + this.swordGateStatus(r.swordId).text + ")");
+      } else {
+        this.grantSword(r.swordId, "의뢰 보상");
+        if (sw) got.push(sw.name);
+      }
     }
     if (r.silver) { this.state.silver += r.silver; got.push("은량 +" + r.silver); }
     if (r.hpSmall || r.hpPotions) { const n = r.hpSmall || r.hpPotions; this.state.hpSmall = (this.state.hpSmall || 0) + n; got.push("금창약 (소) +" + n); }
@@ -1099,7 +1461,7 @@ export class GameEngine {
       this.state.skillPages[k] = (this.state.skillPages[k] || 0) + v;
       got.push("비급 페이지 +" + v);
     }
-    if (r.exp) { this.gainExp(r.exp); got.push("경험치 +" + r.exp); }
+    if (r.exp) { { const gotExp = this.gainExp(r.exp); got.push("경험치 +" + gotExp + (gotExp < r.exp ? " (경지 미돌파 -30%)" : "")); } }
     SFX.playChime(true);
     this.spawnSwordParticles(this.player.x, this.player.y - 40, "plum", 20, this.player.dir);
     this.cb.onBanner && this.cb.onBanner("의뢰 완료 · 보상 수령", q.title + " — " + got.join(" · "));
@@ -1114,29 +1476,37 @@ export class GameEngine {
   }
 
   tryBreakthrough() {
+    return this.tryLevelUp(false);
+  }
+
+  // 경험치로 레벨 상승 (최대 레벨 100). 경지와 상관없이 오른다.
+  tryLevelUp(silent = false) {
     let leveled = false;
-    while (this.state.level < 10) {
+    const from = this.state.level;
+    while (this.state.level < MAX_LEVEL) {
       const needExp = expForNextLevel(this.state.level);
       if (this.state.exp < needExp) break;
-      const bt = this.getBreakthroughStatus();
-      if (bt.upcoming || !bt.met) {
-        this.state.exp = needExp;
-        break;
-      }
       this.state.exp -= needExp;
       this.state.level++;
       leveled = true;
-      const st = this.getCurrentStage();
-      this.state.hp = this.getMaxHp();
-      this.state.mp = this.getMaxMp();
-      this.cb.onBanner && this.cb.onBanner(
-        "경지 돌파 · 레벨 " + this.state.level,
-        st.stage + "단계 " + st.title
-      );
-      this.spawnSwordParticles(this.player.x, this.player.y - 34, "legend", 24, this.player.dir);
+    }
+    if (this.state.level >= MAX_LEVEL) {
+      this.state.level = MAX_LEVEL;
+      this.state.exp = 0;
     }
     if (leveled) {
-      SFX.playChime(true);
+      this.releasePendingRewards(false);
+      this.state.hp = this.getMaxHp();
+      this.state.mp = this.getMaxMp();
+      if (!silent) {
+        const realm = this.getRealm();
+        const nextReq = realm < MAX_REALM ? realmReqLevel(realm + 1) : 0;
+        let sub = "최대 체력·내공·공격력 상승";
+        if (this.isXpPenalized()) sub = "경지 미돌파 · 경험치 -30% 적용 중";
+        else if (nextReq && from < nextReq && this.state.level >= nextReq) sub = "경지 " + (realm + 1) + "단계 돌파 가능! 가방에서 영약으로 돌파";
+        this.cb.onBanner && this.cb.onBanner("레벨 상승 · Lv." + this.state.level, sub);
+        SFX.playChime(true);
+      }
       this.saveGame();
     }
     if (this.cb.onHudDirty) this.cb.onHudDirty();
@@ -1144,8 +1514,13 @@ export class GameEngine {
   }
 
   gainExp(amount) {
-    this.state.exp += amount;
-    this.tryBreakthrough();
+    let amt = Math.max(0, Math.floor(Number(amount) || 0));
+    if (amt > 0 && this.isXpPenalized()) amt = Math.max(1, Math.round(amt * 0.7));
+    this.lastExpGain = amt;
+    if (this.state.level >= MAX_LEVEL) return amt;
+    this.state.exp += amt;
+    this.tryLevelUp(false);
+    return amt;
   }
 
   grantSword(swordId, sourceLabel = "획득") {
@@ -1183,6 +1558,7 @@ export class GameEngine {
   buySword(swordId) {
     const sw = SWORD_MAP[swordId];
     if (!sw || !sw.shopSilver) return false;
+    if (!this.state.ownedSwords.includes(swordId) && !this.swordGateStatus(swordId).met) return false;
     if (this.state.ownedSwords.includes(swordId)) {
       this.state.equippedSword = swordId;
       SFX.playClick();
@@ -1374,6 +1750,7 @@ export class GameEngine {
       return true;
     }
     if (sw.obtain !== "craft") return false;
+    if (!this.swordGateStatus(swordId).met) return false;
     const haveShards = sw.shardId ? (this.state.shards[sw.shardId] || 0) : 0;
     if (haveShards < sw.shards || this.state.silver < sw.silver) return false;
     if (!this.hasCraftMaterials(sw)) return false;
@@ -1396,6 +1773,7 @@ export class GameEngine {
   buyPotion(itemId) {
     const item = POTION_ITEMS.find((i) => i.id === itemId);
     if (!item) return false;
+    if (!this.potionGateStatus(itemId).met) return false;
     if (this.state.silver < item.costSilver) return false;
     this.state.silver -= item.costSilver;
     if (itemId === "hp_small") this.state.hpSmall = (this.state.hpSmall || 0) + 1;
@@ -1409,24 +1787,8 @@ export class GameEngine {
   }
 
   craftAndUseElixir(elixirId) {
-    const el = ELIXIR_MAP[elixirId];
-    if (!el || el.upcoming) return false;
-    const have = this.state.elixirShards[elixirId] || 0;
-    if (have < el.shardsNeed || this.state.silver < el.silverNeed) return false;
-    this.state.elixirShards[elixirId] = have - el.shardsNeed;
-    this.state.silver -= el.silverNeed;
-    this.state.elixirsUsed[elixirId] = (this.state.elixirsUsed[elixirId] || 0) + 1;
-    this.bumpQuestCounter("elixir_" + elixirId);
-    this.state.mp = this.getMaxMp();
-    SFX.playChime(true);
-    this.spawnSwordParticles(this.player.x, this.player.y - 34, "plum", 18, this.player.dir);
-    const broke = this.tryBreakthrough();
-    if (!broke) {
-      this.cb.onBanner && this.cb.onBanner(el.name + " 복용!", "체력 +" + el.hp + " · 내공 +" + el.mp + " · 공격력 +" + el.atk);
-    }
-    this.saveGame();
-    if (this.cb.onHudDirty) this.cb.onHudDirty();
-    return true;
+    // 예전 이름 유지: 이제는 조합해서 영약으로 보관한다 (복용은 useElixir)
+    return this.craftElixir(elixirId);
   }
 
   // v13: 무공 이펙트 원본 픽셀랩 모양은 유지하고, 장착 검의 이펙트 색을 기본 색으로 입힌다.
@@ -1630,6 +1992,10 @@ export class GameEngine {
   drawNamedFx(ctx, camX) {
     if (!this.namedFx || !this.namedFx.length) return;
     for (const fx of this.namedFx) {
+      if (fx.kind === "jn_frost" || fx.kind === "jn_cleave" || fx.kind === "jn_ice") {
+        this.drawJongnamFx(ctx, camX, fx);
+        continue;
+      }
       const t = clamp(1 - fx.life / fx.maxLife, 0, 1);
       const alpha = t < 0.2 ? 1 : clamp(1 - (t - 0.2) / 0.8, 0, 1);
       const boss = fx.kind === "boss";
@@ -1714,6 +2080,223 @@ export class GameEngine {
     ctx.restore();
   }
 
+  drawJongnamTelegraph(ctx, e, sx) {
+    if (e.state !== "attack" || e.hitDone) return;
+    if (!(e.isBoss || e.littleNamed)) return;
+    const blink = Math.floor(this.time * 22) % 2 === 0;
+    ctx.save();
+    if (e.jongnamLord) {
+      const type = e.attackType || 1;
+      const total = e.windup || 0.46;
+      const prog = clamp(1 - (e.stateT - (e.activeDur || 0.42)) / total, 0, 1);
+      if (type === 1) {
+        // 설화 횡참: 검끝의 차가운 청은빛 번쩍임
+        const hx = Math.round(sx + e.dir * 40), hy = Math.round(e.y - 48);
+        const L = 2 + Math.round(prog * 6);
+        ctx.globalAlpha = blink || prog > 0.6 ? 1 : 0.75;
+        ctx.fillStyle = "#f2fdff";
+        ctx.fillRect(hx, hy - L, 1, L * 2 + 1);
+        ctx.fillRect(hx - L, hy, L * 2 + 1, 1);
+        ctx.fillStyle = "#8fe0ff";
+        const d = Math.max(2, Math.round(L * 0.6));
+        ctx.fillRect(hx - d, hy - d, 1, 1); ctx.fillRect(hx + d, hy - d, 1, 1);
+        ctx.fillRect(hx - d, hy + d, 1, 1); ctx.fillRect(hx + d, hy + d, 1, 1);
+        // 앞쪽 바닥 가로 예고선
+        ctx.globalAlpha = 0.35 + 0.4 * prog;
+        ctx.fillStyle = "#bfeeff";
+        for (let i = 0; i < 14; i++) ctx.fillRect(Math.round(sx + e.dir * (46 + i * 8)), e.y + 1, 4, 1);
+      } else {
+        // 운뢰 낙검: 짙은 남보라·흰빛 세로 기운 기둥 + 바닥 경고 고리
+        const tx = Math.round(sx + ((e.targetX ?? e.x) - e.x));
+        const top = Math.round(e.y - 150);
+        ctx.globalAlpha = 0.22 + 0.3 * prog;
+        ctx.fillStyle = "#5a5cc8";
+        ctx.fillRect(tx - 9, top, 18, 150);
+        ctx.globalAlpha = 0.35 + 0.4 * prog;
+        ctx.fillStyle = "#a9a6ff";
+        ctx.fillRect(tx - 4, top, 8, 150);
+        ctx.globalAlpha = 0.6 + 0.4 * prog;
+        ctx.fillStyle = "#f4f2ff";
+        ctx.fillRect(tx - 1, top, 2, 150);
+        const rx = 10 + Math.round(prog * 22), ry = Math.max(3, Math.round(rx * 0.24));
+        for (let a = 0; a < 48; a++) {
+          const th = (a / 48) * Math.PI * 2;
+          const px = Math.round(tx + Math.cos(th) * rx);
+          const py = Math.round(e.y + 2 + Math.sin(th) * ry);
+          ctx.fillStyle = a % 4 < 2 ? "#c9c6ff" : "#ffffff";
+          ctx.globalAlpha = blink ? 0.95 : 0.6;
+          ctx.fillRect(px, py, 1, 1);
+        }
+      }
+    } else {
+      // 종남파 정예·장로: 얼음빛 짧은 번쩍임
+      const prog = clamp(1 - (e.stateT - 0.28) / 0.2, 0, 1);
+      const hx = Math.round(sx + e.dir * 18), hy = Math.round(e.y - 52);
+      const L = 1 + Math.round(prog * 3);
+      ctx.globalAlpha = blink ? 1 : 0.75;
+      ctx.fillStyle = "#f2fdff";
+      ctx.fillRect(hx, hy - L, 1, L * 2 + 1);
+      ctx.fillRect(hx - L, hy, L * 2 + 1, 1);
+      ctx.fillStyle = "#7fd4ff";
+      ctx.fillRect(hx - L - 1, hy, 1, 1); ctx.fillRect(hx + L + 1, hy, 1, 1);
+      ctx.fillRect(hx, hy - L - 1, 1, 1); ctx.fillRect(hx, hy + L + 1, 1, 1);
+    }
+    ctx.restore();
+  }
+
+  drawJongnamFx(ctx, camX, fx) {
+    const t = clamp(1 - fx.life / fx.maxLife, 0, 1);
+    const alpha = t < 0.15 ? 1 : clamp(1 - (t - 0.15) / 0.85, 0, 1);
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    if (fx.kind === "jn_frost") {
+      // 설화 횡참: 앞으로 뻗어 나가는 넓은 가로 얼음빛·은백색 초승달 검기
+      const dir = fx.dir;
+      const travel = Math.round(t * 120);
+      const cx = Math.round(fx.x - camX + dir * travel);
+      const cy = Math.round(fx.y);
+      const R = 40 + Math.round(t * 12);
+      ctx.translate(cx, cy);
+      if (dir < 0) ctx.scale(-1, 1);
+      const ox = -Math.round(R * 0.45);
+      // 초승달 안쪽의 옅은 서리 기운
+      ctx.globalAlpha = alpha * 0.22;
+      ctx.fillStyle = "#bfeaff";
+      for (let yy = -R + 6; yy < R - 6; yy += 2) {
+        const hw = Math.round(Math.sqrt(Math.max(0, R * R - yy * yy)) * 0.55);
+        ctx.fillRect(ox - hw + Math.round(R * 0.2), yy, hw, 2);
+      }
+      const bands = [
+        { r: R, thick: 11, cols: ["#3f86c8", "#8fd4f6", "#d8f5ff", "#ffffff"] },
+        { r: R - 15, thick: 6, cols: ["#5aa0d8", "#b4e8ff", "#e8faff", "#ffffff"] }
+      ];
+      for (const b of bands) {
+        const a0 = -1.2, a1 = 1.2;
+        const steps = Math.round(b.r * 2.2);
+        for (let i = 0; i <= steps; i++) {
+          const u = i / steps;
+          const a = a0 + (a1 - a0) * u;
+          const taper = Math.pow(Math.sin(u * Math.PI), 0.6);
+          const thick = Math.max(1, Math.round(b.thick * taper * (1 - t * 0.35)));
+          const ca = Math.cos(a), sa = Math.sin(a);
+          for (let k = 0; k < thick; k++) {
+            const rad = b.r - k;
+            const px = Math.round(ox + ca * rad);
+            const py = Math.round(sa * rad);
+            let col;
+            if (k === 0) col = b.cols[0];
+            else if (k >= thick - 2 || taper > 0.9) col = b.cols[3];
+            else if (k >= thick - 4) col = b.cols[2];
+            else col = b.cols[1];
+            ctx.globalAlpha = alpha * (k === 0 ? 0.9 : 1);
+            ctx.fillRect(px, py, 2, 2);
+          }
+        }
+      }
+      // 뒤로 끌리는 바람 결 + 서리 불꽃
+      for (let i = 0; i < 7; i++) {
+        const yy = -30 + i * 10;
+        const len = 18 + ((i * 7) % 16);
+        const sx0 = ox - 10 - len - Math.round(t * 26) - (i % 2) * 8;
+        ctx.globalAlpha = alpha * 0.85;
+        ctx.fillStyle = i % 2 ? "#dff6ff" : "#9fdcff";
+        ctx.fillRect(sx0, yy, len, i % 3 === 0 ? 2 : 1);
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(sx0 - 5, yy + 3, 2, 2);
+      }
+    } else if (fx.kind === "jn_cleave") {
+      // 운뢰 낙검: 위에서 내리꽂히는 남보라·은빛 번개 구름 기둥 + 바닥 원형 충격파
+      const cx = Math.round(fx.x - camX);
+      const gy = Math.round(fx.y);
+      const top = gy - 190;
+      const fade = alpha;
+      const wOut = Math.round(34 * (1 - t * 0.45));
+      // 바깥 남보라 기운
+      ctx.globalAlpha = fade * 0.45;
+      ctx.fillStyle = "#3a3aa0";
+      ctx.fillRect(cx - Math.round(wOut / 2) - 4, top, wOut + 8, 190);
+      ctx.globalAlpha = fade * 0.7;
+      ctx.fillStyle = "#5a58c8";
+      ctx.fillRect(cx - Math.round(wOut / 2), top, wOut, 190);
+      ctx.globalAlpha = fade * 0.9;
+      ctx.fillStyle = "#a9a6ff";
+      ctx.fillRect(cx - Math.round(wOut / 4), top, Math.max(3, Math.round(wOut / 2)), 190);
+      ctx.globalAlpha = fade;
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(cx - 2, top, 4, 190);
+      // 번개 가지 (지그재그) 양쪽
+      for (const side of [-1, 1]) {
+        let zx = cx;
+        for (let y = top + (side > 0 ? 8 : 0); y < gy - 4; y += 7) {
+          const k = ((y / 7) | 0);
+          zx = cx + side * (6 + (k % 3) * 5);
+          ctx.globalAlpha = fade * 0.95;
+          ctx.fillStyle = k % 2 ? "#e4e2ff" : "#ffffff";
+          ctx.fillRect(zx, y, 2, 5);
+          ctx.fillRect(zx + (side > 0 ? 2 : -7), y + 3, 7, 2);
+        }
+      }
+      // 구름 덩어리
+      for (let i = 0; i < 6; i++) {
+        const yy = top + 14 + i * 28;
+        const ww = 12 + ((i * 5) % 10);
+        ctx.globalAlpha = fade * 0.75;
+        ctx.fillStyle = i % 2 ? "#cfd6ff" : "#eef0ff";
+        ctx.fillRect(cx - Math.round(wOut / 2) - ww, yy, ww, 4);
+        ctx.fillRect(cx - Math.round(wOut / 2) - ww + 3, yy - 3, ww - 6, 3);
+        ctx.fillRect(cx + Math.round(wOut / 2), yy + 12, ww, 4);
+        ctx.fillRect(cx + Math.round(wOut / 2) + 3, yy + 9, ww - 6, 3);
+      }
+      // 바닥 원형 충격파
+      const rx = 14 + Math.round(t * 70);
+      for (let ring = 0; ring < 2; ring++) {
+        const rr = rx - ring * 9;
+        if (rr <= 2) continue;
+        const rry = Math.max(3, Math.round(rr * 0.26));
+        for (let a = 0; a < 96; a++) {
+          const th = (a / 96) * Math.PI * 2;
+          const px = Math.round(cx + Math.cos(th) * rr);
+          const py = Math.round(gy + 2 + Math.sin(th) * rry);
+          ctx.fillStyle = ring === 0 ? (a % 3 === 0 ? "#ffffff" : "#b9c8ff") : "#8f8fe0";
+          ctx.globalAlpha = fade * (ring === 0 ? 1 : 0.75);
+          ctx.fillRect(px, py, ring === 0 ? 2 : 1, ring === 0 ? 2 : 1);
+        }
+      }
+      // 바닥 갈라짐
+      ctx.globalAlpha = fade * 0.85;
+      ctx.fillStyle = "#4c5468";
+      for (let i = 0; i < 6; i++) {
+        const d = (i - 3) * 10;
+        ctx.fillRect(cx + d, gy + 3 + (i % 2) * 2, 6, 1);
+        ctx.fillRect(cx + d + 3, gy + 4 + (i % 2) * 2, 4, 1);
+      }
+    } else if (fx.kind === "jn_ice") {
+      // 종남파 정예·장로 얼음빛 베기
+      const dir = fx.dir;
+      ctx.translate(Math.round(fx.x - camX), Math.round(fx.y));
+      if (dir < 0) ctx.scale(-1, 1);
+      const R = fx.big ? 32 : 26;
+      const sweep = -0.55 + t * 0.3;
+      const a0 = sweep - 0.95, a1 = sweep + 0.95;
+      const steps = Math.round(R * 1.5);
+      for (let i = 0; i <= steps; i++) {
+        const u = i / steps;
+        const a = a0 + (a1 - a0) * u;
+        const taper = Math.sin(u * Math.PI);
+        const thick = Math.max(1, Math.round((fx.big ? 5 : 3.5) * taper * (1 - t * 0.45)));
+        for (let k = 0; k < thick; k++) {
+          const rad = R - k;
+          const px = Math.round(Math.cos(a) * rad);
+          const py = Math.round(Math.sin(a) * rad);
+          ctx.fillStyle = k === 0 ? "#5aa8e0" : (k >= thick - 1 || taper > 0.82) ? "#f4fdff" : "#a9e4ff";
+          ctx.globalAlpha = alpha * (k === 0 ? 0.85 : 1);
+          ctx.fillRect(px, py, 1, 1);
+        }
+      }
+    }
+    ctx.restore();
+  }
+
   addFloater(x, y, text, color = "#fff4d6", icon = null) {
     this.floaters.push({ x, y, vy: -32, text, color, icon, life: 0.95, maxLife: 0.95 });
   }
@@ -1724,6 +2307,7 @@ export class GameEngine {
   }
 
   step(rawDt) {
+    if ((this.autoPotionCd || 0) > 0) this.autoPotionCd = Math.max(0, this.autoPotionCd - rawDt);
     if (this.fadeDir !== 0) {
       this.fadeAlpha = clamp(this.fadeAlpha + this.fadeDir * rawDt * 4.5, 0, 1);
       if (this.fadeDir === 1 && this.fadeAlpha >= 1 && this.pendingWarp) {
@@ -1747,6 +2331,7 @@ export class GameEngine {
       return;
     }
 
+    this.tryAutoPotion();
     const dt = this.slowMo > 0 ? rawDt * 0.35 : rawDt;
     if (this.slowMo > 0) this.slowMo = Math.max(0, this.slowMo - rawDt);
     this.time += dt;
@@ -2105,18 +2690,21 @@ export class GameEngine {
     if (r.pageMin) pageGain = r.pageMin;
     else if (r.pageChance && Math.random() < r.pageChance) pageGain = 1;
     let pageId = r.pageId;
-    if (e.stageNum === 2 && pageGain > 0 && Math.random() < 0.45) {
-      pageId = "page_skill5";
-    } else if (e.stageNum === 3 && pageGain > 0) {
-      const roll = Math.random();
-      if (roll < 0.38) pageId = "page_skill7";
-      else if (roll < 0.62) pageId = "page_skill5";
+    // 후반부 배치: 화산 산길 1~3단계에서는 삼연참·만개 비급만 나온다 (매화삼농·매화검우 비급은 후반 지역)
+    if (e.stageNum === 3 && pageGain > 0 && Math.random() < 0.35) {
+      pageId = "page_skill2";
     }
-    if (e.littleNamed) {
+    if (e.littleNamed && e.stageNum >= 4) {
+      // 종남파: 6단계 정예·장로에게서 매화삼농 비급 페이지
+      if (e.stageNum === 6) {
+        pageId = "page_skill5";
+        if (pageGain === 0 && Math.random() < 0.35) pageGain = 1;
+      }
+    } else if (e.littleNamed) {
       const stagePages = {
         1: ["page_skill1"],
-        2: ["page_skill2", "page_skill5"],
-        3: ["page_skill3", "page_skill5", "page_skill7"]
+        2: ["page_skill2"],
+        3: ["page_skill3", "page_skill2"]
       }[e.stageNum];
       if (stagePages && stagePages.length) {
         pageId = stagePages[Math.floor(Math.random() * stagePages.length)];
@@ -2189,6 +2777,15 @@ export class GameEngine {
         roll("mat_whetstone", 0.22);
         if (special) { sure("mat_plum_sap", 1, 2); sure("mat_fire_coal", 1, 2); }
         else { roll("mat_plum_sap", 0.26); roll("mat_fire_coal", 0.20); }
+      } else if (stage >= 4 && stage <= 6) {
+        // 종남파: 종남 백옥 + 기존 재료 일부
+        const jm = stage === 4 ? 0.3 : stage === 5 ? 0.36 : 0.42;
+        if (e.isBoss) sure("mat_jongnam_jade", 3, 5);
+        else if (special) sure("mat_jongnam_jade", 1, 3);
+        else roll("mat_jongnam_jade", jm);
+        roll("mat_fire_coal", 0.22);
+        if (special) roll("mat_star_crystal", 0.5);
+        else roll("mat_star_crystal", 0.08);
       } else if (stage >= 3) {
         roll("mat_plum_sap", 0.26);
         roll("mat_fire_coal", 0.30);
@@ -2212,7 +2809,14 @@ export class GameEngine {
 
     this.gainExp(r.exp);
 
-    if (e.isBoss) {
+    if ((e.stageNum || 0) >= 4) this.state.jongnamKills = (this.state.jongnamKills || 0) + 1;
+    if (e.isBoss && e.jongnamLord) {
+      this.hitstop = 11;
+      this.slowMo = 0.65;
+      this.addShake(0.4, 7);
+      this.state.jongnamLordSlain = (this.state.jongnamLordSlain || 0) + 1;
+      this.cb.onBanner && this.cb.onBanner("보스 토벌!", "종남파 가주를 쓰러뜨렸다!");
+    } else if (e.isBoss) {
       this.hitstop = 11;
       this.slowMo = 0.65;
       this.addShake(0.4, 7);
@@ -2221,6 +2825,148 @@ export class GameEngine {
       this.cb.onBanner && this.cb.onBanner("네임드 토벌!", "화산 맹호를 쓰러뜨렸다!");
     }
     this.saveGame();
+  }
+
+  // ===== 종남파 가주: 공격 2종 =====
+  startJongnamLordAttack(e) {
+    const type = e.nextAttack === 2 ? 2 : 1;
+    e.nextAttack = type === 1 ? 2 : 1;
+    e.attackType = type;
+    e.state = "attack";
+    e.windup = type === 1 ? 0.46 : 0.6;
+    e.activeDur = type === 1 ? 0.42 : 0.45;
+    e.stateT = e.windup + e.activeDur;
+    e.hitDone = false;
+    e.struck = false;
+    e.anim = "attack";
+    e.frame = 0;
+    e.animT = 0;
+    e.vx = 0;
+    e.leapFromX = e.x;
+    e.targetX = this.player.x;
+  }
+
+  updateJongnamLordAttack(e, dt, p) {
+    e.stateT -= dt;
+    const type = e.attackType || 1;
+    if (!e.hitDone) {
+      // 준비 동작
+      e.vx = 0;
+      if (type === 1 && Math.random() < dt * 30) {
+        // 검끝 차가운 은빛 번쩍임
+        this.particles.push({
+          x: e.x + e.dir * (34 + Math.random() * 10), y: e.y - 44 - Math.random() * 10,
+          vx: 0, vy: -6, life: 0.18, maxLife: 0.18,
+          color: Math.random() < 0.5 ? "#dff8ff" : "#9fe6ff", sz: 1, gravity: 0, shape: "ice"
+        });
+      }
+      if (e.stateT <= e.activeDur) {
+        e.hitDone = true;
+        e.strikeX = e.x;
+        if (type === 1) {
+          e.vx = e.dir * 150;
+          this.spawnJongnamFrostWave(e);
+        } else {
+          this.spawnJongnamCloudCleave(e);
+        }
+      }
+      return;
+    }
+    // 공격 동작 (자세 유지)
+    if (type === 1) {
+      e.vx *= Math.pow(0.02, dt);
+    } else {
+      // 뛰어올라 목표 쪽으로 내려찍는다
+      const prog = clamp(1 - e.stateT / e.activeDur, 0, 1);
+      if (prog < 0.45) {
+        const tx = clamp(e.targetX - e.dir * 50, 90, MAPS[this.mapId].width - 44);
+        e.x += (tx - e.x) * Math.min(1, dt * 7);
+      }
+      e.vx = 0;
+      e.leapProg = prog;
+      if (!e.struck && prog >= 0.42) {
+        e.struck = true;
+        this.landJongnamCloudCleave(e);
+      }
+    }
+    if (type === 1 && !e.struck) {
+      e.struck = true;
+    }
+    if (type === 1) {
+      // 가로 서리 검기: 앞쪽 넓은 범위
+      const fwd = (p.x - e.x) * e.dir;
+      if (!e.waveHit && fwd > -16 && fwd < 150) {
+        e.waveHit = true;
+        if (p.invulnT <= 0) this.damagePlayer(e.atk, e.dir);
+      }
+    }
+    if (e.stateT <= 0) {
+      e.state = "chase";
+      e.attackCd = 1.45;
+      e.waveHit = false;
+      e.leapProg = 0;
+      e.anim = "idle";
+    }
+  }
+
+  spawnJongnamIceStrike(e) {
+    if (!this.namedFx) this.namedFx = [];
+    const dir = e.dir >= 0 ? 1 : -1;
+    const big = e.sprite === "jongnam_elder";
+    const life = big ? 0.24 : 0.2;
+    this.namedFx.push({ kind: "jn_ice", x: e.x + dir * (big ? 26 : 22), y: e.y - 32, dir, life, maxLife: life, big });
+    const n = big ? 10 : 6;
+    for (let i = 0; i < n; i++) {
+      const ang = (Math.random() - 0.5) * 1.1;
+      const spd = 80 + Math.random() * 90;
+      this.particles.push({
+        x: e.x + dir * 24, y: e.y - 30 + (Math.random() - 0.5) * 20,
+        vx: dir * Math.cos(ang) * spd, vy: Math.sin(ang) * spd - 10,
+        life: 0.18 + Math.random() * 0.14, maxLife: 0.32,
+        color: ["#f2fdff", "#9fe6ff", "#c8d8ff"][i % 3], sz: 1, gravity: 50, shape: "ice"
+      });
+    }
+  }
+
+  spawnJongnamFrostWave(e) {
+    if (!this.namedFx) this.namedFx = [];
+    const dir = e.dir >= 0 ? 1 : -1;
+    const life = 0.46;
+    this.namedFx.push({ kind: "jn_frost", x: e.x + dir * 30, y: e.y - 40, dir, life, maxLife: life, groundY: e.y });
+    for (let i = 0; i < 16; i++) {
+      this.particles.push({
+        x: e.x + dir * (30 + Math.random() * 40), y: e.y - 20 - Math.random() * 44,
+        vx: dir * (120 + Math.random() * 160), vy: (Math.random() - 0.5) * 60,
+        life: 0.22 + Math.random() * 0.2, maxLife: 0.42,
+        color: ["#e8fbff", "#9fe6ff", "#c8d8ff", "#ffffff"][i % 4], sz: Math.random() < 0.4 ? 2 : 1, gravity: 20, shape: i % 3 === 0 ? "wind" : "ice"
+      });
+    }
+    this.addShake(0.08, 2);
+  }
+
+  spawnJongnamCloudCleave(e) {
+    // 뛰어오르는 동안은 목표 바닥 경고만 (실제 낙검은 착지 순간)
+  }
+
+  landJongnamCloudCleave(e) {
+    if (!this.namedFx) this.namedFx = [];
+    const dir = e.dir >= 0 ? 1 : -1;
+    const cx = e.x + dir * 46;
+    const life = 0.5;
+    this.namedFx.push({ kind: "jn_cleave", x: cx, y: e.y, dir, life, maxLife: life });
+    for (let i = 0; i < 18; i++) {
+      const shard = i % 2 === 0;
+      this.particles.push({
+        x: cx + (Math.random() - 0.5) * 30, y: e.y - 2 - Math.random() * 4,
+        vx: (Math.random() - 0.5) * 260, vy: -60 - Math.random() * 150,
+        life: 0.35 + Math.random() * 0.25, maxLife: 0.6,
+        color: shard ? (Math.random() < 0.5 ? "#d8dde8" : "#a8b0c4") : (Math.random() < 0.5 ? "#dff8ff" : "#a9c8ff"),
+        sz: shard ? 2 + (Math.random() < 0.4 ? 1 : 0) : 1, gravity: 420, shape: shard ? undefined : "ice"
+      });
+    }
+    this.addShake(0.16, 3); // 은은한 화면 흔들림 (약 3px)
+    const p = this.player;
+    if (Math.abs(p.x - cx) <= 62 && p.invulnT <= 0) this.damagePlayer(Math.round(e.atk * 1.2), dir);
   }
 
   updateDummy(dt) {
@@ -2259,9 +3005,14 @@ export class GameEngine {
       const dx = p.x - e.x;
       const dist = Math.abs(dx);
 
-      if (e.isBoss && !this.bossIntroSeen && dist < 260) {
+      if (e.isBoss && !e.jongnamLord && !this.bossIntroSeen && dist < 260) {
         this.bossIntroSeen = true;
         this.cb.onStory && this.cb.onStory(STORY_SCRIPTS.boss_tiger_intro);
+        return;
+      }
+      if (e.jongnamLord && !this.jongnamIntroSeen && dist < 280) {
+        this.jongnamIntroSeen = true;
+        this.cb.onStory && this.cb.onStory(STORY_SCRIPTS.boss_jongnam_intro);
         return;
       }
 
@@ -2269,6 +3020,8 @@ export class GameEngine {
         e.stateT -= dt;
         e.vx *= Math.pow(0.03, dt);
         if (e.stateT <= 0) e.state = "chase";
+      } else if (e.state === "attack" && e.jongnamLord) {
+        this.updateJongnamLordAttack(e, dt, p);
       } else if (e.state === "attack") {
         e.stateT -= dt;
         e.vx *= Math.pow(0.05, dt);
@@ -2278,7 +3031,8 @@ export class GameEngine {
             e.vx = e.dir * 185;
             this.addShake(0.14, 4);
           }
-          if (e.isBoss || e.littleNamed) this.spawnNamedStrikeFx(e);
+          if (typeof e.sprite === "string" && e.sprite.startsWith("jongnam_") && (e.littleNamed || e.sprite === "jongnam_elder")) this.spawnJongnamIceStrike(e);
+          else if (e.isBoss || e.littleNamed) this.spawnNamedStrikeFx(e);
           if (Math.abs(p.x - e.x) <= e.reach + 12 && p.invulnT <= 0) {
             this.damagePlayer(e.atk, e.dir);
           }
@@ -2290,6 +3044,9 @@ export class GameEngine {
       } else {
         if (dist <= e.reach && e.attackCd <= 0) {
           e.dir = dx >= 0 ? 1 : -1;
+          if (e.jongnamLord) {
+            this.startJongnamLordAttack(e);
+          } else {
           e.state = "attack";
           e.stateT = e.isBoss ? 0.62 : 0.48;
           e.hitDone = false;
@@ -2297,6 +3054,11 @@ export class GameEngine {
           e.frame = 0;
           e.animT = 0;
           e.vx = 0;
+          }
+        } else if (e.jongnamLord && dist <= e.reach + 70 && e.attackCd <= 0 && e.nextAttack === 2) {
+          // 운뢰 낙검: 조금 떨어진 곳에서도 뛰어올라 내려벤다
+          e.dir = dx >= 0 ? 1 : -1;
+          this.startJongnamLordAttack(e);
         } else if (dist < e.aggro) {
           e.state = "chase";
           e.dir = dx >= 0 ? 1 : -1;
@@ -2350,6 +3112,7 @@ export class GameEngine {
     this.addShake(0.18, 5);
     SFX.playHit(true);
     this.addFloater(p.x, p.y - 68, "-" + dmg, "#ff5c77");
+    this.tryAutoPotion();
 
     if (this.state.hp <= 0) {
       this.state.hp = this.getMaxHp();
@@ -2499,7 +3262,7 @@ export class GameEngine {
   }
 
   getActiveBoss() {
-    if (this.mapId !== "hunting_3") return null;
+    if (this.mapId !== "hunting_3" && this.mapId !== "hunting_6") return null;
     const b = this.enemies.find((e) => e.isBoss && !e.dead);
     if (!b) return null;
     return Math.abs(b.x - this.player.x) < 420 ? b : null;
@@ -2583,7 +3346,13 @@ export class GameEngine {
       ctx.restore();
     }
 
-    if (!map.isInterior) {
+    if (!map.isInterior && map.theme === "jongnam") {
+      ctx.fillStyle = "rgba(226, 236, 255, 0.62)";
+      for (const ap of this.ambientPetals) {
+        const px = Math.round(ap.x + Math.sin(this.time * 1.4 + ap.ph) * 6);
+        ctx.fillRect(px, Math.round(ap.y), 1, 1);
+      }
+    } else if (!map.isInterior) {
       ctx.fillStyle = "rgba(255, 168, 198, 0.72)";
       for (const ap of this.ambientPetals) {
         const px = Math.round(ap.x + Math.sin(this.time * 2 + ap.ph) * 5);
@@ -2666,10 +3435,19 @@ export class GameEngine {
       const fs = Math.max(6, Math.round(7.2 * scale));
       tctx.font = "900 " + fs + "px 'Noto Serif KR','Nanum Myeongjo','Batang','Apple SD Gothic Neo','Noto Sans KR',serif";
       tctx.lineWidth = 1;
+      const gtxt = gl.text || "대화산파";
+      if (gl.jongnam) {
+        tctx.font = "900 " + Math.max(7, Math.round(8.4 * scale)) + "px 'Noto Serif KR','Nanum Myeongjo','Batang','Apple SD Gothic Neo','Noto Sans KR',serif";
+        tctx.fillStyle = "rgba(255, 255, 255, 0.7)";
+        tctx.fillText(gtxt, sx + 0.6, sy + 0.8);
+        tctx.fillStyle = "#1b2444";
+        tctx.fillText(gtxt, sx, sy);
+        continue;
+      }
       tctx.fillStyle = "rgba(255, 226, 180, 0.75)";
-      tctx.fillText("대화산파", sx + 0.6, sy + 0.8);
+      tctx.fillText(gtxt, sx + 0.6, sy + 0.8);
       tctx.fillStyle = "#2a1408";
-      tctx.fillText("대화산파", sx, sy);
+      tctx.fillText(gtxt, sx, sy);
     }
 
     // 2. 허수아비 콤보 카운터
@@ -2821,18 +3599,62 @@ export class GameEngine {
     }
   }
 
+  // 종남파 한 장짜리 도트 그리기 (원본 1:1, 확대 없음)
+  drawJongnamSprite(ctx, e, sx) {
+    let key = e.sprite;
+    let footY = null;
+    let ox = 0, oy = 0;
+    const meta = SPRITE_META[e.sprite];
+    footY = meta ? meta.footY : 91;
+    if (e.jongnamLord && e.state === "attack" && e.hitDone) {
+      if (e.attackType === 2) { key = "jongnam_lord_atk2"; footY = 118; }
+      else { key = "jongnam_lord_atk1"; footY = 123; }
+    }
+    const img = IMG[key];
+    if (!img) return;
+    const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+    // 한 장짜리라 걸을 때는 살짝 들썩이고, 일반 공격은 앞으로 살짝 내딛는다
+    if (e.state !== "attack" && e.anim === "walk") oy = -Math.abs(Math.round(Math.sin(this.time * 12 + e.homeX) * 2));
+    if (e.state === "attack" && !e.jongnamLord) {
+      const total = 0.48;
+      const prog = clamp(1 - e.stateT / total, 0, 1);
+      ox = e.dir * Math.round(Math.sin(prog * Math.PI) * (e.sprite === "jongnam_hound" ? 10 : 6));
+    }
+    if (e.jongnamLord && e.state === "attack" && e.hitDone && e.attackType === 2) {
+      const prog = clamp(e.leapProg || 0, 0, 1);
+      oy = -Math.round(Math.sin(Math.min(1, prog / 0.42) * Math.PI) * (prog < 0.42 ? 34 : 0));
+      if (prog >= 0.42) oy = 0;
+    }
+    if (e.jongnamLord && e.state === "attack" && !e.hitDone && e.attackType === 2) {
+      oy = 2; // 몸을 살짝 낮추고 뛰어오를 준비
+    }
+    const dx = Math.round(sx + ox - w / 2);
+    const dy = Math.round(e.y - footY + oy);
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.translate(Math.round(sx + ox), 0);
+    if (e.dir < 0) ctx.scale(-1, 1);
+    ctx.translate(-Math.round(sx + ox), 0);
+    if (e.flashT > 0) this.drawFlashedImage(ctx, img, 0, 0, w, h, dx, dy, w, h);
+    else ctx.drawImage(img, dx, dy, w, h);
+    ctx.restore();
+  }
+
   drawEnemy(ctx, e, camX) {
     const sx = Math.round(e.x - camX);
     if (sx < -120 || sx > CANVAS_W + 120) return;
-    this.drawShadow(ctx, sx, e.y, e.isBoss ? 38 : 18);
+    const jn = typeof e.sprite === "string" && e.sprite.startsWith("jongnam_");
+    this.drawShadow(ctx, sx, e.y, e.isBoss ? 38 : e.sprite === "jongnam_hound" ? 22 : 18);
     if (e.littleNamed) this.drawLittleNamedAura(ctx, sx, e.y);
-    this.drawSheetChar(ctx, e.sprite, e.anim, e.frame, sx, e.y, e.dir, e.flashT > 0, 1.0);
-    this.drawNamedTelegraph(ctx, e, sx);
+    if (jn) this.drawJongnamSprite(ctx, e, sx);
+    else this.drawSheetChar(ctx, e.sprite, e.anim, e.frame, sx, e.y, e.dir, e.flashT > 0, 1.0);
+    if (jn) this.drawJongnamTelegraph(ctx, e, sx);
+    else this.drawNamedTelegraph(ctx, e, sx);
 
     if (!e.isBoss && (e.hp < e.maxHp || e.littleNamed)) {
       const bw = 40;
       const bx = Math.round(sx - bw / 2);
-      const by = e.y - 72;
+      const by = e.y - (e.sprite === "jongnam_hound" ? 50 : e.sprite === "jongnam_elder" ? 80 : 72);
       if (e.littleNamed) {
         ctx.fillStyle = "#f2c14e";
         ctx.fillRect(bx - 2, by - 2, bw + 4, 1);

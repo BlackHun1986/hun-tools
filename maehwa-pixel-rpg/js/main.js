@@ -1,8 +1,8 @@
-import { loadAllAssets } from "./assets.js?v=v1.01";
-import { GameEngine } from "./engine.js?v=v1.01";
-import { GameUI } from "./ui.js?v=v1.01";
-import { STORY_SCRIPTS, SWORD_MAP } from "./data.js?v=v1.01";
-import { MAPS } from "./maps.js?v=v1.01";
+import { loadAllAssets } from "./assets.js?v=v2.01";
+import { GameEngine } from "./engine.js?v=v2.01";
+import { GameUI } from "./ui.js?v=v2.01";
+import { STORY_SCRIPTS, SWORD_MAP } from "./data.js?v=v2.01";
+import { MAPS } from "./maps.js?v=v2.01";
 
 async function boot() {
   const canvas = document.getElementById("game");
@@ -94,6 +94,7 @@ async function boot() {
     const targetMap = MAPS[q.get("map")] ? q.get("map") : "village";
     const spawnX = q.get("x") ? parseFloat(q.get("x")) : (targetMap === "village" ? 310 : 160);
     engine.bossIntroSeen = q.get("nobossintro") === "1";
+    engine.jongnamIntroSeen = q.get("nobossintro") === "1";
     engine.loadMap(targetMap, spawnX, false);
     engine.mode = "play";
     ui.showGameplayChrome(true);

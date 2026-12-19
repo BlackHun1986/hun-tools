@@ -1,5 +1,5 @@
-import { CANVAS_W, CANVAS_H, GROUND_Y } from "./data.js?v=v1.01";
-import { IMG } from "./assets.js?v=v1.01";
+import { CANVAS_W, CANVAS_H, GROUND_Y } from "./data.js?v=v2.01";
+import { IMG } from "./assets.js?v=v2.01";
 
 export const MAPS = {
   village: {
@@ -170,6 +170,95 @@ export const MAPS = {
       { kind: "ronin_3",    x: 1190 },
       { kind: "wolf_3",     x: 1300 },
       { kind: "boss_tiger", x: 1510 }
+    ]
+  },
+
+  // ===== 종남파 (4~6단계) =====
+  hunting_4: {
+    id: "hunting_4",
+    stageNum: 4,
+    theme: "jongnam",
+    name: "4단계 · 종남파 외원",
+    width: 1760,
+    groundY: GROUND_Y,
+    isInterior: false,
+    safeZone: false,
+    npcs: [],
+    doors: [],
+    portals: [
+      { id: "to_village", x: 64, label: "마을로 이동", targetMap: "village", targetX: 1440, sign: "← 본관 마을" }
+    ],
+    spawns: [
+      { kind: "jn_disciple_4", x: 270 },
+      { kind: "jn_hound_4",    x: 390 },
+      { kind: "jn_disciple_4", x: 510 },
+      { kind: "jn_hound_4",    x: 640 },
+      { kind: "jn_disciple_4", x: 770 },
+      { kind: "jn_elite_4",    x: 900, littleNamed: true },
+      { kind: "jn_hound_4",    x: 1030 },
+      { kind: "jn_disciple_4", x: 1160 },
+      { kind: "jn_hound_4",    x: 1290 },
+      { kind: "jn_disciple_4", x: 1410 },
+      { kind: "jn_elder_4",    x: 1560, littleNamed: true }
+    ]
+  },
+
+  hunting_5: {
+    id: "hunting_5",
+    stageNum: 5,
+    theme: "jongnam",
+    name: "5단계 · 종남파 연무장",
+    width: 1840,
+    groundY: GROUND_Y,
+    isInterior: false,
+    safeZone: false,
+    npcs: [],
+    doors: [],
+    portals: [
+      { id: "to_village", x: 64, label: "마을로 이동", targetMap: "village", targetX: 1440, sign: "← 본관 마을" }
+    ],
+    spawns: [
+      { kind: "jn_disciple_5", x: 270 },
+      { kind: "jn_hound_5",    x: 390 },
+      { kind: "jn_elite_5",    x: 510 },
+      { kind: "jn_disciple_5", x: 630 },
+      { kind: "jn_hound_5",    x: 750 },
+      { kind: "jn_elite_5",    x: 870 },
+      { kind: "jn_hound_5",    x: 990 },
+      { kind: "jn_disciple_5", x: 1110 },
+      { kind: "jn_elder_5",    x: 1250, littleNamed: true },
+      { kind: "jn_elite_5",    x: 1390 },
+      { kind: "jn_hound_5",    x: 1510 },
+      { kind: "jn_elder_5",    x: 1660, littleNamed: true }
+    ]
+  },
+
+  hunting_6: {
+    id: "hunting_6",
+    stageNum: 6,
+    theme: "jongnam",
+    name: "6단계 · 종남파 본전",
+    width: 1960,
+    groundY: GROUND_Y,
+    isInterior: false,
+    safeZone: false,
+    npcs: [],
+    doors: [],
+    portals: [
+      { id: "to_village", x: 64, label: "마을로 이동", targetMap: "village", targetX: 1440, sign: "← 본관 마을" }
+    ],
+    spawns: [
+      { kind: "jn_elite_6",    x: 270 },
+      { kind: "jn_hound_6",    x: 390 },
+      { kind: "jn_elite_6",    x: 520 },
+      { kind: "jn_hound_6",    x: 650 },
+      { kind: "jn_elite_6",    x: 780 },
+      { kind: "jn_elder_6",    x: 920, littleNamed: true },
+      { kind: "jn_hound_6",    x: 1060 },
+      { kind: "jn_elite_6",    x: 1180 },
+      { kind: "jn_hound_6",    x: 1300 },
+      { kind: "jn_elder_6",    x: 1430, littleNamed: true },
+      { kind: "jn_lord",       x: 1740 }
     ]
   }
 };
@@ -401,6 +490,11 @@ export function renderMapBackground(ctx, mapId, camX, time) {
     return;
   }
 
+  if (map.theme === "jongnam") {
+    renderJongnamBackground(ctx, map, camX, time);
+    return;
+  }
+
   drawTiledBg(ctx, IMG.bg_sky_mountains, camX, 0, 240, 0.15);
   if (map.tint) {
     ctx.fillStyle = map.tint;
@@ -503,5 +597,285 @@ export function getGateSectLabels(mapId) {
   const map = MAPS[mapId];
   if (!map || map.isInterior) return [];
   const gx = mapId === "village" ? 1505 : 64;
-  return [{ x: gx + GATE_SIGN.cx, y: map.groundY + GATE_SIGN.cy }];
+  if (map.theme === "jongnam") {
+    // 종남파 문 돌 명패 (이미지 x 49~78, y 43~58) 가운데
+    return [{ x: gx + (63.5 - 64), y: map.groundY + (50.5 - 120), text: "종남파", jongnam: true }];
+  }
+  return [{ x: gx + GATE_SIGN.cx, y: map.groundY + GATE_SIGN.cy, text: "대화산파" }];
+}
+
+// ===================== 종남파 (4~6단계) 배경 =====================
+// 모든 종남파 그림은 원본 1:1 이하 크기로만 그린다 (확대 없음).
+let jnSkyCache = null;
+// 화산의 노을 산 배경을 밝기만 살려 차갑고 맑은 새벽 남보라·안개빛으로 바꾼다 (원본 크기 그대로).
+function getJongnamSky() {
+  const src = IMG.bg_sky_mountains;
+  if (!src) return null;
+  if (jnSkyCache) return jnSkyCache;
+  const c = document.createElement("canvas");
+  c.width = src.naturalWidth || src.width;
+  c.height = src.naturalHeight || src.height;
+  const g = c.getContext("2d");
+  g.drawImage(src, 0, 0);
+  try {
+    const id = g.getImageData(0, 0, c.width, c.height);
+    const d = id.data;
+    for (let i = 0; i < d.length; i += 4) {
+      const L = (0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2]) / 255;
+      const t = Math.pow(L, 0.9);
+      // 어두운 곳: 짙은 남색 / 밝은 곳: 옅은 새벽 안개빛
+      d[i]     = Math.round(34 + t * 196);
+      d[i + 1] = Math.round(42 + t * 200);
+      d[i + 2] = Math.round(78 + t * 172);
+    }
+    g.putImageData(id, 0, 0);
+  } catch {}
+  jnSkyCache = c;
+  return c;
+}
+
+let jnForestCache = null;
+function getJongnamForest() {
+  const src = IMG.bg_pine_forest;
+  if (!src) return null;
+  if (jnForestCache) return jnForestCache;
+  const c = document.createElement("canvas");
+  c.width = src.naturalWidth || src.width;
+  c.height = src.naturalHeight || src.height;
+  const g = c.getContext("2d");
+  g.drawImage(src, 0, 0);
+  try {
+    const id = g.getImageData(0, 0, c.width, c.height);
+    const d = id.data;
+    for (let i = 0; i < d.length; i += 4) {
+      if (d[i + 3] === 0) continue;
+      const L = (0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2]) / 255;
+      d[i]     = Math.round(18 + L * 90);
+      d[i + 1] = Math.round(30 + L * 120);
+      d[i + 2] = Math.round(52 + L * 150);
+    }
+    g.putImageData(id, 0, 0);
+  } catch {}
+  jnForestCache = c;
+  return c;
+}
+
+// 대리석 바닥: 원본 512 폭 그대로(1:1), 세로로는 화면에 보이는 바닥 높이(ground_tile과 같은 70px)만큼 잘라서 붙인다.
+function drawJongnamMarble(ctx, camX, groundY) {
+  const img = IMG.tile_marble;
+  const tileH = CANVAS_H - groundY + 18;
+  if (!img) {
+    ctx.fillStyle = "#cdd2da";
+    ctx.fillRect(0, groundY - 10, CANVAS_W, CANVAS_H - groundY + 10);
+    return;
+  }
+  const tileW = img.naturalWidth || img.width;
+  const srcH = Math.min(tileH, img.naturalHeight || img.height);
+  let startX = -Math.floor(camX % tileW);
+  if (startX > 0) startX -= tileW;
+  ctx.imageSmoothingEnabled = false;
+  for (let x = startX; x < CANVAS_W + tileW; x += tileW) {
+    ctx.drawImage(img, 0, 0, tileW, srcH, Math.round(x), groundY - 10, tileW, srcH);
+  }
+  // 차가운 새벽빛 기운을 아주 옅게
+  ctx.fillStyle = "rgba(70, 90, 140, 0.08)";
+  ctx.fillRect(0, groundY - 10, CANVAS_W, CANVAS_H - groundY + 10);
+}
+
+// 담벼락: 원본 256×96 1:1로 이어서, 담 아래끝이 지면선에 닿게 배치 + 흰 벽면에 종남 문양 메달
+function drawJongnamWall(ctx, camX, gy) {
+  const img = IMG.wall_jongnam;
+  if (!img) return;
+  const w = img.naturalWidth || 256, h = img.naturalHeight || 96;
+  const top = gy - h + 2;
+  let startX = -Math.floor(camX % w);
+  if (startX > 0) startX -= w;
+  ctx.imageSmoothingEnabled = false;
+  for (let x = startX; x < CANVAS_W + w; x += w) {
+    ctx.drawImage(img, Math.round(x), top, w, h);
+  }
+  const em = IMG.emblem_jongnam;
+  if (em) {
+    const es = 20; // 18~24px, 원본 64 이하
+    // 담 한 칸(256px)마다 흰 벽면 두 곳에 문양 메달
+    const first = Math.floor(camX / w) - 1;
+    for (let k = first; k < first + Math.ceil(CANVAS_W / w) + 3; k++) {
+      for (const off of [66, 194]) {
+        const wx = k * w + off;
+        const sx = Math.round(wx - camX - es / 2);
+        if (sx < -es || sx > CANVAS_W) continue;
+        // 옅은 돌 테두리
+        ctx.fillStyle = "rgba(120, 132, 160, 0.55)";
+        ctx.fillRect(sx - 1, top + 50 - 1, es + 2, es + 2);
+        ctx.globalAlpha = 0.92;
+        ctx.drawImage(em, sx, top + 50, es, es);
+        ctx.globalAlpha = 1;
+      }
+    }
+  }
+}
+
+// 아래로 내려가는 종남파 깃발: 남색 천 + 은빛 테두리 + 제비꼬리 + 종남 구름 문양
+function drawJongnamBanner(ctx, cx, topY, clothW, clothH, emblemSize) {
+  const img = IMG.emblem_jongnam;
+  const x0 = Math.round(cx - clothW / 2);
+  const y0 = Math.round(topY);
+  const rodW = clothW + 10;
+  const rx = Math.round(cx - rodW / 2);
+  const clothTop = y0 + 4;
+  const notch = Math.max(5, Math.round(clothW * 0.22));
+  ctx.imageSmoothingEnabled = false;
+  ctx.fillStyle = "rgba(8, 10, 22, 0.38)";
+  ctx.fillRect(x0 + 2, clothTop + 2, clothW, clothH - notch);
+  ctx.fillRect(rx + 2, y0 + 2, rodW, 3);
+  // 가로대 + 은빛 끝장식
+  ctx.fillStyle = "#2a2230";
+  ctx.fillRect(rx + 2, y0, rodW - 4, 3);
+  ctx.fillStyle = "#4a3e52";
+  ctx.fillRect(rx + 2, y0, rodW - 4, 1);
+  ctx.fillStyle = "#c8d2e2";
+  ctx.fillRect(rx, y0 - 1, 3, 5);
+  ctx.fillRect(rx + rodW - 3, y0 - 1, 3, 5);
+  ctx.fillStyle = "#f0f6ff";
+  ctx.fillRect(rx, y0 - 1, 1, 1);
+  ctx.fillRect(rx + rodW - 3, y0 - 1, 1, 1);
+  const bodyH = clothH - notch;
+  const half = clothW / 2;
+  for (let y = 0; y < clothH; y++) {
+    for (let x = 0; x < clothW; x++) {
+      let edgeBottom = false;
+      if (y >= bodyH) {
+        const d = y - bodyH + 1;
+        const distC = Math.abs(x + 0.5 - half);
+        const inner = Math.round(d * (half - 2) / notch);
+        const outer = Math.round(d * 2 / notch);
+        if (distC < inner) continue;
+        if (x < outer || x >= clothW - outer) continue;
+        const dNext = d + 1;
+        const innerN = Math.round(dNext * (half - 2) / notch);
+        const outerN = Math.round(dNext * 2 / notch);
+        edgeBottom = d === notch || distC < innerN + 1 || x < outerN || x >= clothW - outerN;
+      }
+      const edge = x === 0 || x === clothW - 1 || y === 0 || edgeBottom;
+      const innerEdge = x === 1 || x === clothW - 2 || y === 1;
+      let col;
+      if (edge) col = "#c8d2e2";
+      else if (innerEdge) col = "#34447a";
+      else if (x === Math.round(clothW * 0.28) || x === Math.round(clothW * 0.72)) col = "#1a2248";
+      else if (x < Math.round(clothW * 0.28)) col = "#2c3a6e";
+      else col = "#24305e";
+      ctx.fillStyle = col;
+      ctx.fillRect(x0 + x, clothTop + y, 1, 1);
+    }
+  }
+  ctx.fillStyle = "#c8d2e2";
+  ctx.fillRect(x0 + 2, clothTop + clothH, 1, 3);
+  ctx.fillRect(x0 + clothW - 3, clothTop + clothH, 1, 3);
+  ctx.fillStyle = "#f0f6ff";
+  ctx.fillRect(x0 + 2, clothTop + clothH + 3, 1, 1);
+  ctx.fillRect(x0 + clothW - 3, clothTop + clothH + 3, 1, 1);
+  if (img) {
+    const es = Math.min(emblemSize, img.naturalWidth || 64, img.naturalHeight || 64);
+    const ey = clothTop + Math.max(3, Math.round((bodyH - es) * 0.38));
+    ctx.drawImage(img, Math.round(cx - es / 2), ey, es, es);
+  }
+}
+
+// 깃발 기둥 (돌 받침 + 나무 기둥 + 가로 걸이대)
+function drawJongnamBannerPole(ctx, px, gy) {
+  const x = Math.round(px);
+  ctx.fillStyle = "rgba(8, 10, 22, 0.35)";
+  ctx.fillRect(x - 1, gy - 92, 5, 92);
+  ctx.fillStyle = "#2e2430";
+  ctx.fillRect(x, gy - 94, 3, 94);
+  ctx.fillStyle = "#5a4a58";
+  ctx.fillRect(x, gy - 94, 1, 94);
+  ctx.fillStyle = "#8c909c";
+  ctx.fillRect(x - 4, gy - 5, 11, 5);
+  ctx.fillStyle = "#c4c8d2";
+  ctx.fillRect(x - 4, gy - 5, 11, 1);
+  ctx.fillStyle = "#c8d2e2";
+  ctx.fillRect(x - 1, gy - 97, 5, 3);
+}
+
+function drawJongnamBuilding(ctx, bx, gy, camX, banner) {
+  const img = IMG.building_jongnam;
+  if (!img) return;
+  const w = img.naturalWidth || 256, h = img.naturalHeight || 160;
+  const sx = Math.round(bx - camX);
+  if (sx + w / 2 < -40 || sx - w / 2 > CANVAS_W + 40) return;
+  drawGroundedShadow(ctx, sx, gy, 112);
+  ctx.imageSmoothingEnabled = false;
+  // 불투명 맨 아랫줄 y=157 이 지면 바로 위에 오도록 (원본 1:1)
+  ctx.drawImage(img, sx - Math.round(w / 2), gy - 158, w, h);
+  if (banner) {
+    // 건물 앞면 기둥 사이에 걸린 종남 깃발 (현판 아래)
+    drawJongnamBanner(ctx, sx + banner.dx, gy - 160 + banner.dy, banner.w, banner.h, banner.es);
+  }
+}
+
+function drawJongnamGate(ctx, sx, gy, time) {
+  const img = IMG.gate_jongnam;
+  const gx = Math.round(sx);
+  drawGroundedShadow(ctx, gx, gy, 50);
+  ctx.imageSmoothingEnabled = false;
+  if (img) ctx.drawImage(img, gx - 64, gy - 120, 128, 128);
+  // 차가운 남빛 등불 기운 + 흩날리는 흰 구름 가루
+  const a = 0.14 + Math.sin(time * 3) * 0.05;
+  ctx.fillStyle = "rgba(150, 190, 255, " + a + ")";
+  ctx.fillRect(gx - 22, gy - 44, 44, 44);
+  ctx.fillStyle = "rgba(226, 236, 255, 0.85)";
+  for (let i = 0; i < 4; i++) {
+    const t = (time * 0.3 + i * 0.25) % 1;
+    const px = gx - 30 + i * 19 + Math.round(Math.sin(time * 1.5 + i * 2) * 4);
+    const py = gy - 96 + Math.round(t * 90);
+    ctx.globalAlpha = 1 - t * 0.6;
+    ctx.fillRect(px, py, 2, 2);
+  }
+  ctx.globalAlpha = 1;
+  // 문 오른쪽 옆 깃발 기둥 + 종남 깃발
+  drawJongnamBannerPole(ctx, gx + 80, gy);
+  drawJongnamBanner(ctx, gx + 81, gy - 92, 26, 46, 20);
+}
+
+const JONGNAM_LAYOUT = {
+  4: { buildings: [{ x: 640, banner: { dx: 0, dy: 62, w: 26, h: 44, es: 20 } }], poles: [200, 470, 1000, 1300, 1560] },
+  5: { buildings: [{ x: 560, banner: { dx: -62, dy: 62, w: 26, h: 44, es: 20 } }, { x: 1240, banner: { dx: 62, dy: 62, w: 26, h: 44, es: 20 } }], poles: [210, 880, 1560] },
+  6: { buildings: [{ x: 520, banner: { dx: -64, dy: 60, w: 28, h: 48, es: 22 } }, { x: 1120, banner: { dx: 0, dy: 60, w: 28, h: 48, es: 22 } }, { x: 1700, banner: { dx: -64, dy: 60, w: 28, h: 48, es: 22 }, banner2: { dx: 64, dy: 60, w: 28, h: 48, es: 22 } }], poles: [210, 820, 1420] }
+};
+
+function renderJongnamBackground(ctx, map, camX, time) {
+  const gy = map.groundY;
+  const sky = getJongnamSky();
+  if (sky) drawTiledBg(ctx, sky, camX, 0, 240, 0.15);
+  else { ctx.fillStyle = "#8e9cc4"; ctx.fillRect(0, 0, CANVAS_W, gy); }
+  // 새벽 안개
+  const mist = ctx.createLinearGradient(0, 60, 0, gy - 60);
+  mist.addColorStop(0, "rgba(214, 224, 246, 0.10)");
+  mist.addColorStop(1, "rgba(200, 212, 240, 0.30)");
+  ctx.fillStyle = mist;
+  ctx.fillRect(0, 60, CANVAS_W, gy - 120);
+  const forest = getJongnamForest();
+  if (forest) drawTiledBg(ctx, forest, camX, gy - 156, 166, 0.4);
+  drawJongnamWall(ctx, camX, gy);
+  drawJongnamMarble(ctx, camX, gy);
+
+  const lay = JONGNAM_LAYOUT[map.stageNum] || JONGNAM_LAYOUT[4];
+  for (const b of lay.buildings) drawJongnamBuilding(ctx, b.x, gy, camX, null);
+  // 마당 깃발 기둥
+  for (const px of lay.poles) {
+    const sx = px - camX;
+    if (sx < -40 || sx > CANVAS_W + 40) continue;
+    drawJongnamBannerPole(ctx, sx, gy);
+    drawJongnamBanner(ctx, sx + 1, gy - 92, 24, 44, 18);
+  }
+  // 건물 앞면에 걸린 깃발 (건물보다 앞)
+  for (const b of lay.buildings) {
+    if (!b.banner) continue;
+    const sx = Math.round(b.x - camX);
+    if (sx < -200 || sx > CANVAS_W + 200) continue;
+    drawJongnamBanner(ctx, sx + b.banner.dx, gy - 160 + b.banner.dy, b.banner.w, b.banner.h, b.banner.es);
+    if (b.banner2) drawJongnamBanner(ctx, sx + b.banner2.dx, gy - 160 + b.banner2.dy, b.banner2.w, b.banner2.h, b.banner2.es);
+  }
+  drawJongnamGate(ctx, 64 - camX, gy, time);
 }

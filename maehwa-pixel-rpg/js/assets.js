@@ -36,6 +36,21 @@ const IMAGE_LIST = {
   // 화산파 5잎 회오리 매화 문양
   emblem_hwasan: "./assets/bg/emblem_hwasan.png",
 
+  // 종남파 (4~6단계) 배경·문·문양·몹
+  emblem_jongnam: "./assets/jongnam/emblem_jongnam.png",
+  tile_marble: "./assets/jongnam/tile_marble.png",
+  wall_jongnam: "./assets/jongnam/wall_jongnam.png",
+  building_jongnam: "./assets/jongnam/building_jongnam.png",
+  gate_jongnam: "./assets/jongnam/gate_jongnam.png",
+  jongnam_disciple: "./assets/jongnam/jongnam_disciple.png",
+  jongnam_hound: "./assets/jongnam/jongnam_hound.png",
+  jongnam_elite: "./assets/jongnam/jongnam_elite.png",
+  jongnam_elder: "./assets/jongnam/jongnam_elder.png",
+  jongnam_lord: "./assets/jongnam/jongnam_lord.png",
+  jongnam_lord_atk1: "./assets/jongnam/jongnam_lord_atk1.png",
+  jongnam_lord_atk2: "./assets/jongnam/jongnam_lord_atk2.png",
+  mat_jongnam_jade: "./assets/items/mat_jongnam_jade.png",
+
   // 40 Swords
   sword_wood: "./assets/swords/sword_wood.png",
   sword_steel: "./assets/swords/sword_steel.png",
@@ -138,7 +153,7 @@ export async function loadAllAssets() {
           resolve();
         };
         img.onerror = () => reject(new Error("이미지 로딩 실패: " + src));
-        img.src = src.includes("?") ? src : src + "?v=v1.01";
+        img.src = src.includes("?") ? src : src + "?v=v2.01";
       })
     )
   );

@@ -5,38 +5,76 @@ export const CANVAS_H = 360;
 export const GROUND_Y = 308;
 export const CURRENT_MAX_STAGE = 3;
 
+// ===== 레벨 1~100 (경험치로 상승) 과 경지 1~10단계 (영약으로 돌파) 분리 =====
+export const MAX_LEVEL = 100;
+export const MAX_REALM = 10;
+
+// 경지 1~10단계: 외형(복장 단계)·기운·단계 보너스는 경지를 따른다
 export const GROWTH_STAGES = [
-  { stage: 1,  lv: 1,  title: "입문 동자",       tier: "hero_tier1", hpBonus: 0,   mpBonus: 0,   atkBonus: 0,  aura: false },
-  { stage: 2,  lv: 2,  title: "화산 외문 제자",  tier: "hero_tier1", hpBonus: 20,  mpBonus: 10,  atkBonus: 4,  aura: false },
-  { stage: 3,  lv: 3,  title: "화산 내문 제자",  tier: "hero_tier1", hpBonus: 44,  mpBonus: 20,  atkBonus: 8,  aura: false },
-  { stage: 4,  lv: 4,  title: "매화 검수",       tier: "hero_tier2", hpBonus: 72,  mpBonus: 32,  atkBonus: 13, aura: false },
-  { stage: 5,  lv: 5,  title: "화산 정예 제자",  tier: "hero_tier2", hpBonus: 105, mpBonus: 44,  atkBonus: 19, aura: false },
-  { stage: 6,  lv: 6,  title: "매화검 후인",     tier: "hero_tier2", hpBonus: 142, mpBonus: 58,  atkBonus: 26, aura: true  },
-  { stage: 7,  lv: 7,  title: "일류 검객",       tier: "hero_tier2", hpBonus: 185, mpBonus: 74,  atkBonus: 34, aura: true  },
-  { stage: 8,  lv: 8,  title: "절정 고수",       tier: "hero_tier3", hpBonus: 235, mpBonus: 92,  atkBonus: 43, aura: true  },
-  { stage: 9,  lv: 9,  title: "화산 장로급",     tier: "hero_tier3", hpBonus: 290, mpBonus: 112, atkBonus: 54, aura: true  },
-  { stage: 10, lv: 10, title: "매화검존 완전체", tier: "hero_tier3", hpBonus: 360, mpBonus: 140, atkBonus: 68, aura: true  },
+  { stage: 1,  title: "입문 동자",   tier: "hero_tier1", hpBonus: 0,   mpBonus: 0,   atkBonus: 0,  aura: false },
+  { stage: 2,  title: "외문 제자",   tier: "hero_tier1", hpBonus: 20,  mpBonus: 10,  atkBonus: 4,  aura: false },
+  { stage: 3,  title: "내문 제자",   tier: "hero_tier1", hpBonus: 44,  mpBonus: 20,  atkBonus: 8,  aura: false },
+  { stage: 4,  title: "삼류 무사",   tier: "hero_tier2", hpBonus: 72,  mpBonus: 32,  atkBonus: 13, aura: false },
+  { stage: 5,  title: "이류 고수",   tier: "hero_tier2", hpBonus: 105, mpBonus: 44,  atkBonus: 19, aura: false },
+  { stage: 6,  title: "일류 고수",   tier: "hero_tier2", hpBonus: 142, mpBonus: 58,  atkBonus: 26, aura: true  },
+  { stage: 7,  title: "절정 고수",   tier: "hero_tier2", hpBonus: 185, mpBonus: 74,  atkBonus: 34, aura: true  },
+  { stage: 8,  title: "초절정 고수", tier: "hero_tier3", hpBonus: 235, mpBonus: 92,  atkBonus: 43, aura: true  },
+  { stage: 9,  title: "화경",        tier: "hero_tier3", hpBonus: 290, mpBonus: 112, atkBonus: 54, aura: true  },
+  { stage: 10, title: "현경",        tier: "hero_tier3", hpBonus: 360, mpBonus: 140, atkBonus: 68, aura: true  },
 ];
 
-// 묵직한 10단계 경험치 곡선
-export const LEVEL_EXP = [0, 300, 750, 1500, 2800, 4800, 7800, 12000, 18000, 26000];
+// 경지 돌파 조건: N단계 → N+1단계는 레벨 N*10 이상 + 영약(완성된 영단) 보유 필요
+// 영단을 조합하면 곧바로 복용하지 않고 가방에 영약으로 보관된다.
+export const REALM_BREAKTHROUGHS = {
+  1: [{ id: "elixir_1", need: 1 }],
+  2: [{ id: "elixir_1", need: 2 }],
+  3: [{ id: "elixir_2", need: 1 }],
+  4: [{ id: "elixir_2", need: 2 }],
+  5: [{ id: "elixir_3", need: 1 }],
+  6: [{ id: "elixir_3", need: 2 }],
+  7: [{ id: "elixir_3", need: 3 }],
+  8: [{ id: "elixir_2", need: 2 }, { id: "elixir_3", need: 3 }],
+  9: [{ id: "elixir_3", need: 5 }],
+};
+
+export function realmReqLevel(realm) {
+  return Math.max(0, (realm - 1) * 10);
+}
+
+export function getRealmInfo(realm) {
+  const r = Math.max(1, Math.min(MAX_REALM, Math.floor(Number(realm) || 1)));
+  return GROWTH_STAGES[r - 1];
+}
+
+// 레벨 능력치: 레벨마다 조금씩 꾸준히 오른다 (레벨 1 = 0)
+export function getLevelBonus(level) {
+  const l = Math.max(1, Math.min(MAX_LEVEL, Math.floor(Number(level) || 1))) - 1;
+  return { hp: l * 5, mp: l * 2, atk: Math.floor(l * 0.6) };
+}
+
+// 레벨 L → L+1 필요 경험치 (완만한 성장 곡선)
+export const LEVEL_EXP = (() => {
+  const arr = [0];
+  for (let L = 1; L < MAX_LEVEL; L++) {
+    arr.push(Math.round((300 + 30 * (L - 1) + 6 * Math.pow(L - 1, 1.6)) / 10) * 10);
+  }
+  return arr;
+})();
 
 export function getStageForLevel(level) {
-  let s = GROWTH_STAGES[0];
-  for (const st of GROWTH_STAGES) {
-    if (level >= st.lv) s = st;
-  }
-  return s;
+  // 예전 이름 유지: 이제는 레벨이 아니라 단계 번호(1~10)를 받는다
+  return getRealmInfo(level);
 }
 
 export function expForNextLevel(level) {
-  if (level < LEVEL_EXP.length) return LEVEL_EXP[level];
-  return 26000;
+  if (level >= MAX_LEVEL) return LEVEL_EXP[MAX_LEVEL - 1];
+  if (level >= 1) return LEVEL_EXP[level];
+  return LEVEL_EXP[1];
 }
 
-// 단계별 스킬 위력·범위·속도·재사용 대폭 강화
-export function getSkillScaling(level) {
-  const tier = Math.max(0, Math.min(9, (level || 1) - 1));
+// 경지 단계별 스킬 위력·범위·속도·재사용 강화
+export function getSkillScaling(realm) {
+  const tier = Math.max(0, Math.min(9, (realm || 1) - 1));
   const powerMult = 1 + tier * 0.35;
   const rangeMult = 1 + tier * 0.14;
   const speedMult = 1 + tier * 0.18;
@@ -55,53 +93,84 @@ export function getSkillScaling(level) {
   };
 }
 
+
+// ===== 후반부 배치: 좋은 무공·검·영약·회복약은 경지와 레벨을 채워야 얻을 수 있다 =====
+// 무공 습득 조건 (이미 익힌 무공은 조건과 상관없이 그대로 사용 가능)
+export const SKILL_GATES = {
+  skill1: { realm: 1, level: 1 },
+  skill2: { realm: 1, level: 5 },
+  skill3: { realm: 2, level: 12 },
+  skill4: { realm: 4, level: 30 },
+  skill5: { realm: 5, level: 40 },
+  skill6: { realm: 7, level: 60 },
+  skill7: { realm: 8, level: 70 },
+  skill8: { realm: 9, level: 80 },
+};
+// 영단 조합 조건 (경지)
+export const ELIXIR_REALM_GATES = { elixir_1: 1, elixir_2: 3, elixir_3: 5, elixir_4: 7, elixir_5: 9 };
+// 회복약 구매 조건 (경지)
+export const POTION_REALM_GATES = { hp_small: 1, mp_potion: 1, hp_mid: 2, hp_large: 4 };
+// 검 등급별 획득 조건 (제작·구매·의뢰 보상). 이미 가진 검은 그대로 사용 가능
+export const SWORD_RARITY_REALM_GATES = { "전설": 5, "신화": 8 };
+
+export function realmGateLabel(realm) {
+  const r = getRealmInfo(realm);
+  return r.stage + "단계 · " + r.title;
+}
+// "4단계 · 삼류 무사 (Lv.30) 필요" 형태의 안내 문구
+export function gateText(realm, level) {
+  const r = Math.max(1, realm || 1);
+  let t = realmGateLabel(r);
+  if (level && level > 1) t += " (Lv." + level + ")";
+  return t + " 필요";
+}
+export function skillGate(skillId) {
+  return SKILL_GATES[skillId] || { realm: 1, level: 1 };
+}
+export function swordRealmGate(sw) {
+  if (!sw) return 1;
+  return SWORD_RARITY_REALM_GATES[sw.rarity] || 1;
+}
+
 // 5단계 영단 전체 라이브러리 (현재 오픈된 단계까지만 게임 UI에 노출)
 export const ALL_ELIXIRS = [
   {
     id: "elixir_1", stageUnlock: 1, tier: 1, name: "소환단", icon: "icon_elixir_1",
     shardName: "소환단 조각", shardsNeed: 15, silverNeed: 220,
     hp: 18, mp: 10, atk: 3, color: "#5ee88d", dropHint: "1단계 이상 사냥터",
-    desc: "1단계 영단. 복용 시 최대 체력 +18, 내공 +10, 공격력 +3 영구 상승."
+    desc: "1단계 영단. 조합하면 영약으로 보관되며, 복용 시 최대 체력 +18, 내공 +10, 공격력 +3 영구 상승."
   },
   {
     id: "elixir_2", stageUnlock: 2, tier: 2, name: "대환단", icon: "icon_elixir_2",
     shardName: "대환단 조각", shardsNeed: 20, silverNeed: 480,
     hp: 32, mp: 18, atk: 6, color: "#ff6670", dropHint: "2단계 이상 사냥터",
-    desc: "2단계 영단. 복용 시 최대 체력 +32, 내공 +18, 공격력 +6 영구 상승."
+    desc: "2단계 영단. 조합하면 영약으로 보관되며, 복용 시 최대 체력 +32, 내공 +18, 공격력 +6 영구 상승."
   },
   {
     id: "elixir_3", stageUnlock: 3, tier: 3, name: "자하영단", icon: "icon_elixir_3",
     shardName: "자하영단 조각", shardsNeed: 28, silverNeed: 950,
     hp: 50, mp: 28, atk: 10, color: "#c970ff", dropHint: "3단계 사냥터 · 화산 맹호",
-    desc: "3단계 영단. 복용 시 최대 체력 +50, 내공 +28, 공격력 +10 영구 상승."
+    desc: "3단계 영단. 조합하면 영약으로 보관되며, 복용 시 최대 체력 +50, 내공 +28, 공격력 +10 영구 상승."
   },
   {
     id: "elixir_4", stageUnlock: 4, tier: 4, name: "매화신단", icon: "icon_elixir_4",
     shardName: "매화신단 조각", shardsNeed: 36, silverNeed: 1650,
     hp: 75, mp: 42, atk: 16, color: "#ff79b8", dropHint: "4단계 사냥터",
-    desc: "4단계 영단. 복용 시 최대 체력 +75, 내공 +42, 공격력 +16 영구 상승."
+    desc: "4단계 영단. 조합하면 영약으로 보관되며, 복용 시 최대 체력 +75, 내공 +42, 공격력 +16 영구 상승."
   },
   {
     id: "elixir_5", stageUnlock: 5, tier: 5, name: "태청금단", icon: "icon_elixir_5",
     shardName: "태청금단 조각", shardsNeed: 48, silverNeed: 2800,
     hp: 110, mp: 60, atk: 24, color: "#ffd452", dropHint: "5단계 사냥터",
-    desc: "5단계 영단. 복용 시 최대 체력 +110, 내공 +60, 공격력 +24 영구 상승."
+    desc: "5단계 영단. 조합하면 영약으로 보관되며, 복용 시 최대 체력 +110, 내공 +60, 공격력 +24 영구 상승."
   }
 ];
 
 export const ELIXIRS = ALL_ELIXIRS.filter((e) => e.stageUnlock <= CURRENT_MAX_STAGE);
 export const ELIXIR_MAP = Object.fromEntries(ALL_ELIXIRS.map((e) => [e.id, e]));
 
-// 경지 돌파 조건 (현재 오픈된 1~3단계 영단 기준 8단계 절정 고수까지 개방)
-export const BREAKTHROUGHS = {
-  1: { reqs: [{ id: "elixir_1", need: 1 }] },
-  2: { reqs: [{ id: "elixir_1", need: 3 }] },
-  3: { reqs: [{ id: "elixir_1", need: 5 }, { id: "elixir_2", need: 1 }] },
-  4: { reqs: [{ id: "elixir_2", need: 3 }] },
-  5: { reqs: [{ id: "elixir_2", need: 5 }, { id: "elixir_3", need: 1 }] },
-  6: { reqs: [{ id: "elixir_3", need: 3 }] },
-  7: { reqs: [{ id: "elixir_3", need: 6 }] }
-};
+// (예전 레벨=경지 돌파 조건은 경지 1~10단계 영약 돌파 방식으로 대체됨)
+export const BREAKTHROUGHS = {};
 
 export const ALL_SHARD_TYPES = [
   { id: "shard_steel",   stageUnlock: 1, name: "청강 검조각", color: "#7ad6ff", stageHint: "1단계 이상" },
@@ -133,7 +202,10 @@ export const CRAFT_MATERIALS = [
     desc: "맹호의 날카로운 송곳니. 명검의 손잡이와 검코를 장식하고 기운을 더한다." },
   { id: "mat_star_crystal", name: "천외 운철정", icon: "./assets/items/mat_star_crystal.png", color: "#b57aff", rarity: "영웅",
     stageHint: "3단계 리틀 네임드·화산 맹호 드롭",
-    desc: "하늘 밖에서 떨어진 별의 쇳조각. 전설과 신화의 명검에만 쓰이는 귀한 재료다." }
+    desc: "하늘 밖에서 떨어진 별의 쇳조각. 전설과 신화의 명검에만 쓰이는 귀한 재료다." },
+  { id: "mat_jongnam_jade", name: "종남 백옥", icon: "./assets/items/mat_jongnam_jade.png", color: "#bcd4f2", rarity: "희귀",
+    stageHint: "4~6단계 종남파 사냥터 드롭 (정예·장로·가주에게서 더 많이)",
+    desc: "종남파 본산의 차가운 대리석 결에서 캐낸 흰 옥돌. 구름 무늬가 은은하게 비친다." }
 ];
 export const CRAFT_MATERIAL_MAP = Object.fromEntries(CRAFT_MATERIALS.map((m) => [m.id, m]));
 
@@ -297,19 +369,37 @@ export const ALL_SWORDS = [
 // 전설·신화 드롭 검은 8단계 이후에 풀리므로 지금 사냥터 1~3단계에는 나오지 않는다.
 export const SWORD_GRADE_ORDER = ["일반", "고급", "희귀", "영웅", "전설", "신화"];
 export const SWORD_GRADE_DROP_RATES = {
-  regular: { "일반": 0.022,  "고급": 0.014, "희귀": 0.006,  "영웅": 0.002,  "전설": 0,      "신화": 0     },
-  little:  { "일반": 0.100,  "고급": 0.060, "희귀": 0.016,  "영웅": 0.006,  "전설": 0.0015, "신화": 0     },
-  boss:    { "일반": 0.190,  "고급": 0.110, "희귀": 0.035,  "영웅": 0.015,  "전설": 0.004,  "신화": 0.001 }
+  regular: { "일반": 0.022,  "고급": 0.014, "희귀": 0.006,  "영웅": 0,      "전설": 0,      "신화": 0     },
+  little:  { "일반": 0.100,  "고급": 0.060, "희귀": 0.016,  "영웅": 0.006,  "전설": 0,      "신화": 0     },
+  boss:    { "일반": 0.190,  "고급": 0.110, "희귀": 0.035,  "영웅": 0.015,  "전설": 0,      "신화": 0     }
 };
 
+// 종남파 4~6단계 전설 드롭 검 (6단계 보스 종남파 가주에게서만 드물게)
+export const JONGNAM_LEGEND_DROP_IDS = ["sword_dragon", "sword_glacier"];
+
 export function swordDropPoolForStage(stage) {
+  if ((stage || 0) >= 4 && (stage || 0) <= 6) {
+    // 종남파: 획득 방식이 drop인 일반~영웅 검 (해금 단계 6 이하) + 전설 후보 (신화 제외)
+    const base = ALL_SWORDS.filter((s) => s.obtain === "drop" && s.stageUnlock >= 1 && s.stageUnlock <= 6 && s.rarity !== "전설" && s.rarity !== "신화");
+    const legend = ALL_SWORDS.filter((s) => JONGNAM_LEGEND_DROP_IDS.includes(s.id));
+    return base.concat(legend);
+  }
   const st = Math.min(stage || 0, CURRENT_MAX_STAGE);
   return ALL_SWORDS.filter((s) => s.obtain === "drop" && s.stageUnlock >= 1 && s.stageUnlock <= st);
 }
 
 // 적 처치 시 떨어질 검 id (없으면 null). enemyTier: "regular" | "little" | "boss"
+// 종남파 4~6단계 등급별 확률 (신화 0%, 전설은 6단계 보스만)
+export const JONGNAM_SWORD_DROP_RATES = {
+  regular: { "일반": 0.020, "고급": 0.014, "희귀": 0.014, "영웅": 0.003, "전설": 0,     "신화": 0 },
+  little:  { "일반": 0.060, "고급": 0.050, "희귀": 0.040, "영웅": 0.014, "전설": 0,     "신화": 0 },
+  boss:    { "일반": 0.120, "고급": 0.100, "희귀": 0.080, "영웅": 0.050, "전설": 0.025, "신화": 0 }
+};
+
 export function rollSwordDrop(stage, enemyTier, rng = Math.random) {
-  const rates = SWORD_GRADE_DROP_RATES[enemyTier] || SWORD_GRADE_DROP_RATES.regular;
+  const jn = (stage || 0) >= 4 && (stage || 0) <= 6;
+  let rates = jn ? (JONGNAM_SWORD_DROP_RATES[enemyTier] || JONGNAM_SWORD_DROP_RATES.regular) : (SWORD_GRADE_DROP_RATES[enemyTier] || SWORD_GRADE_DROP_RATES.regular);
+  if (jn && enemyTier === "boss" && stage !== 6) rates = { ...rates, "전설": 0 };
   const pool = swordDropPoolForStage(stage);
   const roll = rng();
   let acc = 0;
@@ -414,7 +504,7 @@ export const SKILLS = {
     id: "skill5", name: "매화삼농", shortName: "매화삼농", mp: 30, cd: 6.0, mult: 1.45,
     unlockType: "scroll", needScroll: true,
     pageId: "page_skill5", pageName: "매화삼농 비급 페이지", pagesNeed: 10,
-    icon: "btn_skill5", scrollIcon: "scroll_plum_triple", fx: "fx_plum_triple", dropHint: "2·3단계 사냥터",
+    icon: "btn_skill5", scrollIcon: "scroll_plum_triple", fx: "fx_plum_triple", dropHint: "5단계 이상 사냥터 (경지 5단계 · Lv.40부터 습득)",
     desc: "도약 후 전방 지면에 붉은 매화 검기를 3연속 폭발시킨다."
   },
   skill6: {
@@ -429,7 +519,7 @@ export const SKILLS = {
     id: "skill7", name: "매화검우", shortName: "매화검우", mp: 40, cd: 8.5, mult: 0.95,
     unlockType: "scroll", needScroll: true,
     pageId: "page_skill7", pageName: "매화검우 비급 페이지", pagesNeed: 14,
-    icon: "btn_skill7", scrollIcon: "scroll_sword_rain", fx: "fx_sword_rain", dropHint: "3단계 사냥터 · 화산 맹호",
+    icon: "btn_skill7", scrollIcon: "scroll_sword_rain", fx: "fx_sword_rain", dropHint: "8단계 이상 사냥터 (경지 8단계 · Lv.70부터 습득)",
     desc: "하늘에서 불타는 붉은 영검을 10~14자루 쏟아내어 넓은 범위를 초토화한다."
   },
   skill8: {
@@ -508,17 +598,46 @@ export const ALL_HUNTING_STAGES = [
     id: "hunting_2", num: 2, stageUnlock: 2,
     title: "2단계 · 붉은 매화 협곡",
     difficulty: "보통",
-    dropsText: "홍매 검조각 · 삼연참·매화삼농 비급 · 대환단 조각 · 금창약 (중) · 산적의 녹슨 도 · 낭인의 흑도"
+    dropsText: "홍매 검조각 · 삼연참 비급 · 대환단 조각 · 금창약 (중) · 산적의 녹슨 도 · 낭인의 흑도"
   },
   {
     id: "hunting_3", num: 3, stageUnlock: 3,
     title: "3단계 · 적염 암벽과 맹호의 절벽",
     difficulty: "어려움",
-    dropsText: "적염 검조각 · 만개·매화삼농·매화검우 비급 · 자하영단 조각 · 금창약 (대) · 화산 맹호 · 산적의 녹슨 도 · 낭인의 흑도 · 백호 발톱검"
+    dropsText: "적염 검조각 · 만개·삼연참 비급 · 자하영단 조각 · 금창약 (대) · 화산 맹호 · 산적의 녹슨 도 · 낭인의 흑도 · 백호 발톱검"
+  },
+  {
+    id: "hunting_4", num: 4, stageUnlock: 4, region: "jongnam",
+    title: "4단계 · 종남파 외원",
+    difficulty: "보통 이상",
+    dropsText: "종남 백옥 · 적염 검조각 · 소환단·대환단 조각 · 금창약 (대) · 희귀 검"
+  },
+  {
+    id: "hunting_5", num: 5, stageUnlock: 5, region: "jongnam",
+    title: "5단계 · 종남파 연무장",
+    difficulty: "어려움",
+    dropsText: "종남 백옥 · 적염 검조각 · 대환단 조각 · 금창약 (대) · 희귀·영웅 검"
+  },
+  {
+    id: "hunting_6", num: 6, stageUnlock: 6, region: "jongnam",
+    title: "6단계 · 종남파 본전",
+    difficulty: "매우 어려움",
+    dropsText: "종남 백옥 · 매화삼농 비급 · 대환단 조각 · 영웅 검 · 종남파 가주 · 전설 검 (가주)"
   }
 ];
 
-export const HUNTING_STAGES = ALL_HUNTING_STAGES.filter((s) => s.stageUnlock <= CURRENT_MAX_STAGE);
+// 사냥터 선택 목록: 화산 산길(1~3단계) + 종남파(4~6단계). 종남파는 선택 창에서 개방 조건을 따로 확인한다.
+export const HUNTING_MAX_STAGE = 6;
+export const HUNTING_STAGES = ALL_HUNTING_STAGES.filter((s) => s.stageUnlock <= HUNTING_MAX_STAGE);
+
+// 강호 지도 지역 (가로 스크롤). 이후 녹림·당가·마교 지역을 이 목록에 이어 붙인다.
+export const HUNTING_REGIONS = [
+  { id: "hwasan", name: "화산 산길", range: "1~3단계", stages: [1, 2, 3] },
+  { id: "jongnam", name: "종남파", range: "4~6단계", stages: [4, 5, 6] }
+];
+
+// 종남파 개방: 3단계 화산 맹호 토벌 또는 레벨 10 이상 또는 경지 2단계 이상
+export const JONGNAM_UNLOCK = { level: 10, realm: 2 };
 
 // 문파 의뢰 — 장문인 현종이 순서대로 내주는 의뢰
 export const QUESTS = [
@@ -535,13 +654,13 @@ export const QUESTS = [
     title: "첫 명검 벼리기",
     desc: "청강 검조각과 은량을 모아 대장간에서 청강검을 만들어 오너라.",
     goal: { type: "sword", swordId: "sword_steel", need: 1, label: "청강검 제작" },
-    rewardText: "칠매검 무공 해금 · 연분홍 매화도 · 은량 80 · 소환단 조각 3 · 경험치 100",
+    rewardText: "칠매검 비급 전수 (4단계 · 삼류 무사, Lv.30부터 습득) · 연분홍 매화도 · 은량 80 · 소환단 조각 3 · 경험치 100",
     reward: { skillId: "skill4", swordId: "sword_petal", silver: 80, elixirShards: { elixir_1: 3 }, exp: 100 }
   },
   {
     id: "quest_elixir",
     title: "소환단 복용과 경지 돌파",
-    desc: "소환단을 한 번 복용해 경지를 한 단계 끌어올려 보거라.",
+    desc: "소환단을 한 번 조합해 복용해 보거라. 모아 둔 영약은 가방에서 경지 돌파에도 쓸 수 있다.",
     goal: { type: "elixir", elixirId: "elixir_1", need: 1, label: "소환단 복용" },
     rewardText: "초승달 검 · 은량 100 · 홍매 검조각 4 · 경험치 140",
     reward: { swordId: "sword_moon", silver: 100, shards: { shard_plum: 4 }, exp: 140 }
@@ -551,7 +670,7 @@ export const QUESTS = [
     title: "중턱의 위협 소탕 · 늑대·낭인 토벌",
     desc: "화산 중턱 험로(2단계)를 어지럽히는 늑대와 낭인, 멧돼지를 6마리 소탕하거라.",
     goal: { type: "kill", stage: 2, need: 6, label: "늑대·낭인·멧돼지 토벌" },
-    rewardText: "자하신공 무공 해금 · 구름비단 검 · 은량 160 · 삼연참 비급 2 · 금창약 (중) 2 · 경험치 220",
+    rewardText: "자하신공 비급 전수 (7단계 · 절정 고수, Lv.60부터 습득) · 구름비단 검 · 은량 160 · 삼연참 비급 2 · 금창약 (중) 2 · 경험치 220",
     reward: { skillId: "skill6", swordId: "sword_cloud", silver: 160, skillPages: { page_skill2: 2 }, hpMid: 2, exp: 220 }
   },
   {
@@ -559,7 +678,7 @@ export const QUESTS = [
     title: "화산 맹호 토벌",
     desc: "화산 정상(3단계)을 지키는 화산 맹호를 쓰러뜨리고 돌아오너라.",
     goal: { type: "boss", need: 1, label: "화산 맹호 처치" },
-    rewardText: "이십사수 매화검법 해금 · 칠성검 · 은량 350 · 적염 검조각 8 · 금창약 (대) 2 · 경험치 420",
+    rewardText: "이십사수 매화검법 비급 전수 (9단계 · 화경, Lv.80부터 습득) · 칠성검 (전설, 5단계부터 수령) · 은량 350 · 적염 검조각 8 · 금창약 (대) 2 · 경험치 420",
     reward: { skillId: "skill8", swordId: "sword_star", silver: 350, shards: { shard_flame: 8 }, hpLarge: 2, exp: 420 }
   }
 ];
@@ -650,6 +769,12 @@ export const SPRITE_META = {
     rows: { idle: 9, walk: 6, attack: 9 },
     rowIndex: { idle: 0, walk: 1, attack: 2 }
   },
+  // 종남파 몹: 한 장짜리 도트 (공격 동작은 앞으로 살짝 내딛는 움직임으로 표현)
+  jongnam_disciple: { type: "static", cellW: 96,  cellH: 96,  footY: 91,  anchorX: 48, rows: { idle: 1, walk: 1, attack: 1 }, rowIndex: { idle: 0, walk: 0, attack: 0 } },
+  jongnam_hound:    { type: "static", cellW: 96,  cellH: 96,  footY: 91,  anchorX: 48, rows: { idle: 1, walk: 1, attack: 1 }, rowIndex: { idle: 0, walk: 0, attack: 0 } },
+  jongnam_elite:    { type: "static", cellW: 96,  cellH: 96,  footY: 91,  anchorX: 48, rows: { idle: 1, walk: 1, attack: 1 }, rowIndex: { idle: 0, walk: 0, attack: 0 } },
+  jongnam_elder:    { type: "static", cellW: 112, cellH: 112, footY: 107, anchorX: 56, rows: { idle: 1, walk: 1, attack: 1 }, rowIndex: { idle: 0, walk: 0, attack: 0 } },
+  jongnam_lord:     { type: "static", cellW: 128, cellH: 128, footY: 123, anchorX: 64, rows: { idle: 1, walk: 1, attack: 1 }, rowIndex: { idle: 0, walk: 0, attack: 0 } },
   npc_elder:    { type: "npc", cellW: 64, cellH: 64, footY: 62, anchorX: 32 },
   npc_smith:    { type: "npc", cellW: 64, cellH: 64, footY: 62, anchorX: 32 },
   npc_merchant: { type: "npc", cellW: 64, cellH: 64, footY: 62, anchorX: 32 },
@@ -669,6 +794,13 @@ export const STORY_SCRIPTS = {
     chapter: "화산 기술연마장",
     lines: [
       { speaker: "무공 사범", text: "잘 왔네! 훈련 허수아비를 상대로 새로 벼린 검과 장문인께 전수받은 무공을 마음껏 시험해 보게. 연마장 안에서는 내공이 빠르게 차오른다네." }
+    ]
+  },
+  boss_jongnam_intro: {
+    chapter: "보스 출현 · 종남파 가주",
+    lines: [
+      { speaker: "종남파 가주", text: "화산의 어린 검수가 감히 종남 본전까지 발을 들였느냐! 종남의 검은 구름처럼 빠르고 서리처럼 차갑다." },
+      { speaker: "청명", text: "구름이든 서리든 매화 앞에서는 다 흩어지기 마련이지. 어디 종남파 가주의 검 솜씨 구경 좀 해 볼까!" }
     ]
   },
   boss_tiger_intro: {
