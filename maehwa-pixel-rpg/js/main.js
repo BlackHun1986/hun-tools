@@ -1,8 +1,8 @@
-import { loadAllAssets } from "./assets.js?v=v15";
-import { GameEngine } from "./engine.js?v=v15";
-import { GameUI } from "./ui.js?v=v15";
-import { STORY_SCRIPTS, SWORD_MAP } from "./data.js?v=v15";
-import { MAPS } from "./maps.js?v=v15";
+import { loadAllAssets } from "./assets.js?v=v1.01";
+import { GameEngine } from "./engine.js?v=v1.01";
+import { GameUI } from "./ui.js?v=v1.01";
+import { STORY_SCRIPTS, SWORD_MAP } from "./data.js?v=v1.01";
+import { MAPS } from "./maps.js?v=v1.01";
 
 async function boot() {
   const canvas = document.getElementById("game");
@@ -32,7 +32,11 @@ async function boot() {
     ui.syncHud();
   });
 
-  ui.el.btnNewgame.addEventListener("click", () => {
+  const startNewGame = (clearSave) => {
+    if (clearSave) {
+      try { localStorage.removeItem("maehwa_v5_save"); } catch {}
+      ui.el.btnContinue.classList.add("hidden");
+    }
     ui.hideTitle();
     engine.resetState();
     engine.loadMap("village", 215, false);
@@ -41,6 +45,14 @@ async function boot() {
     ui.startStory(STORY_SCRIPTS.prologue, () => {
       ui.showBanner("화산의 재건", "화산파 본관 마을");
     });
+  };
+
+  ui.el.btnNewgame.addEventListener("click", () => {
+    if (engine.hasSave()) {
+      ui.openNewGameConfirm(() => startNewGame(true));
+    } else {
+      startNewGame(false);
+    }
   });
 
   // Hidden dev keyboard hooks (never shown in UI)

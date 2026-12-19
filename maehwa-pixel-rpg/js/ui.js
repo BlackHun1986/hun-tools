@@ -1,14 +1,14 @@
 import {
   expForNextLevel, ELIXIRS, ELIXIR_MAP, POTION_ITEMS, POTION_MAP,
-  ALL_SWORDS, SWORDS, SWORD_MAP, RARITY_META, formatSwordPassives, swordSellPrice, swordRollLabel,
+  ALL_SWORDS, SWORDS, SWORD_MAP, RARITY_META, formatSwordPassives, swordSellPrice, swordRollLabel, swordWithRoll,
   SHARD_TYPES, SHARD_MAP, CRAFT_MATERIALS, CRAFT_MATERIAL_MAP, SKILLS, SKILL_SCROLLS, HUNTING_STAGES, QUESTS, STORY_SCRIPTS
-} from "./data.js?v=v15";
-import { drawHeroPortrait } from "./assets.js?v=v15";
+} from "./data.js?v=v1.01";
+import { drawHeroPortrait } from "./assets.js?v=v1.01";
 
 // 미지의 검 아이콘 (검은 실루엣 위에 물음표)
 const MYSTERY_ICON = "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" shape-rendering="crispEdges"><rect x="14" y="3" width="4" height="18" fill="#3a2a44" stroke="#8d78a0" stroke-width="1"/><rect x="9" y="21" width="14" height="3" fill="#5a3d2a"/><rect x="15" y="24" width="3" height="6" fill="#5a3d2a"/><text x="16" y="18" font-size="15" font-family="sans-serif" font-weight="bold" text-anchor="middle" fill="#e0c8ff">?</text></svg>');
-import { SFX } from "./audio.js?v=v15";
-import { MAPS } from "./maps.js?v=v15";
+import { SFX } from "./audio.js?v=v1.01";
+import { MAPS } from "./maps.js?v=v1.01";
 
 export class GameUI {
   constructor(engine) {
@@ -261,6 +261,24 @@ export class GameUI {
     this.syncHud();
   }
 
+  // ===== 새로 시작 확인 =====
+  openNewGameConfirm(onConfirm) {
+    const box = document.getElementById("newgame-confirm");
+    const ok = document.getElementById("newgame-confirm-ok");
+    const cancel = document.getElementById("newgame-confirm-cancel");
+    SFX.playClick();
+    this.newGameConfirmOpen = true;
+    box.classList.remove("hidden");
+    const close = () => {
+      box.classList.add("hidden");
+      this.newGameConfirmOpen = false;
+      ok.onclick = null;
+      cancel.onclick = null;
+    };
+    cancel.onclick = () => { SFX.playClick(); close(); };
+    ok.onclick = () => { SFX.playClick(); close(); onConfirm(); };
+  }
+
   // ===== MODALS =====
   openModal(kind) {
     if (this.engine.mode === "title" || this.engine.mode === "story") return;
@@ -309,7 +327,7 @@ export class GameUI {
         const eq = st.equippedSword === id;
         items.push({
           key: "sw_" + sw.id,
-          icon: "./assets/swords/" + sw.id + ".png?v=v15",
+          icon: "./assets/swords/" + sw.id + ".png?v=v1.01",
           name: sw.name,
           rarity: sw.rarity,
           equipped: eq,
@@ -323,7 +341,6 @@ export class GameUI {
         });
       }
       for (const m of this.engine.getMysterySwords()) {
-        const can = this.engine.canConfirmMystery(m.id);
         items.push({
           key: "my_" + m.id,
           icon: MYSTERY_ICON,
@@ -331,12 +348,12 @@ export class GameUI {
           rarity: "일반",
           mystery: true,
           qty: null,
-          sub: can ? "능력치 미확인 · 확인을 누르면 어떤 검인지 알 수 있습니다" : "능력치 미확인 · 기존 검을 대장간에서 판매하면 확인 가능",
-          desc: "이미 가지고 있는 검이 또 떨어지면 미지의 검으로 보관됩니다. 같은 검을 대장간에서 팔면 확인할 수 있습니다.",
-          actionLabel: can ? "확인" : "확인 불가",
-          actionDisabled: !can,
-          actionClass: can ? "equip" : "done",
-          onAction: can ? () => { this.engine.confirmMysterySword(m.id); this.bagSelected = null; this.renderModal(); } : null
+          sub: "능력치 미확인 · 화산 대장간에서 확인 후 기존 검과 비교할 수 있어요",
+          desc: "이미 가지고 있는 검이 또 떨어지면 미지의 검으로 보관됩니다. 화산 대장간의 미지의 검 탭에서 확인하면 어떤 검인지 알 수 있고, 기존 검과 나란히 비교해 남길 검을 고를 수 있습니다.",
+          actionLabel: null,
+          actionDisabled: true,
+          actionClass: "done",
+          onAction: null
         });
       }
     } else if (this.bagTab === "consumables") {
@@ -344,7 +361,7 @@ export class GameUI {
         const cnt = pot.id === "mp_potion" ? (st.mpPotions || 0) : this.engine.getHpPotionCount(pot.id);
         items.push({
           key: "pot_" + pot.id,
-          icon: "./assets/items/" + pot.icon + ".png?v=v15",
+          icon: "./assets/items/" + pot.icon + ".png?v=v1.01",
           name: pot.name,
           rarity: pot.rarity || "일반",
           qty: cnt,
@@ -363,7 +380,7 @@ export class GameUI {
         const canUse = shards >= el.shardsNeed && st.silver >= el.silverNeed;
         items.push({
           key: "el_" + el.id,
-          icon: "./assets/items/" + el.icon + ".png?v=v15",
+          icon: "./assets/items/" + el.icon + ".png?v=v1.01",
           name: el.name,
           rarity: el.tier === 1 ? "희귀" : el.tier === 2 ? "영웅" : "전설",
           qty: used,
@@ -384,7 +401,7 @@ export class GameUI {
           .map((sw) => sw.name + " " + sw.materials[m.id] + "개");
         items.push({
           key: "mat_" + m.id,
-          icon: m.icon + "?v=v15",
+          icon: m.icon + "?v=v1.01",
           name: m.name,
           rarity: matRarity[m.id] || "일반",
           qty: cnt,
@@ -398,7 +415,7 @@ export class GameUI {
         const cnt = st.shards[sh.id] || 0;
         items.push({
           key: "sh_" + sh.id,
-          icon: "./assets/items/icon_shard_sword.png?v=v15",
+          icon: "./assets/items/icon_shard_sword.png?v=v1.01",
           name: sh.name,
           rarity: sh.id === "shard_steel" ? "일반" : sh.id === "shard_plum" ? "희귀" : "영웅",
           qty: cnt,
@@ -411,7 +428,7 @@ export class GameUI {
         const cnt = st.elixirShards[el.id] || 0;
         items.push({
           key: "elsh_" + el.id,
-          icon: "./assets/items/" + el.icon + ".png?v=v15",
+          icon: "./assets/items/" + el.icon + ".png?v=v1.01",
           name: el.shardName,
           rarity: el.tier === 1 ? "희귀" : el.tier === 2 ? "영웅" : "전설",
           qty: cnt,
@@ -426,7 +443,7 @@ export class GameUI {
         const learned = st.unlockedSkills.includes(sk.id);
         items.push({
           key: "pg_" + sk.pageId,
-          icon: sk.scrollIcon ? "./assets/items/" + sk.scrollIcon + ".png?v=v15" : "./assets/ui/" + sk.icon + ".png?v=v15",
+          icon: sk.scrollIcon ? "./assets/items/" + sk.scrollIcon + ".png?v=v1.01" : "./assets/ui/" + sk.icon + ".png?v=v1.01",
           name: sk.pageName,
           rarity: "영웅",
           qty: cnt,
@@ -451,7 +468,7 @@ export class GameUI {
             : `${sk.pageName} ${have}/${sk.pagesNeed}장 (${sk.dropHint})`;
         items.push({
           key: "sk_" + sk.id,
-          icon: "./assets/ui/" + sk.icon + ".png?v=v15",
+          icon: "./assets/ui/" + sk.icon + ".png?v=v1.01",
           name: sk.name,
           rarity: sk.id === "skill8" ? "신화" : (sk.id === "skill6" || sk.id === "skill7") ? "전설" : (sk.id === "skill3" || sk.id === "skill4" || sk.id === "skill5") ? "영웅" : "희귀",
           equipped: eqIdx >= 0,
@@ -474,7 +491,7 @@ export class GameUI {
         const eq = st.equippedSword === sw.id;
         items.push({
           key: "cx_" + sw.id,
-          icon: "./assets/swords/" + sw.id + ".png?v=v15",
+          icon: "./assets/swords/" + sw.id + ".png?v=v1.01",
           name: sw.name,
           rarity: sw.rarity,
           equipped: eq,
@@ -501,7 +518,7 @@ export class GameUI {
         <span class="bag-summary-chip">체력 <b>${this.engine.getMaxHp()}</b></span>
         <span class="bag-summary-chip">내공 <b>${this.engine.getMaxMp()}</b></span>
         <span class="bag-summary-chip">공격력 <b>${this.engine.getAttackPower()}</b></span>
-        <span class="bag-summary-chip"><img src="./assets/items/icon_silver.png?v=v15" /><b>${st.silver}</b></span>
+        <span class="bag-summary-chip"><img src="./assets/items/icon_silver.png?v=v1.01" /><b>${st.silver}</b></span>
         <span class="bag-summary-chip">도감 <b>${this.engine.getDiscoveredSwords().length}/${ALL_SWORDS.length}</b> (공격 +${codexPct}%)</span>
       </div>
       <div class="bag-tabs">
@@ -565,25 +582,92 @@ export class GameUI {
     }
   }
 
-  appendMysteryCard(list, m) {
+  renderSmithMystery(list, st) {
     const eng = this.engine;
-    const can = eng.canConfirmMystery(m.id);
-    const card = document.createElement("div");
-    card.className = "item-card mystery-card";
-    card.innerHTML = `
-      <div class="item-icon"><img src="${MYSTERY_ICON}" alt="미지의 검" /></div>
-      <div class="item-info">
-        <div class="item-title">미지의 검</div>
-        <div class="item-desc">${can ? "능력치 미확인 · 확인을 누르면 어떤 검인지 알 수 있습니다" : "능력치 미확인 · 기존 검을 대장간에서 판매하면 확인 가능"}</div>
-      </div>
-      <button class="item-act-btn ${can ? "equip" : "done"}" ${can ? "" : "disabled"} type="button">${can ? "확인" : "확인 불가"}</button>
-    `;
-    if (can) {
+    const mysteries = eng.getMysterySwords();
+    const note = document.createElement("div");
+    note.className = "sell-note";
+    note.textContent = mysteries.length
+      ? "확인하기를 누르면 어떤 검인지 알 수 있습니다. 같은 검을 가지고 있으면 기존 검과 나란히 비교해 남길 검을 고르고, 나머지 한 자루는 은량을 받고 판매합니다."
+      : "보관 중인 미지의 검이 없습니다. 이미 가진 검이 또 떨어지면 이곳에 미지의 검으로 보관됩니다.";
+    list.appendChild(note);
+    for (const m of mysteries) {
+      const owns = eng.ownsMysteryBase(m.id);
+      const card = document.createElement("div");
+      card.className = "item-card mystery-card";
+      card.dataset.mid = m.id;
+      card.innerHTML = `
+        <div class="item-icon"><img src="${MYSTERY_ICON}" alt="미지의 검" /></div>
+        <div class="item-info">
+          <div class="item-title">미지의 검</div>
+          <div class="item-desc">능력치 미확인 · ${owns ? "확인하면 기존 검과 비교할 수 있어요" : "확인하면 바로 보유 검이 됩니다"}</div>
+        </div>
+        <button class="item-act-btn equip" type="button">확인하기</button>
+      `;
       card.querySelector("button").addEventListener("click", () => {
-        if (eng.confirmMysterySword(m.id)) this.renderModal();
+        SFX.playClick();
+        if (eng.ownsMysteryBase(m.id)) {
+          this.smithCompareId = m.id;
+          this.renderModal();
+        } else if (eng.confirmMysterySword(m.id)) {
+          this.renderModal();
+        }
       });
+      list.appendChild(card);
     }
-    list.appendChild(card);
+  }
+
+  mysterySideHtml(label, sw, pct, higher, equipped) {
+    const rs = swordWithRoll(sw, pct);
+    const cls = pct > 0 ? "opt-up" : pct < 0 ? "opt-down" : "opt-zero";
+    return `
+      <div class="cmp-side ${higher ? "cmp-higher" : ""}">
+        <div class="cmp-label">${label}${equipped ? ' <span class="sell-eq">장착 중</span>' : ""}${higher ? ' <span class="cmp-badge">더 높음</span>' : ""}</div>
+        <div class="cmp-icon"><img src="./assets/swords/${sw.id}.png?v=v1.01" alt="${sw.name}" /></div>
+        <div class="cmp-name">${sw.name} ${this.rarityPillHtml(sw.rarity)}</div>
+        <div class="cmp-atk">공격력 ${rs.atk} <span class="sword-opt ${cls}">${swordRollLabel(pct)}</span></div>
+        <div class="cmp-pass">${formatSwordPassives(rs)}</div>
+      </div>
+    `;
+  }
+
+  renderSmithCompare(list, st) {
+    const eng = this.engine;
+    const info = eng.getMysteryCompareInfo(this.smithCompareId);
+    if (!info || !info.owned) { this.smithCompareId = null; this.renderModal(); return; }
+    const sw = SWORD_MAP[info.swordId];
+    const oldAtk = swordWithRoll(sw, info.oldPct).atk;
+    const newAtk = swordWithRoll(sw, info.newPct).atk;
+    const eq = st.equippedSword === sw.id;
+    const wrap = document.createElement("div");
+    wrap.className = "cmp-wrap";
+    wrap.innerHTML = `
+      <div class="cmp-head">
+        <span>미지의 검 확인 결과 · 남길 검을 골라 주세요</span>
+        <button class="cmp-back" type="button">목록으로</button>
+      </div>
+      <div class="cmp-row">
+        ${this.mysterySideHtml("기존 보유 검", sw, info.oldPct, oldAtk > newAtk, eq)}
+        <div class="cmp-vs">비교</div>
+        ${this.mysterySideHtml("새로 확인한 검", sw, info.newPct, newAtk > oldAtk, false)}
+      </div>
+      <div class="cmp-actions">
+        <button class="cmp-btn cmp-keep" type="button"><b>기존 검 유지</b><small>새 검 판매 +${info.sellPrice} 은량</small></button>
+        <button class="cmp-btn cmp-take" type="button"><b>새 검 선택</b><small>기존 검 판매 +${info.sellPrice} 은량</small></button>
+      </div>
+    `;
+    wrap.querySelector(".cmp-back").addEventListener("click", () => {
+      SFX.playClick();
+      this.smithCompareId = null;
+      this.renderModal();
+    });
+    wrap.querySelector(".cmp-keep").addEventListener("click", () => {
+      if (eng.resolveMysteryCompare(info.mysteryId, true)) { this.smithCompareId = null; this.renderModal(); }
+    });
+    wrap.querySelector(".cmp-take").addEventListener("click", () => {
+      if (eng.resolveMysteryCompare(info.mysteryId, false)) { this.smithCompareId = null; this.renderModal(); }
+    });
+    list.appendChild(wrap);
   }
 
   renderSmithSell(list, st) {
@@ -592,7 +676,7 @@ export class GameUI {
     const lastOne = st.ownedSwords.length <= 1 && mysteries.length === 0;
     const note = document.createElement("div");
     note.className = "sell-note";
-    note.textContent = "가진 검을 팔면 은량을 받고, 검 도감 기록은 그대로 남습니다. 판 검은 제작·상점·사냥터 드롭으로 다시 얻을 수 있고, 다시 얻을 때 옵션을 새로 뽑습니다. 이미 가진 검이 또 떨어지면 미지의 검이 되며, 그 검을 팔면 미지의 검을 확인할 수 있습니다.";
+    note.textContent = "가진 검을 팔면 은량을 받고, 검 도감 기록은 그대로 남습니다. 판 검은 제작·상점·사냥터 드롭으로 다시 얻을 수 있고, 다시 얻을 때 옵션을 새로 뽑습니다. 이미 가진 검이 또 떨어지면 미지의 검이 되며, 미지의 검 탭에서 확인할 수 있습니다.";
     list.appendChild(note);
     const owned = st.ownedSwords.map((id) => SWORD_MAP[id]).filter(Boolean);
     for (const sw of owned) {
@@ -601,9 +685,9 @@ export class GameUI {
       const card = document.createElement("div");
       card.className = "item-card" + (eq ? " equipped" : "");
       card.innerHTML = `
-        <div class="item-icon"><img src="./assets/swords/${sw.id}.png?v=v15" alt="${sw.name}" /></div>
+        <div class="item-icon"><img src="./assets/swords/${sw.id}.png?v=v1.01" alt="${sw.name}" /></div>
         <div class="item-info">
-          <div class="item-title">${sw.name} ${this.rarityPillHtml(sw.rarity)}${eq ? ' <span class="sell-eq">장착 중</span>' : ""}${eng.mysteryCountFor(sw.id) ? ' <span class="mystery-badge">미지의 검 ' + eng.mysteryCountFor(sw.id) + '개 대기</span>' : ""}</div>
+          <div class="item-title">${sw.name} ${this.rarityPillHtml(sw.rarity)}${eq ? ' <span class="sell-eq">장착 중</span>' : ""}${eng.mysteryCountFor(sw.id) ? ' <span class="mystery-badge">미지의 검 ' + eng.mysteryCountFor(sw.id) + '개</span>' : ""}</div>
           <div class="item-desc">${this.swordAtkHtml(sw, true)}</div>
           <div class="item-cost">판매가 은량 ${price}${lastOne ? " · 1자루뿐이라 판매 불가" : ""}</div>
         </div>
@@ -615,13 +699,6 @@ export class GameUI {
         });
       }
       list.appendChild(card);
-    }
-    if (mysteries.length) {
-      const h = document.createElement("div");
-      h.className = "sell-note";
-      h.textContent = "미지의 검 " + mysteries.length + "개";
-      list.appendChild(h);
-      for (const m of mysteries) this.appendMysteryCard(list, m);
     }
     // 팔았지만 되풀이해 얻을 곳이 없는 검 (기본 지급·의뢰 보상·도감 보상)
     const lost = eng.getDiscoveredSwords().filter((id) => eng.canReacquireAtForge(id)).map((id) => SWORD_MAP[id]).filter(Boolean);
@@ -638,7 +715,7 @@ export class GameUI {
       const card = document.createElement("div");
       card.className = "item-card";
       card.innerHTML = `
-        <div class="item-icon"><img src="./assets/swords/${sw.id}.png?v=v15" alt="${sw.name}" /></div>
+        <div class="item-icon"><img src="./assets/swords/${sw.id}.png?v=v1.01" alt="${sw.name}" /></div>
         <div class="item-info">
           <div class="item-title">${sw.name} ${this.rarityPillHtml(sw.rarity)}</div>
           <div class="item-desc">기본 공격력 ${sw.atk} · 다시 얻으면 옵션을 새로 뽑습니다</div>
@@ -658,7 +735,7 @@ export class GameUI {
       const card = document.createElement("div");
       card.className = "item-card";
       card.innerHTML = `
-        <div class="item-icon"><img src="./assets/swords/${sw.id}.png?v=v15" alt="${sw.name}" /></div>
+        <div class="item-icon"><img src="./assets/swords/${sw.id}.png?v=v1.01" alt="${sw.name}" /></div>
         <div class="item-info">
           <div class="item-title">${sw.name} ${this.rarityPillHtml(sw.rarity)}</div>
           <div class="item-desc">판매함 · ${where}</div>
@@ -672,7 +749,8 @@ export class GameUI {
     const st = this.engine.state;
     const stage = this.engine.getCurrentStage();
     const body = this.el.modalBody;
-    body.innerHTML = "";
+     body.innerHTML = "";
+     body.classList.remove("smith-comparing");
 
     if (this.currentModal === "bag") {
       this.renderBagModal(body);
@@ -770,7 +848,7 @@ export class GameUI {
             ? (eqIdx >= 0 ? `전투 슬롯 ${eqIdx + 1} 장착 중` : "습득 완료 · 슬롯에 장착 가능")
             : sk.needQuest
               ? `<span class="quest-lock-badge">의뢰 해금</span> ${sk.questLabel}`
-              : `${sk.scrollIcon ? `<img class="scroll-book-mini" src="./assets/items/${sk.scrollIcon}.png?v=v15" alt="${sk.pageName}" /> ` : ""}${sk.pageName} ${have} / ${sk.pagesNeed}장 (${sk.dropHint})`;
+              : `${sk.scrollIcon ? `<img class="scroll-book-mini" src="./assets/items/${sk.scrollIcon}.png?v=v1.01" alt="${sk.pageName}" /> ` : ""}${sk.pageName} ${have} / ${sk.pagesNeed}장 (${sk.dropHint})`;
           const actionRow = learned
             ? '<div class="skill-slot-bar">' + [0, 1, 2].map((si) =>
                 `<button class="slot-btn ${slots[si] === sk.id ? "active" : ""}" data-si="${si}" type="button">슬롯 ${si + 1}${slots[si] === sk.id ? " ✓" : ""}</button>`
@@ -779,7 +857,7 @@ export class GameUI {
               ? ''
               : `<div class="skill-slot-bar"><button class="item-act-btn" ${!canLearn ? "disabled" : ""} type="button">전수 받기</button></div>`;
           card.innerHTML =
-            '<div class="item-icon"><img src="./assets/ui/' + sk.icon + '.png?v=v15" alt="' + sk.name + '" /></div>' +
+            '<div class="item-icon"><img src="./assets/ui/' + sk.icon + '.png?v=v1.01" alt="' + sk.name + '" /></div>' +
             '<div class="item-info">' +
               '<div class="item-title">' + sk.name + " (내공 " + sk.mp + ")" + (sk.starter ? ' <span class="starter-tag">기본 무공</span>' : "") + "</div>" +
               '<div class="item-desc">' + sk.desc + "</div>" +
@@ -807,7 +885,7 @@ export class GameUI {
       this.el.modalTitle.textContent = "화산 기술연마장 · 8대 무공 연마 & 슬롯 장착";
       const slotsHtml = slots.map((sid, i) => {
         const s = SKILLS[sid] || SKILLS.skill1;
-        return `<div class="dojo-slot-pill"><img src="./assets/ui/${s.icon}.png?v=v15" alt="${s.name}" /><span>슬롯 ${i + 1}: <b>${s.shortName || s.name}</b></span></div>`;
+        return `<div class="dojo-slot-pill"><img src="./assets/ui/${s.icon}.png?v=v1.01" alt="${s.name}" /><span>슬롯 ${i + 1}: <b>${s.shortName || s.name}</b></span></div>`;
       }).join("");
       body.innerHTML = `
         <div class="dojo-bonus-banner">
@@ -837,7 +915,7 @@ export class GameUI {
           ? (eqIdx >= 0 ? `전투 슬롯 ${eqIdx + 1} 장착 중 · 허수아비 시험 가능` : "습득 완료 · 슬롯을 눌러 즉시 장착")
           : sk.needQuest
             ? `<span class="quest-lock-badge">의뢰 해금</span> ${sk.questLabel}`
-            : `<span class="scroll-lock-badge">비급 해금</span>${sk.scrollIcon ? ` <img class="scroll-book-mini" src="./assets/items/${sk.scrollIcon}.png?v=v15" alt="${sk.pageName}" />` : ""} ${sk.pageName} ${have} / ${sk.pagesNeed}장 (${sk.dropHint})`;
+            : `<span class="scroll-lock-badge">비급 해금</span>${sk.scrollIcon ? ` <img class="scroll-book-mini" src="./assets/items/${sk.scrollIcon}.png?v=v1.01" alt="${sk.pageName}" />` : ""} ${sk.pageName} ${have} / ${sk.pagesNeed}장 (${sk.dropHint})`;
         const actionRow = learned
           ? '<div class="skill-slot-bar">' + [0, 1, 2].map((si) =>
               `<button class="slot-btn ${slots[si] === sk.id ? "active" : ""}" data-si="${si}" type="button">슬롯 ${si + 1}${slots[si] === sk.id ? " ✓" : ""}</button>`
@@ -846,7 +924,7 @@ export class GameUI {
             ? '<div class="skill-slot-bar"><button class="item-act-btn dojo-learn-btn" type="button">비급 해금</button></div>'
             : '';
         card.innerHTML = `
-          <div class="item-icon"><img src="./assets/ui/${sk.icon}.png?v=v15" alt="${sk.name}" /></div>
+          <div class="item-icon"><img src="./assets/ui/${sk.icon}.png?v=v1.01" alt="${sk.name}" /></div>
           <div class="item-info">
             <div class="item-title">${sk.name} <span class="skill-meta">내공 ${sk.mp} · ${statText}</span></div>
             <div class="item-desc">${sk.desc}</div>
@@ -898,29 +976,46 @@ export class GameUI {
         list.appendChild(card);
       }
     } else if (this.currentModal === "smith") {
-      this.el.modalTitle.textContent = "화산 대장간 · 검 제작·판매";
+      this.el.modalTitle.textContent = "화산 대장간 · 검 제작·판매·확인";
       if (!this.smithTab) this.smithTab = "craft";
+      const mysN = this.engine.getMysterySwords().length;
+      if (this.smithCompareId && !this.engine.getMysterySwords().some((x) => x.id === this.smithCompareId)) this.smithCompareId = null;
+      const comparing = this.smithTab === "mystery" && this.smithCompareId;
       body.innerHTML = `
-        <div class="bag-tabs smith-tabs">
+        <div class="bag-tabs smith-tabs ${comparing ? "hidden" : ""}">
           <button class="bag-tab ${this.smithTab === "craft" ? "active" : ""}" data-stab="craft" type="button">검 제작</button>
           <button class="bag-tab ${this.smithTab === "sell" ? "active" : ""}" data-stab="sell" type="button">검 판매</button>
+          <button class="bag-tab ${this.smithTab === "mystery" ? "active" : ""}" data-stab="mystery" type="button">미지의 검 (${mysN})</button>
         </div>
         <div class="stat-strip">
-          <div class="stat-chip"><img src="./assets/items/icon_silver.png?v=v15" />은량 ${st.silver}</div>
-          <div class="stat-chip"><img src="./assets/items/icon_shard_sword.png?v=v15" />청강 ${st.shards.shard_steel || 0}</div>
-          <div class="stat-chip"><img src="./assets/items/icon_shard_sword.png?v=v15" />홍매 ${st.shards.shard_plum || 0}</div>
-          <div class="stat-chip"><img src="./assets/items/icon_shard_sword.png?v=v15" />적염 ${st.shards.shard_flame || 0}</div>
+          <div class="stat-chip"><img src="./assets/items/icon_silver.png?v=v1.01" />은량 ${st.silver}</div>
+          <div class="stat-chip"><img src="./assets/items/icon_shard_sword.png?v=v1.01" />청강 ${st.shards.shard_steel || 0}</div>
+          <div class="stat-chip"><img src="./assets/items/icon_shard_sword.png?v=v1.01" />홍매 ${st.shards.shard_plum || 0}</div>
+          <div class="stat-chip"><img src="./assets/items/icon_shard_sword.png?v=v1.01" />적염 ${st.shards.shard_flame || 0}</div>
         </div>
         <div class="stat-strip mat-strip">
-          ${CRAFT_MATERIALS.map((m) => '<div class="stat-chip"><img src="' + m.icon + '?v=v15" />' + m.name + ' ' + ((st.materials && st.materials[m.id]) || 0) + '</div>').join("")}
+          ${CRAFT_MATERIALS.map((m) => '<div class="stat-chip"><img src="' + m.icon + '?v=v1.01" />' + m.name + ' ' + ((st.materials && st.materials[m.id]) || 0) + '</div>').join("")}
         </div>
         <div class="item-list" id="smith-list"></div>
       `;
       body.querySelectorAll("[data-stab]").forEach((b) => b.addEventListener("click", () => {
         SFX.playClick();
         this.smithTab = b.dataset.stab;
+        this.smithCompareId = null;
         this.renderModal();
       }));
+      if (comparing) {
+        body.classList.add("smith-comparing");
+        body.querySelector("#smith-list").classList.add("smith-single");
+        this.renderSmithCompare(body.querySelector("#smith-list"), st);
+        return;
+      }
+      body.classList.remove("smith-comparing");
+      if (this.smithTab === "mystery") {
+        body.querySelector("#smith-list").classList.add("smith-single");
+        this.renderSmithMystery(body.querySelector("#smith-list"), st);
+        return;
+      }
       if (this.smithTab === "sell") {
         this.renderSmithSell(body.querySelector("#smith-list"), st);
         return;
@@ -939,12 +1034,12 @@ export class GameUI {
           const m = CRAFT_MATERIAL_MAP[mid];
           const have = (st.materials && st.materials[mid]) || 0;
           const nm = m ? m.name : mid;
-          return '<span class="mat-chip ' + (have >= need ? "met" : "lack") + '"><img src="' + (m ? m.icon : "") + '?v=v15" alt="' + nm + '" />' + nm + ' <b>' + have + '/' + need + '</b></span>';
+          return '<span class="mat-chip ' + (have >= need ? "met" : "lack") + '"><img src="' + (m ? m.icon : "") + '?v=v1.01" alt="' + nm + '" />' + nm + ' <b>' + have + '/' + need + '</b></span>';
         }).join("") + '</div>';
         const card = document.createElement("div");
         card.className = "item-card" + (eq ? " equipped" : "");
         card.innerHTML = `
-          <div class="item-icon"><img src="./assets/swords/${sw.id}.png?v=v15" alt="${sw.name}" /></div>
+          <div class="item-icon"><img src="./assets/swords/${sw.id}.png?v=v1.01" alt="${sw.name}" /></div>
           <div class="item-info">
             <div class="item-title">${sw.name} ${this.rarityPillHtml(sw.rarity)} (${this.swordAtkHtml(sw, owned)})</div>
             <div class="item-desc">${formatSwordPassives(sw)} · 검기: ${sw.fxName}</div>
@@ -976,10 +1071,10 @@ export class GameUI {
           <div class="bt-detail">${btLine}</div>
         </div>
         <div class="stat-strip">
-          <div class="stat-chip"><img src="./assets/items/icon_silver.png?v=v15" />보유 은량 ${st.silver}</div>
-          <div class="stat-chip"><img src="./assets/items/icon_elixir_1.png?v=v15" />소환단 조각 ${st.elixirShards.elixir_1 || 0}</div>
-          <div class="stat-chip"><img src="./assets/items/icon_elixir_2.png?v=v15" />대환단 조각 ${st.elixirShards.elixir_2 || 0}</div>
-          <div class="stat-chip"><img src="./assets/items/icon_elixir_3.png?v=v15" />자하영단 조각 ${st.elixirShards.elixir_3 || 0}</div>
+          <div class="stat-chip"><img src="./assets/items/icon_silver.png?v=v1.01" />보유 은량 ${st.silver}</div>
+          <div class="stat-chip"><img src="./assets/items/icon_elixir_1.png?v=v1.01" />소환단 조각 ${st.elixirShards.elixir_1 || 0}</div>
+          <div class="stat-chip"><img src="./assets/items/icon_elixir_2.png?v=v1.01" />대환단 조각 ${st.elixirShards.elixir_2 || 0}</div>
+          <div class="stat-chip"><img src="./assets/items/icon_elixir_3.png?v=v1.01" />자하영단 조각 ${st.elixirShards.elixir_3 || 0}</div>
         </div>
         <div class="section-heading">영단 조합 및 복용</div>
         <div class="item-list" id="shop-elixirs"></div>
@@ -996,7 +1091,7 @@ export class GameUI {
         const card = document.createElement("div");
         card.className = "item-card";
         card.innerHTML = `
-          <div class="item-icon"><img src="./assets/items/${el.icon}.png?v=v15" alt="${el.name}" /></div>
+          <div class="item-icon"><img src="./assets/items/${el.icon}.png?v=v1.01" alt="${el.name}" /></div>
           <div class="item-info">
             <div class="item-title">${el.tier}단계 · ${el.name} (복용 ${used}회)</div>
             <div class="item-desc">${el.desc}</div>
@@ -1016,7 +1111,7 @@ export class GameUI {
         const card = document.createElement("div");
         card.className = "item-card";
         card.innerHTML = `
-          <div class="item-icon"><img src="./assets/items/${item.icon}.png?v=v15" alt="${item.name}" /></div>
+          <div class="item-icon"><img src="./assets/items/${item.icon}.png?v=v1.01" alt="${item.name}" /></div>
           <div class="item-info">
             <div class="item-title">${item.name} (보유 ${ownedCnt})</div>
             <div class="item-desc">${item.desc}</div>
@@ -1037,7 +1132,7 @@ export class GameUI {
         const card = document.createElement("div");
         card.className = "item-card" + (eq ? " equipped" : "");
         card.innerHTML = `
-          <div class="item-icon"><img src="./assets/swords/${sw.id}.png?v=v15" alt="${sw.name}" /></div>
+          <div class="item-icon"><img src="./assets/swords/${sw.id}.png?v=v1.01" alt="${sw.name}" /></div>
           <div class="item-info">
             <div class="item-title">${sw.name} ${this.rarityPillHtml(sw.rarity)} (${this.swordAtkHtml(sw, owned)})</div>
             <div class="item-desc">${formatSwordPassives(sw)}</div>
@@ -1088,10 +1183,14 @@ export class GameUI {
         this.engine.requestWarp("village", 215);
       });
       body.querySelector("#pause-reset").addEventListener("click", () => {
-        try { localStorage.removeItem("maehwa_v5_save"); } catch {}
-        this.closeModal();
-        this.engine.resetState();
-        this.engine.loadMap("village", 215, true);
+        const doReset = () => {
+          try { localStorage.removeItem("maehwa_v5_save"); } catch {}
+          this.closeModal();
+          this.engine.resetState();
+          this.engine.loadMap("village", 215, true);
+        };
+        if (this.engine.hasSave()) this.openNewGameConfirm(doReset);
+        else doReset();
       });
     }
   }
@@ -1185,7 +1284,7 @@ export class GameUI {
     const hpCnt = this.engine.getHpPotionCount(bestHpId);
     const totalHp = this.engine.getHpPotionCount("all");
     if (this.el.quickHpImg) {
-      const wantSrc = "./assets/items/" + bestPot.icon + ".png?v=v15";
+      const wantSrc = "./assets/items/" + bestPot.icon + ".png?v=v1.01";
       if (!this.el.quickHpImg.src.endsWith(wantSrc.slice(1))) {
         this.el.quickHpImg.src = wantSrc;
       }
@@ -1215,7 +1314,7 @@ export class GameUI {
       if (!sk) continue;
 
       if (info.slotIdx !== undefined) {
-        const wantSrc = "./assets/ui/" + sk.icon + ".png?v=v15";
+        const wantSrc = "./assets/ui/" + sk.icon + ".png?v=v1.01";
         if (info.img && !info.img.src.endsWith(wantSrc.slice(1))) {
           info.img.src = wantSrc;
           info.img.alt = sk.name;

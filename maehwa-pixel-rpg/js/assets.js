@@ -31,6 +31,10 @@ const IMAGE_LIST = {
   prop_stone_lantern: "./assets/bg/prop_stone_lantern.png",
   prop_barrels: "./assets/bg/prop_barrels.png",
   prop_dummy: "./assets/items/prop_dummy.png",
+  // 화산 산길 문
+  gate_hwasan: "./assets/bg/gate_hwasan.png",
+  // 화산파 5잎 회오리 매화 문양
+  emblem_hwasan: "./assets/bg/emblem_hwasan.png",
 
   // 40 Swords
   sword_wood: "./assets/swords/sword_wood.png",
@@ -134,7 +138,7 @@ export async function loadAllAssets() {
           resolve();
         };
         img.onerror = () => reject(new Error("이미지 로딩 실패: " + src));
-        img.src = src.includes("?") ? src : src + "?v=v15";
+        img.src = src.includes("?") ? src : src + "?v=v1.01";
       })
     )
   );

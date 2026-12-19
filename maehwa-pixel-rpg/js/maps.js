@@ -1,5 +1,5 @@
-import { CANVAS_W, CANVAS_H, GROUND_Y } from "./data.js?v=v15";
-import { IMG } from "./assets.js?v=v15";
+import { CANVAS_W, CANVAS_H, GROUND_Y } from "./data.js?v=v1.01";
+import { IMG } from "./assets.js?v=v1.01";
 
 export const MAPS = {
   village: {
@@ -213,8 +213,65 @@ function drawGroundedShadow(ctx, cx, gy, halfW) {
   ctx.fill();
 }
 
+// 화산 산길 문: 실제 나무 명패(이미지 x 49~78, y 45~60, 안쪽 베이지 면 x 51~76, y 47~58) 가운데에 "대화산파" 글씨 위치.
+// 문 왼쪽 옆에 화산 문양 깃발(아래로 내려가는 깃발)을 건다.
+export const GATE_SIGN = { cx: 63.5 - 64, cy: 52.5 - 120 };
+function drawGateSideBanner(ctx, sx, gy, mapId) {
+  const gx = Math.round(sx);
+  if (mapId === "village") {
+    // 마을: 문 왼쪽 옆, 작은 나무 기둥에 매단 깃발
+    const px = gx - 74;
+    ctx.fillStyle = "rgba(10, 6, 12, 0.38)";
+    ctx.fillRect(px - 1, gy - 72, 5, 72);
+    ctx.fillStyle = "#3a2218";
+    ctx.fillRect(px, gy - 74, 3, 74);
+    ctx.fillStyle = "#6b4428";
+    ctx.fillRect(px, gy - 74, 1, 74);
+    ctx.fillStyle = "#8a8a92";
+    ctx.fillRect(px - 3, gy - 5, 9, 5);
+    ctx.fillStyle = "#b8b8c0";
+    ctx.fillRect(px - 3, gy - 5, 9, 1);
+    drawHwasanBanner(ctx, px + 1, gy - 72, 26, 46, 20);
+  } else {
+    // 사냥터 쪽 돌아가는 문: 왼쪽은 화면 밖이라 오른쪽 기둥 옆에 건다
+    const px = gx + 80;
+    ctx.fillStyle = "rgba(10, 6, 12, 0.38)";
+    ctx.fillRect(px - 1, gy - 72, 5, 72);
+    ctx.fillStyle = "#3a2218";
+    ctx.fillRect(px, gy - 74, 3, 74);
+    ctx.fillStyle = "#6b4428";
+    ctx.fillRect(px, gy - 74, 1, 74);
+    ctx.fillStyle = "#8a8a92";
+    ctx.fillRect(px - 3, gy - 5, 9, 5);
+    ctx.fillStyle = "#b8b8c0";
+    ctx.fillRect(px - 3, gy - 5, 9, 1);
+    drawHwasanBanner(ctx, px + 1, gy - 72, 26, 46, 20);
+  }
+}
+
 function drawPortalGate(ctx, sx, groundY, time) {
   const gx = Math.round(sx);
+  const img = IMG.gate_hwasan;
+  if (img) {
+    // 원본 128×128 1:1 (확대 없음). 불투명 픽셀 맨 아랫줄(y=119)이 지면선에 닿도록 배치
+    ctx.imageSmoothingEnabled = false;
+    drawGroundedShadow(ctx, gx, groundY, 50);
+    ctx.drawImage(img, gx - 64, groundY - 120);
+    // 은은한 등불 빛 & 매화 꽃잎 기운
+    const a = 0.16 + Math.sin(time * 3) * 0.06;
+    ctx.fillStyle = "rgba(255, 176, 120, " + a + ")";
+    ctx.fillRect(gx - 22, groundY - 44, 44, 44);
+    ctx.fillStyle = "rgba(255, 170, 200, 0.85)";
+    for (let i = 0; i < 4; i++) {
+      const t = (time * 0.35 + i * 0.25) % 1;
+      const px = gx - 30 + i * 19 + Math.round(Math.sin(time * 1.7 + i * 2) * 4);
+      const py = groundY - 96 + Math.round(t * 90);
+      ctx.globalAlpha = 1 - t * 0.6;
+      ctx.fillRect(px, py, 2, 2);
+    }
+    ctx.globalAlpha = 1;
+    return;
+  }
   drawGroundedShadow(ctx, gx, groundY, 34);
   ctx.fillStyle = "#5c5460";
   ctx.fillRect(gx - 28, groundY - 76, 10, 76);
@@ -225,8 +282,81 @@ function drawPortalGate(ctx, sx, groundY, time) {
   ctx.fillRect(gx - 38, groundY - 90, 76, 7);
 
   const a = 0.28 + Math.sin(time * 4) * 0.12;
-  ctx.fillStyle = `rgba(255, 160, 195, ${a})`;
+  ctx.fillStyle = "rgba(255, 160, 195, " + a + ")";
   ctx.fillRect(gx - 17, groundY - 72, 34, 72);
+}
+
+// 아래로 내려가는 화산파 깃발: 나무 가로대(금색 끝장식) + 진홍색 세로 천 + 금테 + 제비꼬리 끝 + 화산 문양.
+// cx = 깃발 가로 중심, topY = 가로대 윗변. 문양은 원본 64×64 이하로만 그린다.
+function drawHwasanBanner(ctx, cx, topY, clothW, clothH, emblemSize) {
+  const img = IMG.emblem_hwasan;
+  const x0 = Math.round(cx - clothW / 2);
+  const y0 = Math.round(topY);
+  const rodW = clothW + 10;
+  const rx = Math.round(cx - rodW / 2);
+  const clothTop = y0 + 4;
+  const notch = Math.max(5, Math.round(clothW * 0.22));
+  ctx.imageSmoothingEnabled = false;
+  // 그림자
+  ctx.fillStyle = "rgba(10, 6, 12, 0.38)";
+  ctx.fillRect(x0 + 2, clothTop + 2, clothW, clothH - notch);
+  ctx.fillRect(rx + 2, y0 + 2, rodW, 3);
+  // 나무 가로대 + 금색 끝장식
+  ctx.fillStyle = "#5a3420";
+  ctx.fillRect(rx + 2, y0, rodW - 4, 3);
+  ctx.fillStyle = "#8a5432";
+  ctx.fillRect(rx + 2, y0, rodW - 4, 1);
+  ctx.fillStyle = "#d2a85e";
+  ctx.fillRect(rx, y0 - 1, 3, 5);
+  ctx.fillRect(rx + rodW - 3, y0 - 1, 3, 5);
+  ctx.fillStyle = "#f2d28c";
+  ctx.fillRect(rx, y0 - 1, 1, 1);
+  ctx.fillRect(rx + rodW - 3, y0 - 1, 1, 1);
+  // 진홍색 천 (아래는 제비꼬리 모양)
+  const bodyH = clothH - notch;
+  const half = clothW / 2;
+  for (let y = 0; y < clothH; y++) {
+    for (let x = 0; x < clothW; x++) {
+      let edgeBottom = false;
+      if (y >= bodyH) {
+        const d = y - bodyH + 1; // 1..notch
+        const distC = Math.abs(x + 0.5 - half);
+        const inner = Math.round(d * (half - 2) / notch);      // 가운데 V 홈
+        const outer = Math.round(d * 2 / notch);                // 바깥쪽도 살짝 좁아짐
+        if (distC < inner) continue;
+        if (x < outer || x >= clothW - outer) continue;
+        const dNext = d + 1;
+        const innerN = Math.round(dNext * (half - 2) / notch);
+        const outerN = Math.round(dNext * 2 / notch);
+        const distN = distC;
+        edgeBottom = d === notch || distN < innerN + 1 || x < outerN || x >= clothW - outerN;
+        if (d === notch) edgeBottom = true;
+      }
+      const edge = x === 0 || x === clothW - 1 || y === 0 || edgeBottom;
+      const innerEdge = x === 1 || x === clothW - 2 || y === 1;
+      let col;
+      if (edge) col = "#d2a85e";
+      else if (innerEdge) col = "#a02a42";
+      else if (x === Math.round(clothW * 0.28) || x === Math.round(clothW * 0.72)) col = "#6e1628";
+      else if (x < Math.round(clothW * 0.28)) col = "#9c2840";
+      else col = "#8a2036";
+      ctx.fillStyle = col;
+      ctx.fillRect(x0 + x, clothTop + y, 1, 1);
+    }
+  }
+  // 아래 양쪽 꼬리 끝 금색 술
+  ctx.fillStyle = "#d2a85e";
+  ctx.fillRect(x0 + 2, clothTop + clothH, 1, 3);
+  ctx.fillRect(x0 + clothW - 3, clothTop + clothH, 1, 3);
+  ctx.fillStyle = "#f2d28c";
+  ctx.fillRect(x0 + 2, clothTop + clothH + 3, 1, 1);
+  ctx.fillRect(x0 + clothW - 3, clothTop + clothH + 3, 1, 1);
+  // 화산 문양 (원본 이하 크기)
+  if (img) {
+    const es = Math.min(emblemSize, img.naturalWidth || 64, img.naturalHeight || 64);
+    const ey = clothTop + Math.max(3, Math.round((bodyH - es) * 0.38));
+    ctx.drawImage(img, Math.round(cx - es / 2), ey, es, es);
+  }
 }
 
 export function renderMapBackground(ctx, mapId, camX, time) {
@@ -317,8 +447,17 @@ export function renderMapBackground(ctx, mapId, camX, time) {
       ctx.drawImage(IMG.prop_barrels, Math.round(500 - camX), gy - 32, 36, 32);
     }
     drawPortalGate(ctx, 1505 - camX, gy, time);
+    // 화산파 깃발(아래로 내려가는 깃발): 대장간 · 기술연마장 · 상점 앞, 건물 이름표 바로 아래
+    drawHwasanBanner(ctx, 610 - camX, 204, 30, 50, 24);
+    drawHwasanBanner(ctx, 925 - camX, 207, 30, 50, 24);
+    drawHwasanBanner(ctx, 1235 - camX, 206, 30, 50, 24);
+    // 화산 산길 문 현판: 어두운 옻칠 현판 + 화산 문양 + "대화산파" 글씨(글씨는 글자 오버레이에서)
+    drawGateSideBanner(ctx, 1505 - camX, gy, "village");
+    // 장문인 현종 옆 화산 본관 벽: 큰 화산파 깃발
+    drawHwasanBanner(ctx, 278 - camX, 200, 52, 84, 44);
   } else {
     drawPortalGate(ctx, 64 - camX, gy, time);
+    drawGateSideBanner(ctx, 64 - camX, gy, mapId);
     if (IMG.prop_plum_withered) {
       ctx.drawImage(IMG.prop_plum_withered, Math.round(210 - camX), gy - 126, 134, 128);
       ctx.drawImage(IMG.prop_plum_withered, Math.round(790 - camX), gy - 132, 140, 134);
@@ -350,11 +489,19 @@ export function getMapLabels(mapId) {
     labels.push({ x: 610,  y: gy - 116, text: "대장간", kind: "sign" });
     labels.push({ x: 925,  y: gy - 114, text: "기술연마장", kind: "sign" });
     labels.push({ x: 1235, y: gy - 112, text: "상점", kind: "sign" });
-    labels.push({ x: 1505, y: gy - 104, text: "화산 산길 →", kind: "portal" });
+    labels.push({ x: 1505, y: gy - 136, text: "화산 산길 →", kind: "portal" });
   } else if (map.isInterior) {
     labels.push({ x: 198, y: gy - 78, text: "← 마을로", kind: "portal" });
   } else {
-    labels.push({ x: 64, y: gy - 104, text: "← 본관 마을", kind: "portal" });
+    labels.push({ x: 64, y: gy - 136, text: "← 본관 마을", kind: "portal" });
   }
   return labels;
+}
+
+// 화산 산길 문 나무 명패의 "대화산파" 글씨 위치 (월드 좌표)
+export function getGateSectLabels(mapId) {
+  const map = MAPS[mapId];
+  if (!map || map.isInterior) return [];
+  const gx = mapId === "village" ? 1505 : 64;
+  return [{ x: gx + GATE_SIGN.cx, y: map.groundY + GATE_SIGN.cy }];
 }

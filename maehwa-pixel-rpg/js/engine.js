@@ -3,10 +3,10 @@ import {
   getStageForLevel, expForNextLevel, getSkillScaling,
   ELIXIRS, ELIXIR_MAP, BREAKTHROUGHS, POTION_ITEMS, POTION_MAP,
   SWORDS, SWORD_MAP, rollSwordDrop, rollSwordOptionPct, clampSwordRollPct, swordWithRoll, swordSellPrice, swordRollLabel, SHARD_MAP, CRAFT_MATERIALS, CRAFT_MATERIAL_MAP, SKILLS, SKILL_SCROLLS, QUESTS, SPRITE_META, STORY_SCRIPTS
-} from "./data.js?v=v15";
-import { IMG } from "./assets.js?v=v15";
-import { SFX } from "./audio.js?v=v15";
-import { MAPS, renderMapBackground, getMapLabels } from "./maps.js?v=v15";
+} from "./data.js?v=v1.01";
+import { IMG } from "./assets.js?v=v1.01";
+import { SFX } from "./audio.js?v=v1.01";
+import { MAPS, renderMapBackground, getMapLabels, getGateSectLabels } from "./maps.js?v=v1.01";
 
 const SAVE_KEY = "maehwa_v5_save";
 
@@ -52,6 +52,7 @@ export class GameEngine {
 
     this.enemies = [];
     this.recallT = 0;
+    this.namedFx = []; // 네임드(리틀 네임드·보스) 공격 이펙트
     this.fxList = [];
     this.projectiles = [];
     this.particles = [];
@@ -474,6 +475,7 @@ export class GameEngine {
     if (map.dummyX) this.dummy.x = map.dummyX;
 
     this.fxList = [];
+    this.namedFx = [];
     this.projectiles = [];
     this.particles = [];
     this.floaters = [];
@@ -1159,7 +1161,7 @@ export class GameEngine {
       if (sourceLabel === "드롭") {
         // 이미 가진 검이 또 떨어지면 미지의 검으로 보관 (옵션은 숨긴 채 미리 뽑아 둠)
         this.addMysterySword(swordId);
-        this.addFloater(this.player.x, this.player.y - 84, "미지의 검 획득! (대장간에서 기존 검 판매 후 확인 가능)", "#c9a6ff");
+        this.addFloater(this.player.x, this.player.y - 84, "미지의 검 획득! (화산 대장간에서 확인·비교 가능)", "#c9a6ff");
         this.addFloater(this.player.x, this.player.y - 104, "중복 검 환원: +" + bonusSilver + "은 · " + (sh ? sh.name : "검조각") + " +" + shardGain, "#ffd452");
         if (this.cb.onHudDirty) this.cb.onHudDirty();
         return false;
@@ -1220,10 +1222,54 @@ export class GameEngine {
     return this.getMysterySwords().filter((m) => m.swordId === swordId).length;
   }
 
-  // 같은 검을 지금 가지고 있지 않을 때만 확인 가능
+  // 화산 대장간에서는 같은 검을 가지고 있어도 바로 확인 가능 (확인 후 둘 중 하나를 고름)
   canConfirmMystery(mysteryId) {
+    return !!this.getMysterySwords().find((x) => x.id === mysteryId);
+  }
+
+  ownsMysteryBase(mysteryId) {
     const m = this.getMysterySwords().find((x) => x.id === mysteryId);
-    return !!m && !this.state.ownedSwords.includes(m.swordId);
+    return !!m && this.state.ownedSwords.includes(m.swordId);
+  }
+
+  // 비교 화면용 정보: 기존 보유 검 옵션과 미지의 검 옵션
+  getMysteryCompareInfo(mysteryId) {
+    const m = this.getMysterySwords().find((x) => x.id === mysteryId);
+    if (!m || !SWORD_MAP[m.swordId]) return null;
+    return {
+      mysteryId: m.id,
+      swordId: m.swordId,
+      owned: this.state.ownedSwords.includes(m.swordId),
+      oldPct: this.getSwordRollPct(m.swordId),
+      newPct: clampSwordRollPct(m.rollPct),
+      sellPrice: swordSellPrice(SWORD_MAP[m.swordId])
+    };
+  }
+
+  // 비교 후 선택: keepOld=true 기존 검 유지(새 검 판매), false 새 검 선택(기존 검 판매)
+  resolveMysteryCompare(mysteryId, keepOld) {
+    const list = this.getMysterySwords();
+    const m = list.find((x) => x.id === mysteryId);
+    if (!m) return false;
+    if (!this.state.ownedSwords.includes(m.swordId)) return this.confirmMysterySword(mysteryId);
+    const sw = SWORD_MAP[m.swordId];
+    const price = swordSellPrice(sw);
+    const newPct = clampSwordRollPct(m.rollPct);
+    this.state.mysterySwords = list.filter((x) => x.id !== mysteryId);
+    if (!this.state.swordRolls || typeof this.state.swordRolls !== "object") this.state.swordRolls = {};
+    if (!keepOld) this.state.swordRolls[m.swordId] = newPct;
+    this.state.silver += price;
+    const pct = this.getSwordRollPct(m.swordId);
+    const atk = swordWithRoll(sw, pct).atk;
+    const msg = keepOld
+      ? sw.name + " 유지! 공격력 " + atk + " " + swordRollLabel(pct) + " · 새 검 판매 +" + price + " 은량"
+      : sw.name + " 교체! 공격력 " + atk + " " + swordRollLabel(pct) + " · 기존 검 판매 +" + price + " 은량";
+    SFX.playChime(true);
+    this.addFloater(this.player.x, this.player.y - 84, msg, "#ffd966", "icon_silver");
+    this.cb.onBanner && this.cb.onBanner(keepOld ? "기존 검 유지" : "새 검 선택", msg);
+    this.saveGame();
+    if (this.cb.onHudDirty) this.cb.onHudDirty();
+    return true;
   }
 
   confirmMysterySword(mysteryId) {
@@ -1524,6 +1570,148 @@ export class GameEngine {
         gravity: grav
       });
     }
+  }
+
+  // ===== 네임드 공격 이펙트 (리틀 네임드 · 스테이지 보스) =====
+  namedFxPalette(e) {
+    if (e.isBoss) return { edge: "#ff3b2f", mid: "#ff8a2a", core: "#fff1b0", spark: ["#ffd45a", "#ff6a3a", "#fff6d0"] };
+    if (e.sprite === "ronin") return { edge: "#a8326e", mid: "#e8457a", core: "#ffd6e6", spark: ["#ff7aa8", "#c850c0", "#ffe0ee"] };
+    if (e.sprite === "wolf") return { edge: "#c0395a", mid: "#e8e8f4", core: "#ffffff", spark: ["#ffffff", "#d8dcf0", "#ff8aa0"] };
+    return { edge: "#c8243a", mid: "#ff7a3a", core: "#ffe08a", spark: ["#ffd45a", "#ff5a4a", "#fff1c0"] };
+  }
+
+  spawnNamedStrikeFx(e) {
+    if (!this.namedFx) this.namedFx = [];
+    const boss = !!e.isBoss;
+    const dir = e.dir >= 0 ? 1 : -1;
+    const pal = this.namedFxPalette(e);
+    const cx = e.x + dir * (boss ? 40 : 22);
+    const cy = e.y - (boss ? 40 : 30);
+    const life = boss ? 0.26 : 0.2;
+    this.namedFx.push({ kind: boss ? "boss" : "little", x: cx, y: cy, dir, life, maxLife: life, pal });
+
+    // 공격 방향으로 튀는 날카로운 픽셀 불꽃
+    const n = boss ? 12 : 6 + Math.floor(Math.random() * 4);
+    for (let i = 0; i < n; i++) {
+      const ang = (Math.random() - 0.5) * 1.1;
+      const spd = (boss ? 110 : 85) + Math.random() * (boss ? 120 : 90);
+      this.particles.push({
+        x: cx + dir * (boss ? 18 : 10) + (Math.random() - 0.5) * 8,
+        y: cy + (Math.random() - 0.5) * (boss ? 30 : 20),
+        vx: dir * Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 10,
+        life: 0.18 + Math.random() * 0.14, maxLife: 0.32,
+        color: pal.spark[i % pal.spark.length],
+        sz: Math.random() < 0.35 ? 2 : 1,
+        gravity: 60
+      });
+    }
+
+    if (boss) {
+      // 바닥 흙먼지 + 불티
+      for (let i = 0; i < 9; i++) {
+        const dust = i < 6;
+        this.particles.push({
+          x: e.x + dir * (26 + Math.random() * 30),
+          y: e.y - 2 - Math.random() * 3,
+          vx: dir * (20 + Math.random() * 70) * (dust ? 1 : 1.3) + (Math.random() - 0.5) * 20,
+          vy: dust ? -18 - Math.random() * 26 : -40 - Math.random() * 50,
+          life: dust ? 0.3 + Math.random() * 0.2 : 0.18 + Math.random() * 0.12,
+          maxLife: 0.5,
+          color: dust ? (Math.random() < 0.5 ? "#b89a78" : "#8c7258") : pal.spark[i % pal.spark.length],
+          sz: dust ? 2 + (Math.random() < 0.4 ? 1 : 0) : 1,
+          gravity: dust ? 70 : 90
+        });
+      }
+      this.addShake(0.1, 2.5); // 은은한 화면 흔들림(약 2~3px)
+    }
+  }
+
+  drawNamedFx(ctx, camX) {
+    if (!this.namedFx || !this.namedFx.length) return;
+    for (const fx of this.namedFx) {
+      const t = clamp(1 - fx.life / fx.maxLife, 0, 1);
+      const alpha = t < 0.2 ? 1 : clamp(1 - (t - 0.2) / 0.8, 0, 1);
+      const boss = fx.kind === "boss";
+      const R = boss ? 40 : 25;
+      const sweep = -0.55 + t * 0.3;
+      const claws = boss ? [-1, 0, 1] : [0];
+      ctx.save();
+      ctx.translate(Math.round(fx.x - camX), Math.round(fx.y));
+      if (fx.dir < 0) ctx.scale(-1, 1);
+      for (const c of claws) {
+        const rr = R - Math.abs(c) * (boss ? 4 : 0);
+        const oy = c * (boss ? 11 : 0);
+        const ox = -Math.abs(c) * (boss ? 7 : 0);
+        const a0 = sweep - 0.95 + Math.abs(c) * 0.12;
+        const a1 = sweep + 0.95 - Math.abs(c) * 0.12;
+        const steps = Math.round(rr * 1.4);
+        for (let i = 0; i <= steps; i++) {
+          const u = i / steps;
+          const a = a0 + (a1 - a0) * u;
+          const taper = Math.sin(u * Math.PI);
+          const thick = Math.max(1, Math.round((boss ? 5 : 3.5) * taper * (1 - t * 0.45)));
+          const ca = Math.cos(a), sa = Math.sin(a);
+          for (let k = 0; k < thick; k++) {
+            const rad = rr - k;
+            const px = Math.round(ox + ca * rad);
+            const py = Math.round(oy + sa * rad);
+            let col;
+            if (k === 0) col = fx.pal.edge;
+            else if (k >= thick - 1 || taper > 0.82) col = fx.pal.core;
+            else col = fx.pal.mid;
+            ctx.globalAlpha = alpha * (k === 0 ? 0.85 : 1);
+            ctx.fillStyle = col;
+            ctx.fillRect(px, py, 1, 1);
+          }
+        }
+      }
+      ctx.restore();
+    }
+  }
+
+  drawNamedTelegraph(ctx, e, sx) {
+    // 공격 준비(타격 전) 동안만 표시
+    if (e.state !== "attack" || e.hitDone) return;
+    if (!(e.isBoss || e.littleNamed)) return;
+    const boss = !!e.isBoss;
+    const total = boss ? 0.62 : 0.48;
+    const prog = clamp(1 - (e.stateT - 0.28) / (total - 0.28), 0, 1);
+    const blink = Math.floor(this.time * 24) % 2 === 0;
+    ctx.save();
+    if (boss) {
+      // 금빛·붉은 고리 + 머리 위 번쩍임
+      const rx = 40, ry = 9;
+      for (let a = 0; a < 56; a++) {
+        const th = (a / 56) * Math.PI * 2;
+        const px = Math.round(sx + Math.cos(th) * rx * (0.7 + 0.3 * prog));
+        const py = Math.round(e.y + Math.sin(th) * ry * (0.7 + 0.3 * prog));
+        ctx.fillStyle = a % 4 < 2 ? "#ffd45a" : "#ff4a3a";
+        ctx.globalAlpha = 0.55 + 0.45 * prog;
+        ctx.fillRect(px, py, 1, 1);
+      }
+      const hx = Math.round(sx + e.dir * 10), hy = Math.round(e.y - 78);
+      const L = 2 + Math.round(prog * 4);
+      ctx.globalAlpha = blink || prog > 0.6 ? 1 : 0.7;
+      ctx.fillStyle = "#fff4c0";
+      ctx.fillRect(hx, hy - L, 1, L * 2 + 1);
+      ctx.fillRect(hx - L, hy, L * 2 + 1, 1);
+      ctx.fillStyle = "#ff5a3a";
+      ctx.fillRect(hx - 1, hy - 1, 1, 1); ctx.fillRect(hx + 1, hy - 1, 1, 1);
+      ctx.fillRect(hx - 1, hy + 1, 1, 1); ctx.fillRect(hx + 1, hy + 1, 1, 1);
+    } else {
+      // 호박빛·붉은빛 짧은 번쩍임 (공격 방향 앞쪽)
+      const hx = Math.round(sx + e.dir * 16), hy = Math.round(e.y - 50);
+      const L = 1 + Math.round(prog * 3);
+      ctx.globalAlpha = blink ? 1 : 0.75;
+      ctx.fillStyle = "#fff1b8";
+      ctx.fillRect(hx, hy - L, 1, L * 2 + 1);
+      ctx.fillRect(hx - L, hy, L * 2 + 1, 1);
+      ctx.fillStyle = prog > 0.5 ? "#ff4a4a" : "#ffb43a";
+      ctx.fillRect(hx - L - 1, hy, 1, 1); ctx.fillRect(hx + L + 1, hy, 1, 1);
+      ctx.fillRect(hx, hy - L - 1, 1, 1); ctx.fillRect(hx, hy + L + 1, 1, 1);
+    }
+    ctx.restore();
   }
 
   addFloater(x, y, text, color = "#fff4d6", icon = null) {
@@ -2090,6 +2278,7 @@ export class GameEngine {
             e.vx = e.dir * 185;
             this.addShake(0.14, 4);
           }
+          if (e.isBoss || e.littleNamed) this.spawnNamedStrikeFx(e);
           if (Math.abs(p.x - e.x) <= e.reach + 12 && p.invulnT <= 0) {
             this.damagePlayer(e.atk, e.dir);
           }
@@ -2226,6 +2415,12 @@ export class GameEngine {
   }
 
   updateEffects(dt) {
+    if (this.namedFx) {
+      for (let i = this.namedFx.length - 1; i >= 0; i--) {
+        this.namedFx[i].life -= dt;
+        if (this.namedFx[i].life <= 0) this.namedFx.splice(i, 1);
+      }
+    }
     for (let i = this.fxList.length - 1; i >= 0; i--) {
       this.fxList[i].life -= dt;
       if (this.fxList[i].life <= 0) this.fxList.splice(i, 1);
@@ -2341,6 +2536,7 @@ export class GameEngine {
 
     this.drawPlayer(ctx, camX);
     this.drawVfx(ctx, camX);
+    this.drawNamedFx(ctx, camX);
 
     for (const pt of this.particles) {
       ctx.save();
@@ -2460,6 +2656,20 @@ export class GameEngine {
 
       tctx.fillStyle = isSign ? "#fff4d2" : isPortal ? "#ffe6ef" : "#ffe6a3";
       tctx.fillText(lb.text, Math.round(sx), Math.round(sy) + 0.5);
+    }
+
+    // 1-1. 화산 산길 문 나무 명패에 새긴 "대화산파" 글씨 (짙은 먹색 + 따뜻한 양각 하이라이트)
+    for (const gl of getGateSectLabels(this.mapId)) {
+      const sx = Math.round(toScreenX(gl.x));
+      const sy = Math.round(toScreenY(gl.y));
+      if (sx < -80 || sx > rect.width + 80) continue;
+      const fs = Math.max(6, Math.round(7.2 * scale));
+      tctx.font = "900 " + fs + "px 'Noto Serif KR','Nanum Myeongjo','Batang','Apple SD Gothic Neo','Noto Sans KR',serif";
+      tctx.lineWidth = 1;
+      tctx.fillStyle = "rgba(255, 226, 180, 0.75)";
+      tctx.fillText("대화산파", sx + 0.6, sy + 0.8);
+      tctx.fillStyle = "#2a1408";
+      tctx.fillText("대화산파", sx, sy);
     }
 
     // 2. 허수아비 콤보 카운터
@@ -2617,6 +2827,7 @@ export class GameEngine {
     this.drawShadow(ctx, sx, e.y, e.isBoss ? 38 : 18);
     if (e.littleNamed) this.drawLittleNamedAura(ctx, sx, e.y);
     this.drawSheetChar(ctx, e.sprite, e.anim, e.frame, sx, e.y, e.dir, e.flashT > 0, 1.0);
+    this.drawNamedTelegraph(ctx, e, sx);
 
     if (!e.isBoss && (e.hp < e.maxHp || e.littleNamed)) {
       const bw = 40;
