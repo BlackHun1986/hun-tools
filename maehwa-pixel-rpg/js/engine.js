@@ -3,10 +3,10 @@ import {
   getStageForLevel, expForNextLevel,
   ELIXIRS, ELIXIR_MAP, BREAKTHROUGHS, POTION_ITEMS,
   SWORDS, SWORD_MAP, SHARD_MAP, SKILLS, QUESTS, SPRITE_META, STORY_SCRIPTS
-} from "./data.js?v=v8b";
-import { IMG } from "./assets.js?v=v8b";
-import { SFX } from "./audio.js?v=v8b";
-import { MAPS, renderMapBackground, getMapLabels } from "./maps.js?v=v8b";
+} from "./data.js?v=v9";
+import { IMG } from "./assets.js?v=v9";
+import { SFX } from "./audio.js?v=v9";
+import { MAPS, renderMapBackground, getMapLabels } from "./maps.js?v=v9";
 
 const SAVE_KEY = "maehwa_v5_save";
 
