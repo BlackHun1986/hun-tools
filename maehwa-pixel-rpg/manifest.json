@@ -1,0 +1,10 @@
+{
+  "name": "매화재림",
+  "short_name": "매화재림",
+  "description": "화산의 매화가 다시 피어난다 — 모바일 횡스크롤 도트 무협 RPG",
+  "start_url": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#0e0a14",
+  "theme_color": "#1a1122"
+}

@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#120c18" />
+  <title>매화재림</title>
+  <link rel="icon" type="image/png" href="./assets/ui/btn_skill3.png" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="stage">
+    <canvas id="game" width="384" height="216"></canvas>
+
+    <!-- 상단 HUD (잠룡전설 스타일 기울어진 플레이트) -->
+    <div id="hud" class="hidden">
+      <div class="hud-left">
+        <div class="portrait-frame">
+          <canvas id="portrait-canvas" width="36" height="36"></canvas>
+          <span id="hud-lv-badge">1</span>
+        </div>
+        <div class="hud-bars">
+          <div class="hud-name-row">
+            <span class="hero-name">청명</span>
+            <span id="hud-stage" class="hero-stage">1단계 · 입문 동자</span>
+          </div>
+          <div class="bar-wrap hp-wrap">
+            <span class="bar-lbl">체력</span>
+            <div class="bar-track">
+              <div id="hp-ghost" class="bar-ghost"></div>
+              <div id="hp-fill" class="bar-fill hp-fill"></div>
+            </div>
+            <span id="hp-text" class="bar-val">100/100</span>
+          </div>
+          <div class="bar-wrap mp-wrap">
+            <span class="bar-lbl">내공</span>
+            <div class="bar-track">
+              <div id="mp-fill" class="bar-fill mp-fill"></div>
+            </div>
+            <span id="mp-text" class="bar-val">60/60</span>
+          </div>
+          <div class="exp-track">
+            <div id="exp-fill" class="exp-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-center">
+        <div id="map-badge" class="map-badge">화산파 본관 마을</div>
+        <div id="quest-mini" class="quest-mini hidden"></div>
+      </div>
+
+      <div class="hud-right">
+        <div class="hud-top-row">
+          <div class="silver-pill">
+            <img src="./assets/items/icon_silver.png" alt="은량" />
+            <span id="hud-silver">0</span>
+          </div>
+          <button id="btn-bag" class="hud-icon-btn" type="button" aria-label="가방">가방</button>
+          <button id="btn-quest" class="hud-icon-btn" type="button" aria-label="임무">임무</button>
+          <button id="btn-sound" class="hud-icon-btn" type="button" aria-label="소리">소리</button>
+          <button id="btn-pause" class="hud-icon-btn pause-btn" type="button" aria-label="일시정지">❚❚</button>
+        </div>
+        <div id="boss-hud" class="boss-hud hidden">
+          <div class="boss-name-row">
+            <span class="boss-tag">네임드</span>
+            <span id="boss-name">화산 맹호</span>
+          </div>
+          <div class="bar-track boss-track">
+            <div id="boss-hp-ghost" class="bar-ghost"></div>
+            <div id="boss-hp-fill" class="bar-fill boss-fill"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 배너 (맵 진입 / 보스 출현 / 레벨업) -->
+    <div id="banner" class="banner hidden">
+      <div id="banner-sub" class="banner-sub"></div>
+      <div id="banner-title" class="banner-title"></div>
+    </div>
+
+    <!-- 모바일 터치 조작부 (PC 힌트 완전 배제) -->
+    <div id="touch-controls" class="hidden">
+      <div id="dpad" class="dpad" aria-label="이동">
+        <img src="./assets/ui/btn_dpad.png" alt="" draggable="false" />
+        <div id="dpad-ind" class="dpad-ind"></div>
+      </div>
+
+      <!-- 하단 중앙 회복약 퀵슬롯 -->
+      <div class="quick-slots">
+        <button id="quick-hp" class="quick-btn" type="button">
+          <img src="./assets/items/icon_hp_potion.png" alt="체력약" draggable="false" />
+          <span class="quick-name">금창약</span>
+          <span id="quick-hp-cnt" class="quick-cnt">2</span>
+        </button>
+        <button id="quick-mp" class="quick-btn" type="button">
+          <img src="./assets/items/icon_mp_potion.png" alt="내공약" draggable="false" />
+          <span class="quick-name">청심환</span>
+          <span id="quick-mp-cnt" class="quick-cnt">2</span>
+        </button>
+      </div>
+
+      <!-- 우측 문양 스킬 버튼 아크 + 상황별 행동 버튼 -->
+      <div class="action-cluster">
+        <button id="ctx-action" class="ctx-action hidden" type="button">대화</button>
+
+        <button id="act-skill3" class="act-btn act-s3" data-act="skill3" type="button">
+          <img src="./assets/ui/btn_skill3.png" alt="만개" draggable="false" />
+          <span class="act-cd"></span>
+          <span class="act-sec"></span>
+          <span class="act-mp">35</span>
+          <span class="act-lock hidden">6레벨</span>
+          <span class="act-lbl">만개</span>
+        </button>
+
+        <button id="act-skill2" class="act-btn act-s2" data-act="skill2" type="button">
+          <img src="./assets/ui/btn_skill2.png" alt="삼연참" draggable="false" />
+          <span class="act-cd"></span>
+          <span class="act-sec"></span>
+          <span class="act-mp">22</span>
+          <span class="act-lock hidden">3레벨</span>
+          <span class="act-lbl">삼연참</span>
+        </button>
+
+        <button id="act-skill1" class="act-btn act-s1" data-act="skill1" type="button">
+          <img src="./assets/ui/btn_skill1.png" alt="낙화" draggable="false" />
+          <span class="act-cd"></span>
+          <span class="act-sec"></span>
+          <span class="act-mp">14</span>
+          <span class="act-lbl">낙화</span>
+        </button>
+
+        <button id="act-dash" class="act-btn act-dash" data-act="dash" type="button">
+          <img src="./assets/ui/btn_dash.png" alt="경공" draggable="false" />
+          <span class="act-cd"></span>
+          <span class="act-sec"></span>
+          <span class="act-lbl">경공</span>
+        </button>
+
+        <button id="act-attack" class="act-btn act-atk" data-act="attack" type="button">
+          <img src="./assets/ui/btn_attack.png" alt="검격" draggable="false" />
+          <span class="act-lbl">검격</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 스토리 레터박스 & 타자기 대화창 -->
+    <div id="story-layer" class="story-layer hidden">
+      <div class="letterbox-top">
+        <span id="story-chapter" class="story-chapter">서장 · 백 년 만의 귀환</span>
+        <button id="story-skip" class="story-skip" type="button">건너뛰기</button>
+      </div>
+      <div class="letterbox-bottom">
+        <div class="dialogue-box" id="dialogue-box">
+          <div id="dlg-speaker" class="dlg-speaker">청명</div>
+          <div id="dlg-text" class="dlg-text"></div>
+          <div class="dlg-next">터치하여 계속 ▸</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 모달 오버레이 (가방 / 임무 / 대장간 / 상점 / 일시정지) -->
+    <div id="modal-backdrop" class="modal-backdrop hidden">
+      <div id="modal-card" class="modal-card">
+        <div class="modal-header">
+          <h2 id="modal-title">가방</h2>
+          <button id="modal-close" class="modal-close" type="button">닫기</button>
+        </div>
+        <div id="modal-body" class="modal-body"></div>
+      </div>
+    </div>
+
+    <!-- 타이틀 화면 -->
+    <div id="title-screen" class="title-screen">
+      <div class="title-inner">
+        <div class="title-sub">화산의 매화가 다시 피어난다</div>
+        <h1 class="title-main">매화재림</h1>
+        <div class="title-btns">
+          <button id="btn-continue" class="title-btn primary hidden" type="button">이어하기</button>
+          <button id="btn-newgame" class="title-btn primary" type="button">새로 시작</button>
+        </div>
+        <div class="title-note">모바일 가로 전용 도트 무협 액션</div>
+      </div>
+    </div>
+
+    <!-- 세로 화면 회전 안내 -->
+    <div id="rotate-overlay" class="rotate-overlay">
+      <div class="rotate-card">
+        <div class="rotate-icon">↻</div>
+        <div class="rotate-title">가로로 돌려 주세요</div>
+        <div class="rotate-sub">《매화재림》은 모바일 가로 화면 전용입니다</div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>

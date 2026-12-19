@@ -1,0 +1,81 @@
+// 모든 픽셀랩 PNG 에셋 선로딩 및 초상화 크롭 유틸리티
+
+const IMAGE_LIST = {
+  // Sprites
+  hero_tier1: "./assets/sprites/hero_tier1.png",
+  hero_tier2: "./assets/sprites/hero_tier2.png",
+  hero_tier3: "./assets/sprites/hero_tier3.png",
+  bandit_sd: "./assets/sprites/bandit_sd.png",
+  wolf: "./assets/sprites/wolf.png",
+  boss_tiger: "./assets/sprites/boss_tiger.png",
+  npc_elder: "./assets/sprites/npc_elder.png",
+  npc_smith: "./assets/sprites/npc_smith.png",
+  npc_merchant: "./assets/sprites/npc_merchant.png",
+  npc_master: "./assets/sprites/npc_master.png",
+
+  // Backgrounds & Props
+  bg_sky_mountains: "./assets/bg/bg_sky_mountains.png",
+  bg_pine_forest: "./assets/bg/bg_pine_forest.png",
+  ground_tile: "./assets/bg/ground_tile.png",
+  prop_hwasan_hall: "./assets/bg/prop_hwasan_hall.png",
+  prop_plum_bloom: "./assets/bg/prop_plum_bloom.png",
+  prop_plum_withered: "./assets/bg/prop_plum_withered.png",
+  prop_stone_lantern: "./assets/bg/prop_stone_lantern.png",
+  prop_barrels: "./assets/bg/prop_barrels.png",
+  prop_dummy: "./assets/items/prop_dummy.png",
+
+  // Swords
+  sword_wood: "./assets/swords/sword_wood.png",
+  sword_steel: "./assets/swords/sword_steel.png",
+  sword_plum: "./assets/swords/sword_plum.png",
+  sword_flame: "./assets/swords/sword_flame.png",
+  sword_thunder: "./assets/swords/sword_thunder.png",
+  sword_legend: "./assets/swords/sword_legend.png",
+
+  // VFX
+  fx_wind: "./assets/fx/fx_wind.png",
+  fx_steel: "./assets/fx/fx_steel.png",
+  fx_plum: "./assets/fx/fx_plum.png",
+  fx_flame: "./assets/fx/fx_flame.png",
+  fx_thunder: "./assets/fx/fx_thunder.png",
+  fx_legend: "./assets/fx/fx_legend.png",
+
+  // Items
+  icon_hp_potion: "./assets/items/icon_hp_potion.png",
+  icon_mp_potion: "./assets/items/icon_mp_potion.png",
+  icon_silver: "./assets/items/icon_silver.png",
+  icon_shard_sword: "./assets/items/icon_shard_sword.png",
+  icon_shard_pill: "./assets/items/icon_shard_pill.png",
+};
+
+export const IMG = {};
+
+export async function loadAllAssets() {
+  const entries = Object.entries(IMAGE_LIST);
+  await Promise.all(
+    entries.map(([key, src]) =>
+      new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => {
+          IMG[key] = img;
+          resolve();
+        };
+        img.onerror = () => reject(new Error("이미지 로딩 실패: " + src));
+        img.src = src;
+      })
+    )
+  );
+  return IMG;
+}
+
+export function drawHeroPortrait(canvas, tierKey) {
+  const img = IMG[tierKey];
+  if (!img || !canvas) return;
+  const ctx = canvas.getContext("2d");
+  ctx.imageSmoothingEnabled = false;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  // 96x96 idle frame 0의 상반신/머리 영역(24, 28, 48, 48)을 선명하게 크롭
+  const crops = { hero_tier1: [30, 32, 40, 40], hero_tier2: [33, 33, 40, 40], hero_tier3: [30, 32, 40, 40] };
+  const [sx, sy, sw, sh] = crops[tierKey] || [30, 32, 40, 40];
+  ctx.drawImage(img, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+}
