@@ -6,10 +6,10 @@ import {
   SKILL_GATES, ELIXIR_REALM_GATES, POTION_REALM_GATES, skillGate, swordRealmGate, gateText, realmGateLabel,
   ELIXIRS, ELIXIR_MAP, BREAKTHROUGHS, POTION_ITEMS, POTION_MAP,
   SWORDS, SWORD_MAP, rollSwordDrop, rollSwordOptionPct, clampSwordRollPct, swordWithRoll, swordSellPrice, swordRollLabel, SHARD_MAP, CRAFT_MATERIALS, CRAFT_MATERIAL_MAP, SKILLS, SKILL_SCROLLS, QUESTS, SPRITE_META, STORY_SCRIPTS
-} from "./data.js?v=v2.03";
-import { IMG } from "./assets.js?v=v2.03";
-import { SFX } from "./audio.js?v=v2.03";
-import { MAPS, renderMapBackground, getMapLabels, getGateSectLabels } from "./maps.js?v=v2.03";
+} from "./data.js?v=v2.04";
+import { IMG } from "./assets.js?v=v2.04";
+import { SFX } from "./audio.js?v=v2.04";
+import { MAPS, renderMapBackground, getMapLabels, getGateSectLabels } from "./maps.js?v=v2.04";
 
 const SAVE_KEY = "maehwa_v5_save";
 

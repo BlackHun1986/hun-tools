@@ -770,9 +770,9 @@ export const SPRITE_META = {
     rowIndex: { idle: 0, walk: 1, attack: 2 }
   },
   // 종남파 몹 5종: 대기·걷기(2종 교차)·공격 실모션 멀티프레임 시트 (가주는 공격 1·2 별도 행)
-  jongnam_disciple: { cellW: 96,  cellH: 96,  footY: 92,  anchorX: 48, rows: { idle: 4, walk: 6, attack: 6 }, rowIndex: { idle: 0, walk: 1, attack: 2 } },
+  jongnam_disciple: { cellW: 96,  cellH: 96,  footY: 92,  anchorX: 48, rows: { idle: 4, walk: 6, attack: 7 }, rowIndex: { idle: 0, walk: 1, attack: 2 } },
   jongnam_hound:    { cellW: 96,  cellH: 96,  footY: 92,  anchorX: 48, rows: { idle: 4, walk: 6, attack: 6 }, rowIndex: { idle: 0, walk: 1, attack: 2 } },
-  jongnam_elite:    { cellW: 96,  cellH: 96,  footY: 92,  anchorX: 48, rows: { idle: 4, walk: 6, attack: 6 }, rowIndex: { idle: 0, walk: 1, attack: 2 } },
+  jongnam_elite:    { cellW: 96,  cellH: 96,  footY: 92,  anchorX: 48, rows: { idle: 4, walk: 6, attack: 7 }, rowIndex: { idle: 0, walk: 1, attack: 2 } },
   jongnam_elder:    { cellW: 112, cellH: 112, footY: 108, anchorX: 56, rows: { idle: 4, walk: 6, attack: 6 }, rowIndex: { idle: 0, walk: 1, attack: 2 } },
   jongnam_lord:     { cellW: 128, cellH: 128, footY: 124, anchorX: 64, rows: { idle: 4, walk: 6, attack: 6, attack1: 6, attack2: 6 }, rowIndex: { idle: 0, walk: 1, attack: 2, attack1: 2, attack2: 3 } },
   npc_elder:    { type: "npc", cellW: 64, cellH: 64, footY: 62, anchorX: 32 },
