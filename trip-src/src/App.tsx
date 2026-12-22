@@ -20,6 +20,8 @@ import {
   Trash2Icon,
   UploadIcon,
   WandSparklesIcon,
+  DownloadIcon,
+  Share2Icon,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { toast } from "sonner"
@@ -46,6 +48,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { analyzeAll, classify, decodeFile, makeThumb } from "@/lib/trip/analyzer"
 import { isHeic, readMeta } from "@/lib/trip/exif"
+import { takePendingShares } from "@/lib/trip/shareTarget"
 import { buildTrip, dayColor, fmtDateKo, fmtTime, reverseGeocode } from "@/lib/trip/map"
 import { makeSampleTrip } from "@/lib/trip/samples"
 import type {
@@ -59,10 +62,25 @@ import type {
   TripPhoto,
 } from "@/lib/trip/types"
 
-const APP_VERSION = 3
+const APP_VERSION = 4
 
 function isImageFile(f: File) {
   return (f.type && f.type.startsWith("image/")) || /\.(jpe?g|png|gif|webp|heic|heif|bmp|avif|tif|tiff)$/i.test(f.name || "")
+}
+
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>
+  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>
+}
+
+function isStandaloneDisplay() {
+  if (typeof window === "undefined") return false
+  return (
+    window.matchMedia?.("(display-mode: standalone)").matches ||
+    window.matchMedia?.("(display-mode: fullscreen)").matches ||
+    window.matchMedia?.("(display-mode: minimal-ui)").matches ||
+    (navigator as Navigator & { standalone?: boolean }).standalone === true
+  )
 }
 
 const RAW_PICK_CAPTION =
@@ -132,6 +150,9 @@ export function App() {
   const fileInRef = useRef<HTMLInputElement | null>(null)
   const dirInRef = useRef<HTMLInputElement | null>(null)
   const rawInRef = useRef<HTMLInputElement | null>(null)
+  const [installEvt, setInstallEvt] = useState<BeforeInstallPromptEvent | null>(null)
+  const [standalone, setStandalone] = useState(false)
+  const shareBusyRef = useRef(false)
 
   const trip = useMemo(() => {
     if (!photos.length) return null
@@ -388,6 +409,57 @@ export function App() {
     }
   }, [])
 
+  // Web Share Target intake: pick up photos shared from the gallery (saved by sw.js in IndexedDB)
+  const addFilesRef = useRef(addFiles)
+  addFilesRef.current = addFiles
+  useEffect(() => {
+    const checkShared = async () => {
+      if (shareBusyRef.current) return
+      shareBusyRef.current = true
+      try {
+        const params = new URLSearchParams(window.location.search)
+        const sharedFlag = params.get("shared")
+        if (sharedFlag !== null) {
+          params.delete("shared")
+          const qs = params.toString()
+          window.history.replaceState(null, "", window.location.pathname + (qs ? "?" + qs : "") + window.location.hash)
+        }
+        let files: File[] = []
+        try {
+          files = await takePendingShares()
+        } catch {
+          files = []
+        }
+        if (files.length) {
+          const images = files.filter(isImageFile)
+          if (images.length) {
+            toast.success("갤러리에서 공유된 사진 " + images.length + "장을 불러왔어요!")
+            await addFilesRef.current(images)
+          } else {
+            toast("공유된 항목에서 사진 파일을 찾지 못했어요.")
+          }
+        } else if (sharedFlag === "error") {
+          toast.error("공유된 사진을 받지 못했어요. 다시 공유해 주세요.")
+        } else if (sharedFlag === "0") {
+          toast("공유된 사진이 없어요.")
+        }
+      } finally {
+        shareBusyRef.current = false
+      }
+    }
+    checkShared()
+    const onFocus = () => checkShared()
+    const onVis = () => {
+      if (document.visibilityState === "visible") checkShared()
+    }
+    window.addEventListener("focus", onFocus)
+    document.addEventListener("visibilitychange", onVis)
+    return () => {
+      window.removeEventListener("focus", onFocus)
+      document.removeEventListener("visibilitychange", onVis)
+    }
+  }, [])
+
   const loadSample = useCallback(async () => {
     if (photosRef.current.length && !confirm("지금 사진을 비우고 샘플 여행을 불러올까요?")) return
     clearAll(true)
@@ -406,6 +478,37 @@ export function App() {
       { metaList: samples.map((s) => s.meta), sample: true }
     )
   }, [addFiles, clearAll])
+
+  // PWA install prompt
+  useEffect(() => {
+    setStandalone(isStandaloneDisplay())
+    const onBip = (e: Event) => {
+      e.preventDefault()
+      setInstallEvt(e as BeforeInstallPromptEvent)
+    }
+    const onInstalled = () => {
+      setInstallEvt(null)
+      setStandalone(true)
+      toast.success("트립로그를 설치했어요. 이제 갤러리에서 '공유 → 트립로그'를 쓸 수 있어요.")
+    }
+    window.addEventListener("beforeinstallprompt", onBip)
+    window.addEventListener("appinstalled", onInstalled)
+    return () => {
+      window.removeEventListener("beforeinstallprompt", onBip)
+      window.removeEventListener("appinstalled", onInstalled)
+    }
+  }, [])
+
+  const installApp = useCallback(async () => {
+    if (!installEvt) return
+    try {
+      await installEvt.prompt()
+      const choice = await installEvt.userChoice
+      if (choice.outcome === "accepted") setInstallEvt(null)
+    } catch {
+      /* ignore */
+    }
+  }, [installEvt])
 
   // Global drag-and-drop
   useEffect(() => {
@@ -745,7 +848,8 @@ export function App() {
                       </EmptyMedia>
                       <EmptyTitle className="text-base">사진을 여기에 끌어다 놓으세요</EmptyTitle>
                       <EmptyDescription>
-                        JPEG · PNG · WebP · HEIC(아이폰 사진) 지원 · 100% 브라우저 내부 처리
+                        <span className="inline-block">JPEG · PNG · WebP · HEIC 지원 ·</span>{" "}
+                        <span className="inline-block">100% 브라우저 내부 처리</span>
                       </EmptyDescription>
                     </EmptyHeader>
                     <EmptyContent className="flex-row flex-wrap justify-center">
@@ -806,6 +910,25 @@ export function App() {
                     <p className="text-xs text-muted-foreground">
                       샘플은 제주 2박 3일 여행 사진 13장을 즉석에서 그려서 만들어요.
                     </p>
+                    {!standalone && (
+                      <div id="installBox" className="flex w-full max-w-md flex-col items-center gap-2 rounded-xl border bg-muted/40 px-4 py-3">
+                        <p className="flex items-start gap-1.5 text-xs leading-relaxed text-muted-foreground">
+                          <Share2Icon className="mt-0.5 size-3.5 shrink-0" />
+                          <span>
+                            홈 화면에 앱을 설치하면 삼성 갤러리에서 사진을 고른 뒤 '공유 → 트립로그'로 위치(GPS) 그대로
+                            불러올 수 있어요.
+                            {!installEvt && "\u00a0"}
+                            <span className="inline-block">설치: 크롬 ⋮ → 앱 설치 / 홈 화면에 추가</span>
+                          </span>
+                        </p>
+                        {installEvt && (
+                          <Button id="btnInstall" type="button" size="sm" variant="outline" onClick={() => installApp()}>
+                            <DownloadIcon data-icon="inline-start" />
+                            앱 설치 (갤러리 공유 연동)
+                          </Button>
+                        )}
+                      </div>
+                    )}
                   </Empty>
                 </CardContent>
               </Card>
@@ -911,6 +1034,32 @@ export function App() {
                             <FolderOpenDotIcon data-icon="inline-start" />
                             원본 파일로 다시 선택 (GPS 유지)
                           </Button>
+                          {!standalone && (
+                            <div className="flex flex-col items-start gap-2 border-t pt-3">
+                              <span className="text-xs">
+                                홈 화면에 앱을 설치하면 삼성 갤러리에서 사진을 고른 뒤 '공유 → 트립로그'로 위치(GPS) 그대로
+                                불러올 수 있어요.
+                                {!installEvt && (
+                                  <>
+                                    {" "}
+                                    <span className="inline-block">설치: 크롬 ⋮ → 앱 설치 / 홈 화면에 추가</span>
+                                  </>
+                                )}
+                              </span>
+                              {installEvt && (
+                                <Button
+                                  id="btnInstallAlert"
+                                  type="button"
+                                  size="sm"
+                                  variant="secondary"
+                                  onClick={() => installApp()}
+                                >
+                                  <DownloadIcon data-icon="inline-start" />
+                                  앱 설치 (갤러리 공유 연동)
+                                </Button>
+                              )}
+                            </div>
+                          )}
                         </AlertDescription>
                       </Alert>
                     )}
@@ -1063,6 +1212,32 @@ export function App() {
                             <FolderOpenDotIcon data-icon="inline-start" />
                             원본 파일로 다시 선택 (GPS 유지)
                           </Button>
+                          {!standalone && (
+                            <div className="flex flex-col items-start gap-2 border-t pt-3">
+                              <span className="text-xs">
+                                홈 화면에 앱을 설치하면 삼성 갤러리에서 사진을 고른 뒤 '공유 → 트립로그'로 위치(GPS) 그대로
+                                불러올 수 있어요.
+                                {!installEvt && (
+                                  <>
+                                    {" "}
+                                    <span className="inline-block">설치: 크롬 ⋮ → 앱 설치 / 홈 화면에 추가</span>
+                                  </>
+                                )}
+                              </span>
+                              {installEvt && (
+                                <Button
+                                  id="btnInstallAlert"
+                                  type="button"
+                                  size="sm"
+                                  variant="secondary"
+                                  onClick={() => installApp()}
+                                >
+                                  <DownloadIcon data-icon="inline-start" />
+                                  앱 설치 (갤러리 공유 연동)
+                                </Button>
+                              )}
+                            </div>
+                          )}
                         </AlertDescription>
                       </Alert>
                     )}
