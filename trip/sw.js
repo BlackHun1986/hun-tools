@@ -1,9 +1,9 @@
-/* 트립로그 서비스 워커 (v2 - shadcn/ui)
+/* 트립로그 서비스 워커 (v3 - GPS fix)
  * - 화면·번들 파일: 네트워크 먼저, 안 되면 캐시
  * - 아이콘 & CDN 라이브러리: 캐시 먼저
  * - 사진과 지도 타일은 저장하지 않아요.
  */
-const CACHE = "triplog-v2";
+const CACHE = "triplog-v3";
 const SHELL = [
   "./", "./index.html", "./manifest.json",
   "./icons/icon-192.png?v=1", "./icons/icon-512.png?v=1", "./icons/icon-maskable-512.png?v=1", "./icons/apple-touch-icon.png?v=1",

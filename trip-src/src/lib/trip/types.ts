@@ -16,6 +16,7 @@ export interface PhotoMeta {
   dateFromExif: boolean
   lat: number | null
   lon: number | null
+  hasAnyExif?: boolean
 }
 
 export interface TripStop {
@@ -96,9 +97,6 @@ export interface TripData {
 
 declare global {
   interface Window {
-    exifr?: {
-      parse: (file: File | Blob, opts?: Record<string, unknown>) => Promise<Record<string, unknown> | null>
-    }
     L?: any
     JSZip?: any
     __triplog?: {

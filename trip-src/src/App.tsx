@@ -3,12 +3,14 @@ import {
   BookOpenIcon,
   CalendarIcon,
   FolderOpenIcon,
+  FolderOpenDotIcon,
   HomeIcon,
   ImageIcon,
   ImagePlusIcon,
   LayersIcon,
   LockIcon,
   MapIcon,
+  MapPinOffIcon,
   MoonIcon,
   PlayIcon,
   RotateCcwIcon,
@@ -27,6 +29,7 @@ import { LightboxDialog } from "@/components/trip/LightboxDialog"
 import { MapPanel } from "@/components/trip/MapPanel"
 import { PhotoCard } from "@/components/trip/PhotoCard"
 import { QuickCullDialog } from "@/components/trip/QuickCullDialog"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -56,11 +59,14 @@ import type {
   TripPhoto,
 } from "@/lib/trip/types"
 
-const APP_VERSION = 2
+const APP_VERSION = 3
 
 function isImageFile(f: File) {
-  return (f.type && f.type.startsWith("image/")) || /\.(jpe?g|png|gif|webp|heic|heif|bmp|avif)$/i.test(f.name || "")
+  return (f.type && f.type.startsWith("image/")) || /\.(jpe?g|png|gif|webp|heic|heif|bmp|avif|tif|tiff)$/i.test(f.name || "")
 }
+
+const RAW_PICK_CAPTION =
+  "안드로이드 기본 사진 선택기는 위치(GPS) 정보를 빼고 전달할 수 있어요. '원본 파일로 선택'을 눌러 파일 · 내 파일에서 고르면 GPS가 그대로 들어와요."
 
 function sensLabel(v: number) {
   return v < 30 ? "약하게" : v < 70 ? "보통" : "강하게"
@@ -125,6 +131,7 @@ export function App() {
   const rerunRef = useRef(false)
   const fileInRef = useRef<HTMLInputElement | null>(null)
   const dirInRef = useRef<HTMLInputElement | null>(null)
+  const rawInRef = useRef<HTMLInputElement | null>(null)
 
   const trip = useMemo(() => {
     if (!photos.length) return null
@@ -241,13 +248,17 @@ export function App() {
 
   const addFiles = useCallback(
     async (fileList: FileList | File[] | null, opts: { metaList?: PhotoMeta[]; sample?: boolean } = {}) => {
-      const files = Array.from(fileList || []).filter(isImageFile)
+      const all = Array.from(fileList || [])
+      const files = all.filter(isImageFile)
+      const skipped = all.length - files.length
       if (!files.length) {
-        toast("사진 파일을 찾지 못했어요.")
+        toast(skipped ? "사진 파일이 아니어서 " + skipped + "개 파일을 건너뛰었어요." : "사진 파일을 찾지 못했어요.")
         return
       }
+      if (skipped) toast("사진이 아닌 파일 " + skipped + "개는 건너뛰었어요.")
       setLoadProgress({ msg: "사진을 읽는 중…", pct: 0 })
       let failed = 0
+      let gpsRestored = 0
       const added: TripPhoto[] = []
       const existing = photosRef.current.slice()
 
@@ -260,8 +271,40 @@ export function App() {
         const dup = existing.some(
           (p) => p.name === file.name && p.size === file.size && p.lastModified === file.lastModified
         )
-        if (dup) continue
+        if (dup) {
+          // Same file re-selected: if it was imported without GPS but this copy has GPS, restore it.
+          const prev = existing.find(
+            (p) => p.name === file.name && p.size === file.size && p.lastModified === file.lastModified
+          )
+          if (prev && !prev.sample && prev.lat == null && !opts.metaList) {
+            const m = await readMeta(file)
+            if (m.lat != null && m.lon != null) {
+              prev.lat = m.lat
+              prev.lon = m.lon
+              gpsRestored++
+            }
+          }
+          continue
+        }
         const meta = opts.metaList ? opts.metaList[i] : await readMeta(file)
+        // Re-selecting the original file (GPS intact) of a photo that was imported without GPS:
+        // fill in the location on the existing photo instead of adding a duplicate.
+        if (meta.lat != null && meta.lon != null && !opts.sample) {
+          const same = existing.find(
+            (p) =>
+              !p.sample &&
+              p.lat == null &&
+              p.name === file.name &&
+              ((meta.dateFromExif && p.dateFromExif && p.time === meta.date.getTime()) || p.size !== file.size)
+          )
+          if (same) {
+            same.lat = meta.lat
+            same.lon = meta.lon
+            gpsRestored++
+            if (i % 4 === 3) setPhotos(existing.slice())
+            continue
+          }
+        }
         const p: TripPhoto = {
           id: "p" + ++orderRef.current,
           order: orderRef.current,
@@ -305,6 +348,12 @@ export function App() {
       }
 
       setLoadProgress(null)
+      if (gpsRestored) {
+        photosRef.current = existing
+        setPhotos(existing.slice())
+        setVersion((v) => v + 1)
+        toast.success(gpsRestored + "장의 위치(GPS) 정보를 원본 파일에서 다시 가져왔어요.")
+      }
       if (!added.length) return
       photosRef.current = existing
       setPhotos(existing)
@@ -555,6 +604,8 @@ export function App() {
   const dupCount = photos.filter((p) => p.dupGroup).length
   const blurCount = photos.filter((p) => p.blurry).length
   const noGpsCount = photos.filter((p) => p.lat == null).length
+  const realPhotos = photos.filter((p) => !p.sample)
+  const showGpsAlert = realPhotos.length > 0 && realPhotos.every((p) => p.lat == null)
 
   const cullCounts: Record<CullFilter, number> = {
     all: photos.length,
@@ -615,6 +666,18 @@ export function App() {
                   <ImagePlusIcon data-icon="inline-start" />
                   <span className="hidden sm:inline">사진 추가</span>
                   <span className="sm:hidden">추가</span>
+                </Button>
+                <Button
+                  id="btnAddRaw"
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  title="원본 파일로 추가 (GPS 유지)"
+                  onClick={() => rawInRef.current?.click()}
+                >
+                  <FolderOpenDotIcon data-icon="inline-start" />
+                  <span className="hidden sm:inline">원본 파일로 추가 (GPS 유지)</span>
+                  <span className="sm:hidden">원본</span>
                 </Button>
                 <Button
                   id="btnReset"
@@ -699,6 +762,19 @@ export function App() {
                         사진 선택
                       </Button>
                       <Button
+                        id="btnPickRaw"
+                        type="button"
+                        size="lg"
+                        variant="outline"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          rawInRef.current?.click()
+                        }}
+                      >
+                        <FolderOpenDotIcon data-icon="inline-start" />
+                        원본 파일로 선택 (GPS 유지)
+                      </Button>
+                      <Button
                         id="btnFolder"
                         type="button"
                         size="lg"
@@ -726,6 +802,7 @@ export function App() {
                         샘플 여행으로 체험하기
                       </Button>
                     </EmptyContent>
+                    <p className="max-w-md text-xs text-muted-foreground">{RAW_PICK_CAPTION}</p>
                     <p className="text-xs text-muted-foreground">
                       샘플은 제주 2박 3일 여행 사진 13장을 즉석에서 그려서 만들어요.
                     </p>
@@ -811,6 +888,32 @@ export function App() {
 
                   {/* Timeline Tab */}
                   <TabsContent value="timeline" className="flex flex-col gap-5">
+                    {showGpsAlert && (
+                      <Alert id="gpsAlert" className="border-dashed">
+                        <MapPinOffIcon />
+                        <AlertTitle>사진에 위치(GPS) 정보가 없어요</AlertTitle>
+                        <AlertDescription className="flex flex-col gap-3">
+                          <span>
+                            안드로이드 기본 사진 선택기에서는 보안상 GPS 위치 정보가 빠져서 전달될 수 있어요. 아래{" "}
+                            <strong className="font-medium text-foreground">원본 파일로 다시 선택 (GPS 유지)</strong> 버튼을
+                            눌러 <strong className="font-medium text-foreground">파일</strong> 또는{" "}
+                            <strong className="font-medium text-foreground">내 파일</strong>에서 사진을 고르면 GPS가 그대로
+                            들어옵니다.
+                          </span>
+                          <Button
+                            id="btnGpsRaw"
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            className="w-fit"
+                            onClick={() => rawInRef.current?.click()}
+                          >
+                            <FolderOpenDotIcon data-icon="inline-start" />
+                            원본 파일로 다시 선택 (GPS 유지)
+                          </Button>
+                        </AlertDescription>
+                      </Alert>
+                    )}
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div className="max-w-full overflow-x-auto pb-0.5">
                         <ToggleGroup
@@ -936,7 +1039,33 @@ export function App() {
                   </TabsContent>
 
                   {/* Map Tab */}
-                  <TabsContent value="map">
+                  <TabsContent value="map" className="flex flex-col gap-4">
+                    {showGpsAlert && (
+                      <Alert id="gpsAlert" className="border-dashed">
+                        <MapPinOffIcon />
+                        <AlertTitle>사진에 위치(GPS) 정보가 없어요</AlertTitle>
+                        <AlertDescription className="flex flex-col gap-3">
+                          <span>
+                            안드로이드 기본 사진 선택기에서는 보안상 GPS 위치 정보가 빠져서 전달될 수 있어요. 아래{" "}
+                            <strong className="font-medium text-foreground">원본 파일로 다시 선택 (GPS 유지)</strong> 버튼을
+                            눌러 <strong className="font-medium text-foreground">파일</strong> 또는{" "}
+                            <strong className="font-medium text-foreground">내 파일</strong>에서 사진을 고르면 GPS가 그대로
+                            들어옵니다.
+                          </span>
+                          <Button
+                            id="btnGpsRaw"
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            className="w-fit"
+                            onClick={() => rawInRef.current?.click()}
+                          >
+                            <FolderOpenDotIcon data-icon="inline-start" />
+                            원본 파일로 다시 선택 (GPS 유지)
+                          </Button>
+                        </AlertDescription>
+                      </Alert>
+                    )}
                     <MapPanel
                       trip={trip}
                       dayFilter={dayFilter}
@@ -1199,6 +1328,17 @@ export function App() {
           id="fileIn"
           type="file"
           accept="image/*,.heic,.heif"
+          multiple
+          hidden
+          onChange={(e) => {
+            addFiles(e.target.files)
+            e.target.value = ""
+          }}
+        />
+        <input
+          ref={rawInRef}
+          id="rawFileIn"
+          type="file"
           multiple
           hidden
           onChange={(e) => {
