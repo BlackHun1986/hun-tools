@@ -1,10 +1,10 @@
 {
-  "id": "./",
+  "id": "/hun-tools/trip/",
   "name": "트립로그 · 여행 사진 정리",
   "short_name": "트립로그",
   "description": "여행 사진을 날짜·지도별로 정리하고 베스트 컷을 골라 앨범으로 저장·공유해요. 모든 처리는 이 기기 안에서만 해요",
-  "start_url": "./",
-  "scope": "./",
+  "start_url": "/hun-tools/trip/",
+  "scope": "/hun-tools/trip/",
   "display": "standalone",
   "orientation": "any",
   "lang": "ko",
@@ -31,7 +31,7 @@
     }
   ],
   "share_target": {
-    "action": "./share-target",
+    "action": "https://blackhun1986.github.io/hun-tools/trip/share-target",
     "method": "POST",
     "enctype": "multipart/form-data",
     "params": {

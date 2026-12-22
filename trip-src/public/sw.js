@@ -4,7 +4,7 @@
  * - 사진과 지도 타일은 저장하지 않아요.
  * - 갤러리 '공유 → 트립로그'로 받은 사진은 IndexedDB에 원본 그대로 저장한 뒤 앱으로 넘겨요.
  */
-const CACHE = "triplog-v4";
+const CACHE = "triplog-v5";
 const SHELL = [
   "./", "./index.html", "./manifest.json",
   "./icons/icon-192.png?v=1", "./icons/icon-512.png?v=1", "./icons/icon-maskable-512.png?v=1", "./icons/apple-touch-icon.png?v=1",
