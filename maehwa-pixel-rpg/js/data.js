@@ -53,10 +53,12 @@ export function getLevelBonus(level) {
 }
 
 // 레벨 L → L+1 필요 경험치 (완만한 성장 곡선)
+// 레벨업이 너무 빠르다는 요청에 따라 모든 레벨의 필요 경험치를 이전의 5배로 올림
+export const LEVEL_EXP_MULTIPLIER = 5;
 export const LEVEL_EXP = (() => {
   const arr = [0];
   for (let L = 1; L < MAX_LEVEL; L++) {
-    arr.push(Math.round((300 + 30 * (L - 1) + 6 * Math.pow(L - 1, 1.6)) / 10) * 10);
+    arr.push(Math.round((300 + 30 * (L - 1) + 6 * Math.pow(L - 1, 1.6)) / 10) * 10 * LEVEL_EXP_MULTIPLIER);
   }
   return arr;
 })();

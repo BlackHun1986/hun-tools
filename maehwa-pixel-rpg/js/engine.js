@@ -88,7 +88,7 @@ export class GameEngine {
       level: 1,
       exp: 0,
       realm: 1, // 경지 1~10단계 (영약으로 돌파)
-      progVer: 2, // 레벨·경지 분리 저장 형식
+      progVer: 3, // 레벨·경지 분리 저장 형식 (3: 필요 경험치 5배 곡선)
       elixirsOwned: { elixir_1: 0, elixir_2: 0, elixir_3: 0, elixir_4: 0, elixir_5: 0 }, // 조합해 보관한 영약
       pendingSkills: [], // 의뢰로 받았지만 경지·레벨 조건 전이라 아직 익히지 않은 무공
       pendingSwords: [], // 의뢰로 받았지만 경지 조건 전이라 보관 중인 전설·신화 검
@@ -371,9 +371,15 @@ export class GameEngine {
       return Math.max(lo, Math.min(hi, n));
     };
     const oldLevel = clampInt(parsed.level, 1, 999, 1);
-    if (parsed.progVer === 2 && parsed.realm !== undefined) {
+    if ((parsed.progVer === 2 || parsed.progVer === 3) && parsed.realm !== undefined) {
       st.realm = clampInt(parsed.realm, 1, MAX_REALM, 1);
       st.level = clampInt(parsed.level, 1, MAX_LEVEL, 1);
+      if (parsed.progVer === 2) {
+        // 필요 경험치를 5배로 올리기 전 저장: 다음 레벨까지의 진행 비율을 유지하도록
+        // 모아 둔 경험치도 5배로 옮긴다 (한 번만 적용).
+        const curExp = Math.max(0, Math.floor(Number(parsed.exp) || 0));
+        parsed = { ...parsed, exp: curExp * 5 };
+      }
     } else {
       // 예전 저장: 레벨(1~10)이 곧 경지 단계였으므로 경지로 그대로 옮기고 레벨도 유지
       st.realm = Math.max(1, Math.min(MAX_REALM, oldLevel));
@@ -391,7 +397,7 @@ export class GameEngine {
         parsed = { ...parsed, exp: oldExp };
       }
     }
-    st.progVer = 2;
+    st.progVer = 3;
     st.exp = Math.max(0, Math.floor(Number(parsed.exp) || 0));
     if (st.level >= MAX_LEVEL) st.exp = 0;
     // 예전 "돌파 필요" 잠금 상태: 경험치가 다음 레벨 요구치에 묶여 있던 것도 그대로 두고,
