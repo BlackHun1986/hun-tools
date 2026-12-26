@@ -125,7 +125,7 @@
   }
 
   /* ---------- 배경음악 (HTMLAudio 루프, 장면이 바뀌면 부드럽게 교차) ---------- */
-  var TRACKS = { title: ["title", 0.5], stage: ["stage", 0.42], alley: ["alley", 0.42], boss: ["boss", 0.46] };   // alley = 2장 골목길 전투 배경음악
+  var TRACKS = { title: ["title", 0.5], stage: ["stage", 0.42], alley: ["alley", 0.42], office: ["office", 0.42], boss: ["boss", 0.46] };   // alley = 2장 골목길 전투 배경음악
   var bgmExt = null, bgm = {}, want = null, cur = null, duck = 1, timer = 0, FADE = 700;
   function ext() {
     if (bgmExt) return bgmExt;

@@ -81,4 +81,37 @@
       { cap: true, tease: true, text: "다음 이야기 · 3장 회사 건물", sub: "조직 보스에게 가는 길. 닫힌 문 뒤에서, 누군가 훈을 기다리고 있다." }
     ]
   });
+  /* ===== 3장 · 회사 건물 ===== */
+  B.defineChapter({
+    id: 3,
+    title: "3장",
+    stageName: "3장 · 회사 건물",
+    art: "office",                                // art/office-wall·office-ground.png 밤의 회사 로비 배경 세트
+    bgm: "office",                                // 3장 전용 배경음악: 빠르고 차가운 밤 사무실 신스 (assets/audio/bgm/office.*)
+    thugs: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14],
+    intro: [
+      { cap: true, text: "밤의 회사 건물. 유리문 너머, 불 켜진 로비가 조용히 훈을 맞는다." },
+      { who: "훈", text: "여기까지 왔으면, 돌아갈 길은 없어." },
+      { who: "비서실장", text: "거기까지입니다, 훈 씨. 보스께서는 아무나 뵐 수 있는 분이 아닙니다.", show: "boss" },
+      { who: "훈", text: "비켜. 난 보스한테 직접 볼일이 있어." },
+      { who: "비서실장", text: "보스께 가는 길은 제가 지킵니다. 도전은 여기서 끝내지요." },
+      { who: "훈", text: "그럼, 직접 길을 열겠어." }
+    ],
+    waves: [
+      { spawns: [["thug", "R", 0], ["thug", "L", 36], ["thug", "R", 100], ["thug", "L", 150], ["thug", "R", 210], ["thug", "L", 260], ["thug", "R", 310]] },
+      { spawns: [["thug", "R", 0], ["thug", "L", 40], ["brute", "R", 100], ["thug", "L", 150], ["thug", "R", 210], ["thug", "L", 260], ["thug", "R", 320]], drop: true },
+      { spawns: [["brute", "R", 0], ["thug", "L", 36], ["thug", "R", 90], ["thug", "L", 140], ["brute", "L", 200], ["thug", "R", 250], ["thug", "L", 300], ["thug", "R", 350]], drop: true },
+      { spawns: [["thug", "R", 0], ["brute", "L", 36], ["thug", "L", 90], ["thug", "R", 140], ["brute", "R", 190], ["thug", "L", 240], ["brute", "L", 290], ["thug", "R", 340]], drop: true },
+      { spawns: [["boss", "R", 70]], boss: true }
+    ],
+    boss: { type: "secretary", name: "비서실장", warn: "경고! 비서실장", rage: "비서실장이 몰아붙인다!", clear: "비서실장을 쓰러뜨렸어요" },
+    outro: [
+      { who: "비서실장", text: "…제법이군요. 하지만 보스께서는, 저와는 다릅니다." },
+      { who: "훈", text: "그래도 끝까지 간다." },
+      { who: "비서실장", text: "올라가 보십시오. 맨 위층에서… 기다리고 계실 겁니다." },
+      { cap: true, text: "로비 끝, 엘리베이터 문이 소리 없이 열린다." },
+      { cap: true, tease: true, text: "다음 이야기 · 4장", sub: "조직의 꼭대기. 마지막 문 뒤에서, 조직 보스가 훈을 기다리고 있다." }
+    ]
+  });
+
 })(window.B = window.B || {});

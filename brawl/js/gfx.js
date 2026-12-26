@@ -200,6 +200,7 @@
   /* 무대 배경 세트: 하늘 / 먼 풍경(가로로 이어짐) / 가운데 건물·더미(좌우 뒤집어 이음) / 바닥. 장(章)마다 하나씩 골라 써요. */
   var ART_SETS = {
     alley: { sky: "art/sky.png", skyline: "art/skyline.png", facade: "art/facade.png", ground: "art/ground.png", info: "art/facade.json", skyY: -76, skyK: 0.11, farY: 20, farK: 0.26, midH: 90, midBottom: 118, groundFlip: false, mood: "alley" },
+    office: { sky: "art/office-wall.png", skyline: "art/office-wall.png", facade: "art/office-wall.png", ground: "art/office-ground.png", info: "art/office.json", wallBottom: 121, wallK: 0.62, mood: "office" },   // 3장 회사 건물: PixelLab 밤 로비 벽 + 코드로 그린 대리석 바닥
     yard: { sky: "art/yard-sky.png", skyline: "art/yard-far.png", facade: "art/yard-mid.png", ground: "art/yard-ground.png", info: "art/yard-mid.json", skyY: -50, skyK: 0.08, farY: 10, farK: 0.22, midH: 96, midBottom: 121, groundFlip: true, mood: "yard" }
   };
   function loadArt(set, done) {
@@ -226,6 +227,15 @@
   }
   function makeBackground(stageW) {
     var layers = [], prev = ctx, i, cv, D = SET || ART_SETS.alley;
+    if (D.mood === "office") {
+      // 3장: 로비 벽(조금 느리게 흐르는 시차) + 같은 속도로 흐르는 대리석 바닥. 벽 아래끝이 바닥 시작선에 닿게 놓아요.
+      if (ART.skyline) { cv = mk(ART.skyline.width, ART.skyline.height); cv.getContext("2d").drawImage(ART.skyline, 0, 0); layers.push({ c: cv, k: D.wallK, y: D.wallBottom - ART.skyline.height, wrap: true }); }
+      var og = mk(stageW, 216 - GND_Y + 4);
+      if (ART.ground) tileTo(og, ART.ground, 0, false); else { ctx = og.getContext("2d"); ctx.fillStyle = "#1c2630"; ctx.fillRect(0, 0, stageW, 216); }
+      layers.push({ c: og, k: 1, y: GND_Y });
+      signs = [];
+      return layers;
+    }
     // 하늘 + 느린 시차
     cv = mk(1024, 216); ctx = cv.getContext("2d");
     if (ART.sky) { ctx.drawImage(ART.sky, 0, 0); ctx.save(); ctx.translate(ART.sky.width * 2, 0); ctx.scale(-1, 1); ctx.drawImage(ART.sky, 0, 0); ctx.restore(); }
@@ -274,6 +284,7 @@
     ctx.globalAlpha = 0.5 + 0.4 * Math.sin(t * 0.2); rect(x - 15, y - 22 + bob, 1, 3, "#fff"); rect(x - 16, y - 21 + bob, 3, 1, "#fff"); ctx.globalAlpha = 1;
   }
   function isAlley() { return !!(SET && SET.mood === "alley"); }
+  function isOffice() { return !!(SET && SET.mood === "office"); }
   function drawNeon(cam, t) {
     var alley = isAlley(), g0 = alley ? 2.1 : 1;
     for (var i = 0; i < signs.length; i++) {
@@ -298,6 +309,7 @@
   }
   var fogA = null;
   function drawFog(cam, t) {
+    if (isOffice()) return;          // 3장 실내: 안개 없음
     if (isAlley()) return drawSteam(cam, t);
     if (!fogC) {
       fogC = mk(768, 44); var pc = ctx; ctx = fogC.getContext("2d"); var rr = rng(5);
@@ -335,6 +347,7 @@
     ctx.globalAlpha = 1; ctx.drawImage(gradeC, 0, 0);
   }
   function drawRain(t) {
+    if (isOffice()) return;          // 3장 실내: 비 없음
     if (!rain) { var rr = rng(21); rain = []; for (var i = 0; i < 70; i++) rain.push({ x: rr() * (W + 40), y: rr() * H, v: 4 + rr() * 3 }); }
     var alley = isAlley();
     ctx.fillStyle = alley ? "#e0c8ff" : "#b4c2ff";
