@@ -101,7 +101,7 @@
   /* 3장 보스 비서실장: 준비 동작이 짧고 거두는 동작도 빠른 잽 3연타 + 짧은 파고들기 */
   function secretaryJab(wind, dmg, kind, name, kb, kz, tail) {
     var mv = punchMove(wind, dmg, kind, name, kb, kz);
-    mv.len = wind + 3 + tail; mv.hits[0].x1 = 34;
+    mv.len = wind + 3 + tail; mv.hits[0].x1 = 27;   // v29: 비서실장을 줄인 만큼 팔 길이도 줄임
     return mv;
   }
   M.sj = secretaryJab(8, 7, "light", "빠른 잽", 1.6, 0, 13); M.sj.next = "sj2"; M.sj.nextP = 1; M.sj.th = 3;
@@ -109,7 +109,7 @@
   M.sj3 = secretaryJab(7, 10, "knock", "마무리 스트레이트", 3.4, 2.2, 18); M.sj3.th = 3;
   M.sd = { len: 50, name: "비서실장 파고들기", tell: [2, 10], th: 4,
     keys: [K(0, {}), K(9, { hy: 11, tor: 26, ox: -3, fh: [10, 16], bh: [6, 18], ff: [10, 0], bf: [-10, 0] }), K(13, { hy: 12, tor: 36, ox: 5, fh: [24, 22], bh: [8, 20], ff: [15, 2], bf: [-13, 5] }, "out"), K(30, { hy: 12, tor: 32, ox: 4, fh: [22, 22], bh: [8, 20], ff: [12, 0], bf: [-12, 4] }), K(50, {})],
-    hits: [H({ f0: 12, f1: 28, x0: 0, x1: 32, dy: 12, dmg: 9, hs: 9, kind: "knock", kb: 4.2, kz: 2.2, sp: 2, sh: 6, limb: "fh" })],
+    hits: [H({ f0: 12, f1: 28, x0: 0, x1: 26, dy: 12, dmg: 9, hs: 9, kind: "knock", kb: 4.2, kz: 2.2, sp: 2, sh: 6, limb: "fh" })],
     vel: [{ f0: 10, f1: 27, vx: 5.4 }], sfx: [[8, "whoosh"]] };
 
   B.M = { H: H, STAND: STAND, P: P, K: K, mix: mix, ease: ease, sample: sample, poses: poses, getup: getup, moves: M };
