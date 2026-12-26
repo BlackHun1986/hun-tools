@@ -18,9 +18,9 @@
   var DEFS = {
     thug: { look: "thug", spr: "thug", atk: "tp", name: "똘마니", hp: 40, spd: 0.85, w: 7, range: 24, ring: 82, cool: [50, 100], size: 1 },
     brute: { look: "thug", spr: "brute", atk: "hook", name: "덩치", hp: 90, spd: 0.6, w: 9, range: 30, ring: 96, cool: [80, 125], size: 1 },
-    boss: { look: "boss", spr: "boss", name: "백상어", hp: 280, spd: 0.98, w: 12, range: 52, scale: 1, ring: 90, cool: [38, 70], size: 1, boss: true },
+    boss: { look: "boss", spr: "boss", name: "백상어", hp: 280, spd: 0.98, w: 10, range: 45, reachK: 0.87, scale: 1, ring: 90, cool: [38, 70], size: 1, boss: true },
     /* 2장 보스 간부 불곰: 백상어보다 조금 크고 단단하지만 느리고, 공격 뒤 빈틈이 길어요 */
-    bulgom: { look: "boss", spr: "bulgom", name: "간부 불곰", hp: 320, spd: 0.8, w: 13, range: 52, scale: 1, ring: 90, cool: [46, 80], size: 1, boss: true },
+    bulgom: { look: "boss", spr: "bulgom", name: "간부 불곰", hp: 320, spd: 0.8, w: 10, range: 41, reachK: 0.79, scale: 1, ring: 90, cool: [46, 80], size: 1, boss: true },
     /* 3장 보스 비서실장: 불곰보다 체력은 적지만 빠르고, 몸이 날렵해 맞히기 어렵고, 짧은 잽 연타와 파고들기로 몰아붙여요 */
     secretary: { look: "boss", spr: "secretary", name: "비서실장", hp: 260, spd: 1.3, w: 7, range: 38, scale: 1, ring: 90, cool: [22, 40], size: 1, boss: true, style: "quick" },
     /* 이전 판 호환(스프라이트 없음, 코드로 그리는 리그) */
@@ -236,8 +236,8 @@
         if (last !== undefined && !(h.rehit && a.mf - last >= h.rehit)) continue;
         var rel = (t.x - a.x) * (h.back ? -a.face : a.face);
         if (h.both) rel = Math.abs(t.x - a.x);
-        var tw = t.def.w;
-        if (rel + tw < h.x0 || rel - tw > h.x1) continue;
+        var tw = t.def.w, rk = a.def && a.def.reachK || 1;   // v30: 줄인 보스는 팔 길이(공격 거리)도 같은 비율로 줄여요
+        if (rel + tw < h.x0 * rk || rel - tw > h.x1 * rk) continue;
         if (Math.abs(t.y - a.y) > h.dy + (h.aoe ? 0 : 0)) continue;
         var z0 = a.z + (h.z0 === undefined ? 0 : h.z0), z1 = a.z + (h.z1 === undefined ? 44 : h.z1);
         if (t.z > z1 || t.z + (t.def.spr ? 56 : 36 * t.look.S) < z0) continue;
